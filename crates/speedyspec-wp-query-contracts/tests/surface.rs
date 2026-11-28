@@ -1,8 +1,8 @@
 //! The public surface: defaults that match WordPress and traits that can be bound as objects.
 
 use speedyspec_wp_query_contracts::{
-    ClauseSql, DateParser, DateQueries, DateQueryState, MetaQueries, MetaQueryState, Notices,
-    QueryError,
+    ClauseSql, DateParser, DateQueries, DateQueryState, MetaQueries, MetaQueryState, MetaTables,
+    Notices, QueryError,
 };
 
 #[test]
@@ -41,6 +41,7 @@ fn traits_are_object_safe() {
     fn _d(_: &dyn DateQueries) {}
     fn _p(_: &dyn DateParser) {}
     fn _n(_: &dyn Notices) {}
+    fn _t(_: &dyn MetaTables) {}
 }
 
 #[test]

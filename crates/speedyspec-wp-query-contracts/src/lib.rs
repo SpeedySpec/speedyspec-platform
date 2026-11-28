@@ -6,7 +6,7 @@
 //!
 //! - [`MetaQueryState`] and [`MetaQueries`] split `WP_Meta_Query` into its data and its operations.
 //! - [`DateQueryState`] and [`DateQueries`] do the same for `WP_Date_Query`.
-//! - [`DateParser`] and [`Notices`] are the ports the implementations call out through.
+//! - [`DateParser`], [`Notices`] and [`MetaTables`] are the ports the implementations call out through.
 
 #[cfg(feature = "conformance")]
 pub mod conformance;
@@ -20,4 +20,4 @@ pub use date::{DateQueries, DateQueryState};
 pub use error::QueryError;
 pub use keys::{DATE_QUERIES, META_QUERIES};
 pub use meta::{ClauseSql, MetaQueries, MetaQueryState, MetaSql};
-pub use ports::{DateParser, Notices};
+pub use ports::{DateParser, MetaTables, Notices};

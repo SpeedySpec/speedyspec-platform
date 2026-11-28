@@ -74,18 +74,27 @@ pub struct ClauseSql {
 /// A Rust-only caller passes the hooks contract's null value for `owner`, where WordPress passes `$this`.
 pub trait MetaQueries {
     /// `WP_Meta_Query::__construct( $meta_query )` (L168): the state after the query is sanitized.
-    fn construct(&self, meta_query: &PhpValue) -> MetaQueryState;
+    /// [`QueryError::Type`] where WordPress raises a `TypeError` (an array `relation`).
+    fn construct(&self, meta_query: &PhpValue) -> Result<MetaQueryState, QueryError>;
 
     /// `sanitize_query( $queries )` (L192): the query with every clause normalized and `relation` set.
-    /// It also records `has_or_relation` on `state`.
-    fn sanitize_query(&self, state: &mut MetaQueryState, queries: &PhpValue) -> PhpValue;
+    /// It also records `has_or_relation` on `state`. [`QueryError::Type`] where WordPress raises a `TypeError`
+    /// (an array `relation`).
+    fn sanitize_query(
+        &self,
+        state: &mut MetaQueryState,
+        queries: &PhpValue,
+    ) -> Result<PhpValue, QueryError>;
 
     /// `parse_query_vars( $qv )` (L271): replaces `state` with the query built from `meta_key`, `meta_value`,
-    /// `meta_compare`, `meta_type` and `meta_query` in `qv`.
-    fn parse_query_vars(&self, state: &mut MetaQueryState, qv: &PhpValue);
+    /// `meta_compare`, `meta_type` and `meta_query` in `qv`. [`QueryError::Type`] where WordPress raises a
+    /// `TypeError` (an array `relation` in `meta_query`).
+    fn parse_query_vars(&self, state: &mut MetaQueryState, qv: &PhpValue)
+    -> Result<(), QueryError>;
 
-    /// `get_cast_for_type( $type )` (L319): the SQL `CAST` type for a `type` value.
-    fn get_cast_for_type(&self, ty: &PhpValue) -> String;
+    /// `get_cast_for_type( $type )` (L319): the SQL `CAST` type for a `type` value. [`QueryError::Type`] where
+    /// WordPress raises a `TypeError` (a non-empty array), as `get_sql()` does for the same `type`.
+    fn get_cast_for_type(&self, ty: &PhpValue) -> Result<String, QueryError>;
 
     /// `get_sql( $type, $primary_table, $primary_id_column, $context )` (L357), including the `get_meta_sql`
     /// filter (L395). `owner` is the `WP_Meta_Query` object; `None` where WordPress returns `false`, because the
@@ -102,6 +111,11 @@ pub trait MetaQueries {
 
     /// `get_sql_for_clause( &$clause, $parent_query, $clause_key )` (L533). `owner` is passed to
     /// `find_compatible_table_alias()`; `clause` is updated as WordPress updates it by reference.
+    ///
+    /// WordPress keeps a reference to the clause in `$this->clauses` (`$this->clauses[ $clause_key ] =& $clause`,
+    /// L640), so a caller who changes the clause afterwards changes `get_clauses()` too. Rust cannot share that
+    /// slot: `state.clauses` holds a copy of the clause as it stands when the call returns. A PHP binding keeps
+    /// WordPress's reference semantics itself.
     fn get_sql_for_clause(
         &self,
         state: &mut MetaQueryState,

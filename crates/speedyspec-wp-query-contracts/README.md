@@ -14,6 +14,7 @@ Part of the [SpeedySpec platform](https://github.com/SpeedySpec/speedyspec-platf
 - `MetaQueryState`, `MetaSql` and `ClauseSql`, plus `MetaQueries`: `WP_Meta_Query` as a plain state and the operations over it.
 - `DateQueryState`, plus `DateQueries`: `WP_Date_Query` the same way.
 - `DateParser` (PHP's `date_create()`) and `Notices` (`_doing_it_wrong()`), the two ports the date query leans on.
+- `MetaTables` (`_get_meta_table()`), the port the meta query reads its tables through.
 - `META_QUERIES` and `DATE_QUERIES`, the container keys the implementations bind under.
 - `QueryError`, and a `conformance` suite for `MetaQueries` and for `DateQueries`.
 
