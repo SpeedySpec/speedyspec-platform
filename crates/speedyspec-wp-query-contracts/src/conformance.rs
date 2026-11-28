@@ -1050,17 +1050,18 @@ pub fn date_queries_suite(q: &dyn DateQueries, notices: &dyn Fn() -> Vec<String>
         });
     }
 
-    // build_value() (L823).
+    // build_value() (L823): strings for the list and range operators, ints otherwise.
     for (compare, value, expected) in [
-        ("IN", l(vec![s("a"), i(2), s("3")]), Some("(2,3)")),
-        ("BETWEEN", i(4), Some("4 AND 4")),
+        ("IN", l(vec![s("a"), i(2), s("3")]), Some(s("(2,3)"))),
+        ("BETWEEN", i(4), Some(s("4 AND 4"))),
         ("BETWEEN", l(vec![i(1), i(2), i(3)]), None),
-        ("=", PhpValue::Float(3.9), Some("3")),
+        ("=", PhpValue::Float(3.9), Some(i(3))),
+        ("=", s("0"), Some(i(0))),
         ("=", s("3abc"), None),
         ("!=", PhpValue::Bool(true), None),
     ] {
         let actual = q.build_value(compare, &value);
-        ensure("date_build_value", actual.as_deref() == expected, || {
+        ensure("date_build_value", actual == expected, || {
             format!("{compare} {value:?}: {actual:?}, expected {expected:?}")
         });
     }
@@ -1161,6 +1162,28 @@ pub fn date_queries_suite(q: &dyn DateQueries, notices: &dyn Fn() -> Vec<String>
         "date_type_error_year",
         message == "mktime(): Argument #6 ($year) must be of type ?int, string given",
         || message.clone(),
+    );
+
+    // Where WordPress recurses without end, an error; a deep but finite query is fine.
+    let runaway = q.construct(
+        &l(vec![a(vec![("month", i(3)), ("column", l(vec![s("a")]))])]),
+        "post_date",
+    );
+    ensure(
+        "date_runaway_column_is_recursion",
+        matches!(runaway, Err(QueryError::Recursion(_))),
+        || format!("{runaway:?}"),
+    );
+    let mut deep = a(vec![("month", i(3))]);
+    for _ in 0..64 {
+        deep = l(vec![deep]);
+    }
+    let state = q.construct(&deep, "post_date").expect("a deep query");
+    let sql = q.get_sql(&state, &HookValue::Null).expect("its SQL");
+    ensure(
+        "date_deep_query_builds",
+        sql.contains("MONTH( wp_posts.post_date ) = 3"),
+        || sql.clone(),
     );
 
     // Notices: an out-of-range value, then an impossible date; the SQL is still built.

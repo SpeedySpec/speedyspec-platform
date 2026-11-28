@@ -1,8 +1,8 @@
 //! The public surface: defaults that match WordPress and traits that can be bound as objects.
 
 use speedyspec_wp_query_contracts::{
-    ClauseSql, DateParser, DateQueries, DateQueryState, MetaQueries, MetaQueryState, MetaTables,
-    Notices, QueryError,
+    ClauseSql, DateParser, DateQueries, DateQueryState, Escaper, MetaQueries, MetaQueryState,
+    MetaTables, Notices, QueryError,
 };
 
 #[test]
@@ -42,6 +42,7 @@ fn traits_are_object_safe() {
     fn _p(_: &dyn DateParser) {}
     fn _n(_: &dyn Notices) {}
     fn _t(_: &dyn MetaTables) {}
+    fn _e(_: &dyn Escaper) {}
 }
 
 #[test]
@@ -50,6 +51,14 @@ fn the_error_displays_and_is_an_error() {
     assert_eq!(e.to_string(), "the database failed: gone");
     let e = QueryError::Options("no row".into());
     assert_eq!(e.to_string(), "the options API failed: no row");
+    let e = QueryError::Thrown {
+        class: "Error".into(),
+        message: "Cannot use a scalar value as an array".into(),
+    };
+    assert_eq!(
+        e.to_string(),
+        "Error: Cannot use a scalar value as an array"
+    );
 }
 
 #[test]

@@ -90,8 +90,9 @@ pub trait DateQueries {
     /// `get_sql()` (L563), including the `get_date_sql` filter (L576) which receives `owner` as `$this`.
     fn get_sql(&self, state: &DateQueryState, owner: &HookValue) -> Result<String, QueryError>;
 
-    /// `build_value( $compare, $value )` (L823): the SQL for a value, `None` where WordPress returns `false`.
-    fn build_value(&self, compare: &str, value: &PhpValue) -> Option<String>;
+    /// `build_value( $compare, $value )` (L823): the SQL for a value as WordPress returns it, a string for
+    /// `IN`/`NOT IN` and `BETWEEN`/`NOT BETWEEN` and an int otherwise; `None` where WordPress returns `false`.
+    fn build_value(&self, compare: &str, value: &PhpValue) -> Option<PhpValue>;
 
     /// `build_mysql_datetime( $datetime, $default_to_max )` (L896): a `Y-m-d H:i:s` datetime, `None` where
     /// WordPress returns `false`.
