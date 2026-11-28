@@ -30,15 +30,17 @@ Rust 1.99.
 
 ## Example
 
-A fresh date query state holds the defaults of `WP_Date_Query`'s properties.
+A fresh date query state holds the defaults of `WP_Date_Query`'s properties, each as PHP holds it.
 
 ```rust
+use speedyspec_php_serialize::PhpValue;
 use speedyspec_wp_query_contracts::DateQueryState;
 
+let text = |s: &str| PhpValue::Str(s.as_bytes().to_vec());
 let state = DateQueryState::default();
-assert_eq!(state.relation, "AND");
-assert_eq!(state.column, "post_date");
-assert_eq!(state.compare, "=");
+assert_eq!(state.relation, text("AND"));
+assert_eq!(state.column, text("post_date"));
+assert_eq!(state.compare, text("="));
 ```
 
 ## Where it fits
@@ -47,7 +49,7 @@ Implementations live in speedyspec-server and are bound in the service container
 your own by implementing a port and binding it in their place; a PHP implementation replaces it through the
 seam's PHP twin.
 
-**Ports:** `DateParser`, `DateQueries`, `Escaper`, `MetaQueries`, `Notices`.
+**Ports:** `DateParser`, `DateQueries`, `Escaper`, `MetaQueries`, `MetaTables`, `Notices`.
 
 ## Versioning
 
