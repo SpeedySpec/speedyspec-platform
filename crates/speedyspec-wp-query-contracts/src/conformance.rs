@@ -1,15 +1,15 @@
 //! The checks every query implementation passes, so the server's and a PHP twin's answers agree.
 //!
 //! The `WP_Meta_Query` cases are WordPress 7.2-RC2's own answers, recorded with their exact SQL (the server's
-//! compat/meta-query recording). The `WP_Date_Query` suite holds no cases yet: they arrive with its
-//! implementation, in a later release of this crate. Until then it only proves that the implementation can be
-//! driven through its trait object.
+//! compat/meta-query recording). The `WP_Date_Query` cases are its answers from the compat/date-query recording,
+//! for a site as WordPress installs it: single site, nothing hooked, `wp_` tables, `start_of_week` and the time
+//! zone unset (UTC).
 
 use speedyspec_php_serialize::semantics::is_integer_key;
 use speedyspec_php_serialize::{PhpKey, PhpValue};
 use speedyspec_wp_hooks_contracts::HookValue;
 
-use crate::{DateQueries, MetaQueries, MetaQueryState, QueryError};
+use crate::{DateQueries, DateQueryState, MetaQueries, MetaQueryState, QueryError};
 
 fn ensure(check: &str, ok: bool, detail: impl FnOnce() -> String) {
     assert!(ok, "query check `{check}` failed: {}", detail());
@@ -874,9 +874,331 @@ fn sql_cases(q: &dyn MetaQueries) {
     }
 }
 
-/// Runs every `WP_Date_Query` check against `q`, panicking naming the failing check.
+/// The `TypeError` an outcome carries, or a description of what it carried instead.
+fn type_error_of<T: std::fmt::Debug>(outcome: Result<T, QueryError>) -> String {
+    match outcome {
+        Err(QueryError::Type(message)) => message,
+        other => format!("not a TypeError: {other:?}"),
+    }
+}
+
+/// `get_sql()` of `new WP_Date_Query( $query, $column )`, as recorded.
+fn date_sql(q: &dyn DateQueries, check: &str, query: PhpValue, column: &str, sql: &str) {
+    let state = q
+        .construct(&query, column)
+        .unwrap_or_else(|e| panic!("query check `{check}` failed: construct: {e}"));
+    let actual = q
+        .get_sql(&state, &HookValue::Null)
+        .unwrap_or_else(|e| panic!("query check `{check}` failed: get_sql: {e}"));
+    ensure(check, actual == sql, || {
+        format!("{actual:?}, expected {sql:?}")
+    });
+}
+
+/// Runs every `WP_Date_Query` check against `q`, panicking naming the failing check. `notices` drains the
+/// `_doing_it_wrong()` messages the implementation reported since it was last called.
 ///
-/// Holds no cases yet: they arrive with the implementation.
-pub fn date_queries_suite(q: &dyn DateQueries) {
-    let _ = q;
+/// The implementation is wired for a site as WordPress installs it: single site, nothing hooked, `wp_` tables, and
+/// no `start_of_week`, `timezone_string` or `gmt_offset` option.
+pub fn date_queries_suite(q: &dyn DateQueries, notices: &dyn Fn() -> Vec<String>) {
+    let i = PhpValue::Int;
+    let _ = notices();
+
+    // __construct(): an empty query keeps the defaults; any other validates post_date and wraps the clause.
+    let empty = q.construct(&a(vec![]), "post_date").expect("construct");
+    ensure(
+        "date_construct_empty_keeps_defaults",
+        empty == DateQueryState::default(),
+        || format!("{empty:?}"),
+    );
+    let state = q
+        .construct(&a(vec![("month", i(3))]), "comment_date")
+        .expect("construct");
+    let clause = a(vec![
+        ("month", i(3)),
+        ("column", s("comment_date")),
+        ("compare", s("=")),
+        ("relation", s("AND")),
+    ]);
+    let expected = a(vec![
+        ("0", clause),
+        ("column", s("comment_date")),
+        ("compare", s("=")),
+        ("relation", s("AND")),
+    ]);
+    ensure(
+        "date_construct_wraps_a_top_level_clause",
+        state.queries == expected && state.column == "wp_posts.post_date",
+        || format!("{state:?}"),
+    );
+
+    // sanitize_query(): numeric keys need array values (L197).
+    let state = q
+        .construct(
+            &a(vec![("0", s("junk")), ("1", a(vec![("month", i(3))]))]),
+            "post_date",
+        )
+        .expect("construct");
+    let PhpValue::Array(queries) = &state.queries else {
+        panic!("query check `date_sanitize_drops_numeric_scalars` failed: queries are not an array")
+    };
+    ensure(
+        "date_sanitize_drops_numeric_scalars",
+        queries.len() == 4,
+        || format!("{queries:?}"),
+    );
+
+    // get_sql(): units, relations, nesting, columns, ranges and the week.
+    for (check, query, column, sql) in [
+        (
+            "date_sql_month",
+            a(vec![("month", i(3))]),
+            "post_date",
+            " AND ( \n  MONTH( wp_posts.post_date ) = 3\n)",
+        ),
+        (
+            "date_sql_or_relation",
+            a(vec![
+                ("relation", s("or")),
+                ("0", a(vec![("month", i(3))])),
+                ("1", a(vec![("day", i(4))])),
+            ]),
+            "post_date",
+            " AND ( \n  MONTH( wp_posts.post_date ) = 3 \n  OR \n  DAYOFMONTH( wp_posts.post_date ) = 4\n)",
+        ),
+        (
+            "date_sql_nested_indents",
+            l(vec![l(vec![
+                a(vec![("month", i(3))]),
+                a(vec![("day", i(4))]),
+            ])]),
+            "post_date",
+            " AND ( \n  ( \n    MONTH( wp_posts.post_date ) = 3 \n    AND \n    DAYOFMONTH( wp_posts.post_date ) = 4\n  )\n)",
+        ),
+        (
+            "date_sql_clause_units_join_with_and",
+            a(vec![("year", i(2026)), ("month", i(2)), ("day", i(30))]),
+            "post_date",
+            " AND ( \n  ( YEAR( wp_posts.post_date ) = 2026 AND MONTH( wp_posts.post_date ) = 2 AND DAYOFMONTH( wp_posts.post_date ) = 30 )\n)",
+        ),
+        (
+            "date_sql_default_column",
+            a(vec![("year", i(2026))]),
+            "user_registered",
+            " AND ( \n  YEAR( wp_users.user_registered ) = 2026\n)",
+        ),
+        (
+            "date_sql_week_mode_0",
+            a(vec![("week", i(12))]),
+            "post_date",
+            " AND ( \n  WEEK( wp_posts.post_date, 0 ) = 12\n)",
+        ),
+        (
+            "date_sql_weekday_iso",
+            a(vec![("dayofweek_iso", i(3))]),
+            "post_date",
+            " AND ( \n  WEEKDAY( wp_posts.post_date ) + 1 = 3\n)",
+        ),
+        (
+            "date_sql_zero_builds_nothing",
+            a(vec![("month", i(0))]),
+            "post_date",
+            "",
+        ),
+        (
+            "date_sql_after_inclusive",
+            a(vec![
+                ("after", s("2026-03-15")),
+                ("inclusive", PhpValue::Bool(true)),
+            ]),
+            "post_date",
+            " AND ( \n  wp_posts.post_date >= '2026-03-15 00:00:00'\n)",
+        ),
+        (
+            "date_sql_before_array_default_to_min",
+            a(vec![(
+                "before",
+                a(vec![("year", i(2024)), ("month", i(2))]),
+            )]),
+            "post_date",
+            " AND ( \n  wp_posts.post_date < '2024-02-01 00:00:00'\n)",
+        ),
+        (
+            "date_sql_between",
+            a(vec![
+                ("hour", l(vec![i(9), i(17)])),
+                ("compare", s("BETWEEN")),
+            ]),
+            "post_date",
+            " AND ( \n  HOUR( wp_posts.post_date ) BETWEEN 9 AND 17\n)",
+        ),
+    ] {
+        date_sql(q, check, query, column, sql);
+    }
+
+    // validate_column() (L479).
+    for (column, expected) in [
+        ("comment_date_gmt", "wp_comments.comment_date_gmt"),
+        ("bogus", "wp_posts.post_date"),
+        ("registered", "wp_posts.post_date"),
+        ("foo.bar", "foo.bar"),
+        ("wp_posts.post_date AND 1=1", "wp_posts.post_dateAND11"),
+    ] {
+        let actual = q.validate_column(column).expect("validate_column");
+        ensure("date_validate_column", actual == expected, || {
+            format!("{column:?}: {actual:?}, expected {expected:?}")
+        });
+    }
+
+    // build_value() (L823).
+    for (compare, value, expected) in [
+        ("IN", l(vec![s("a"), i(2), s("3")]), Some("(2,3)")),
+        ("BETWEEN", i(4), Some("4 AND 4")),
+        ("BETWEEN", l(vec![i(1), i(2), i(3)]), None),
+        ("=", PhpValue::Float(3.9), Some("3")),
+        ("=", s("3abc"), None),
+        ("!=", PhpValue::Bool(true), None),
+    ] {
+        let actual = q.build_value(compare, &value);
+        ensure("date_build_value", actual.as_deref() == expected, || {
+            format!("{compare} {value:?}: {actual:?}, expected {expected:?}")
+        });
+    }
+
+    // build_mysql_datetime() (L896): the forms WordPress reads itself.
+    for (datetime, max, expected) in [
+        (s("2026-03"), true, "2026-03-31 23:59:59"),
+        (s("2026-13"), false, "2026-13-01 00:00:00"),
+        (s("2026-03-15 08:30"), true, "2026-03-15 08:30:59"),
+        (
+            a(vec![("year", i(2024)), ("month", i(2))]),
+            true,
+            "2024-02-29 23:59:59",
+        ),
+        (
+            a(vec![("year", i(-3)), ("month", i(-2))]),
+            true,
+            "0003-02-28 23:59:59",
+        ),
+    ] {
+        let actual = q
+            .build_mysql_datetime(&datetime, max)
+            .expect("build_mysql_datetime");
+        ensure(
+            "date_build_mysql_datetime",
+            actual.as_deref() == Some(expected),
+            || format!("{datetime:?}: {actual:?}, expected {expected:?}"),
+        );
+    }
+
+    // build_time_query() (L982).
+    let n = PhpValue::Null;
+    for (compare, hour, minute, second, expected) in [
+        (
+            "IN",
+            l(vec![i(9), i(10)]),
+            n.clone(),
+            n.clone(),
+            Some("HOUR( post_date ) IN (9,10)"),
+        ),
+        (
+            "=",
+            n.clone(),
+            i(5),
+            n.clone(),
+            Some("MINUTE( post_date ) = 5"),
+        ),
+        ("=", i(9), n.clone(), i(15), None),
+        ("IN", s("x"), s("y"), s("z"), Some("")),
+    ] {
+        let actual = q.build_time_query("post_date", compare, &hour, &minute, &second);
+        ensure(
+            "date_build_time_query",
+            actual.as_deref() == expected,
+            || {
+                format!(
+                    "{compare} {hour:?} {minute:?} {second:?}: {actual:?}, expected {expected:?}"
+                )
+            },
+        );
+    }
+
+    // get_compare() (L261) and sanitize_relation() (L1067).
+    let fresh = DateQueryState::default();
+    let listed = DateQueryState {
+        compare: "IN".into(),
+        ..DateQueryState::default()
+    };
+    for (state, query, expected) in [
+        (&fresh, a(vec![("compare", s(">="))]), ">="),
+        (&fresh, a(vec![("compare", s("in"))]), "="),
+        (&listed, a(vec![("compare", s("LIKE"))]), "IN"),
+    ] {
+        let actual = q.get_compare(state, &query);
+        ensure("date_get_compare", actual == expected, || {
+            format!("{query:?}: {actual:?}, expected {expected:?}")
+        });
+    }
+    for (relation, expected) in [(s("or"), "OR"), (s("xor"), "AND"), (PhpValue::Null, "AND")] {
+        let actual = q.sanitize_relation(&relation).expect("sanitize_relation");
+        ensure("date_sanitize_relation", actual == expected, || {
+            format!("{relation:?}: {actual:?}")
+        });
+    }
+
+    // TypeErrors WordPress raises: strtoupper() of an array relation, mktime() of a non-numeric year.
+    let message = type_error_of(q.sanitize_relation(&l(vec![s("OR")])));
+    ensure(
+        "date_type_error_relation",
+        message == "strtoupper(): Argument #1 ($string) must be of type string, array given",
+        || message.clone(),
+    );
+    let message = type_error_of(q.construct(
+        &a(vec![("year", s("x")), ("month", i(2)), ("day", i(30))]),
+        "post_date",
+    ));
+    ensure(
+        "date_type_error_year",
+        message == "mktime(): Argument #6 ($year) must be of type ?int, string given",
+        || message.clone(),
+    );
+
+    // Notices: an out-of-range value, then an impossible date; the SQL is still built.
+    let _ = notices();
+    let valid = q
+        .validate_date_values(&a(vec![("month", i(13))]))
+        .expect("validate_date_values");
+    let raised = notices();
+    ensure(
+        "date_notice_out_of_range",
+        !valid
+            && raised
+                == [
+                    "Invalid value <code>13</code> for <code>month</code>. Expected value should be between <code>1</code> and <code>12</code>.",
+                ],
+        || format!("{valid} {raised:?}"),
+    );
+    date_sql(
+        q,
+        "date_notice_query_still_built",
+        a(vec![("month", i(4)), ("day", i(31))]),
+        "post_date",
+        " AND ( \n  ( MONTH( wp_posts.post_date ) = 4 AND DAYOFMONTH( wp_posts.post_date ) = 31 )\n)",
+    );
+    let raised = notices();
+    ensure(
+        "date_notice_invalid_date",
+        raised
+            == [
+                "The following values do not describe a valid date: month <code>4</code>, day <code>31</code>.",
+            ],
+        || format!("{raised:?}"),
+    );
+    let valid = q
+        .validate_date_values(&a(vec![("year", i(2024)), ("month", i(2)), ("day", i(29))]))
+        .expect("validate_date_values");
+    let raised = notices();
+    ensure("date_valid_leap_day", valid && raised.is_empty(), || {
+        format!("{valid} {raised:?}")
+    });
 }
