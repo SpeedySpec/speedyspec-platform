@@ -10,6 +10,10 @@ pub enum QueryError {
     Hook(String),
     /// The database reported a failure (`$wpdb->prepare()`, `$wpdb->esc_like()`).
     Database(String),
+    /// A PHP `TypeError` WordPress's own code raises for a malformed query, with PHP's message: `trim()` of an
+    /// array `key`, `count()` of a string `key` under `compare_key` `IN`, `addcslashes()` of an array `value` under
+    /// `LIKE` (class-wp-meta-query.php L671-L755).
+    Type(String),
 }
 
 impl fmt::Display for QueryError {
@@ -17,6 +21,7 @@ impl fmt::Display for QueryError {
         match self {
             QueryError::Hook(e) => write!(f, "a hook failed: {e}"),
             QueryError::Database(e) => write!(f, "the database failed: {e}"),
+            QueryError::Type(e) => f.write_str(e),
         }
     }
 }
