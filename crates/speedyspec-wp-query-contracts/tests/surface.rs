@@ -1,5 +1,6 @@
 //! The public surface: defaults that match WordPress and traits that can be bound as objects.
 
+use speedyspec_php_serialize::{PhpKey, PhpValue};
 use speedyspec_wp_query_contracts::{
     ClauseSql, DateParser, DateQueries, DateQueryState, Escaper, MetaQueries, MetaQueryState,
     MetaTables, Notices, QueryError,
@@ -7,32 +8,40 @@ use speedyspec_wp_query_contracts::{
 
 #[test]
 fn default_states_match_wordpress() {
+    let text = |s: &str| PhpValue::Str(s.as_bytes().to_vec());
     let date = DateQueryState::default();
-    assert_eq!(date.relation, "AND");
-    assert_eq!(date.column, "post_date");
-    assert_eq!(date.compare, "=");
+    assert_eq!(date.relation, text("AND"));
+    assert_eq!(date.column, text("post_date"));
+    assert_eq!(date.compare, text("="));
+    let keys = [
+        "after",
+        "before",
+        "year",
+        "month",
+        "monthnum",
+        "week",
+        "w",
+        "dayofyear",
+        "day",
+        "dayofweek",
+        "dayofweek_iso",
+        "hour",
+        "minute",
+        "second",
+    ];
     assert_eq!(
         date.time_keys,
-        [
-            "after",
-            "before",
-            "year",
-            "month",
-            "monthnum",
-            "week",
-            "w",
-            "dayofyear",
-            "day",
-            "dayofweek",
-            "dayofweek_iso",
-            "hour",
-            "minute",
-            "second"
-        ]
+        PhpValue::Array(
+            keys.iter()
+                .enumerate()
+                .map(|(i, k)| (PhpKey::Int(i as i64), text(k)))
+                .collect()
+        )
     );
     let meta = MetaQueryState::default();
-    assert_eq!(meta.relation, None);
-    assert!(!meta.has_or_relation);
+    assert_eq!(meta.relation, PhpValue::Null);
+    assert_eq!(meta.has_or_relation, PhpValue::Bool(false));
+    assert_eq!(meta.table_aliases, PhpValue::Array(Vec::new()));
 }
 
 #[test]

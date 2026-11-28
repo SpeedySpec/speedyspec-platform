@@ -5,7 +5,9 @@ use speedyspec_wp_hooks_contracts::HookValue;
 
 use crate::QueryError;
 
-/// The properties of `WP_Date_Query`, one field each; `PhpValue` where WordPress keeps an array.
+/// The properties of `WP_Date_Query`, one field each, as PHP holds them: a plugin may assign any value to any of
+/// them, and WordPress keeps what an override answers (`validate_column()`, `get_compare()`,
+/// `sanitize_relation()`), so each is a `PhpValue`.
 ///
 /// A plain object: it knows nothing about how a query is built. [`DateQueries`] operates on it.
 #[derive(Clone, Debug, PartialEq)]
@@ -13,41 +15,46 @@ pub struct DateQueryState {
     /// `$queries` (L29): the sanitized query tree.
     pub queries: PhpValue,
     /// `$relation` (L37): `AND` or `OR`; defaults to `AND`.
-    pub relation: String,
+    pub relation: PhpValue,
     /// `$column` (L45): the validated column; defaults to `post_date`.
-    pub column: String,
+    pub column: PhpValue,
     /// `$compare` (L54): the comparison operator; defaults to `=`.
-    pub compare: String,
+    pub compare: PhpValue,
     /// `$time_keys` (L62): the keys that make a clause a first-order clause, in WordPress's order.
-    pub time_keys: Vec<String>,
+    pub time_keys: PhpValue,
 }
 
 impl Default for DateQueryState {
     /// The property defaults, as `new WP_Date_Query( array() )` leaves them.
     fn default() -> Self {
+        let text = |s: &str| PhpValue::Str(s.as_bytes().to_vec());
         DateQueryState {
             queries: PhpValue::Array(Vec::new()),
-            relation: "AND".into(),
-            column: "post_date".into(),
-            compare: "=".into(),
-            time_keys: [
-                "after",
-                "before",
-                "year",
-                "month",
-                "monthnum",
-                "week",
-                "w",
-                "dayofyear",
-                "day",
-                "dayofweek",
-                "dayofweek_iso",
-                "hour",
-                "minute",
-                "second",
-            ]
-            .map(String::from)
-            .to_vec(),
+            relation: text("AND"),
+            column: text("post_date"),
+            compare: text("="),
+            time_keys: PhpValue::Array(
+                [
+                    "after",
+                    "before",
+                    "year",
+                    "month",
+                    "monthnum",
+                    "week",
+                    "w",
+                    "dayofyear",
+                    "day",
+                    "dayofweek",
+                    "dayofweek_iso",
+                    "hour",
+                    "minute",
+                    "second",
+                ]
+                .iter()
+                .enumerate()
+                .map(|(i, k)| (speedyspec_php_serialize::PhpKey::Int(i as i64), text(k)))
+                .collect(),
+            ),
         }
     }
 }

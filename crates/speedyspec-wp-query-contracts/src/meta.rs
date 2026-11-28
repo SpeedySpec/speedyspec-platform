@@ -5,50 +5,52 @@ use speedyspec_wp_hooks_contracts::HookValue;
 
 use crate::QueryError;
 
-/// The properties of `WP_Meta_Query`, one field each; `PhpValue` where WordPress keeps an array.
+/// The properties of `WP_Meta_Query`, one field each, as PHP holds them: a plugin may assign any value to any of
+/// them, and WordPress keeps what it is given (an override's `sanitize_relation()` answer, a non-bool
+/// `has_or_relation`), so each is a `PhpValue`.
 ///
 /// A plain object: it knows nothing about how a query is built. [`MetaQueries`] operates on it.
-/// `get_clauses()` (L806) and `has_or_relation()` (L887) read `clauses` and `has_or_relation` directly.
+/// `get_clauses()` (L838) and `has_or_relation()` (L919) read `clauses` and `has_or_relation` directly.
 #[derive(Clone, Debug, PartialEq)]
 pub struct MetaQueryState {
-    /// `$queries` (L32): the sanitized query tree.
+    /// `$queries` (L32): the sanitized query tree; `array()` before the constructor runs.
     pub queries: PhpValue,
-    /// `$relation` (L40): `AND` or `OR`, unset until the constructor sanitizes the query.
-    pub relation: Option<String>,
-    /// `$meta_table` (L48): the metadata table, set by `get_sql()`.
-    pub meta_table: Option<String>,
-    /// `$meta_id_column` (L56): the metadata table's object id column, set by `get_sql()`.
-    pub meta_id_column: Option<String>,
-    /// `$primary_table` (L64): the object table, set by `get_sql()`.
-    pub primary_table: Option<String>,
-    /// `$primary_id_column` (L72): the object table's id column, set by `get_sql()`.
-    pub primary_id_column: Option<String>,
-    /// `$table_aliases` (L80): the aliases of the tables already joined.
-    pub table_aliases: Vec<String>,
-    /// `$clauses` (L88): the first-order clauses by key, filled by `get_sql_for_clause()`.
+    /// `$relation` (L41): `AND` or `OR` once the constructor sanitizes the query, null before.
+    pub relation: PhpValue,
+    /// `$meta_table` (L49): the metadata table, set by `get_sql()`; null before.
+    pub meta_table: PhpValue,
+    /// `$meta_id_column` (L57): the metadata table's object id column, set by `get_sql()`; null before.
+    pub meta_id_column: PhpValue,
+    /// `$primary_table` (L65): the object table, set by `get_sql()`; null before.
+    pub primary_table: PhpValue,
+    /// `$primary_id_column` (L73): the object table's id column, set by `get_sql()`; null before.
+    pub primary_id_column: PhpValue,
+    /// `$table_aliases` (L81): the aliases of the tables already joined, `array()` by default.
+    pub table_aliases: PhpValue,
+    /// `$clauses` (L89): the first-order clauses by key, filled by `get_sql_for_clause()`.
     pub clauses: PhpValue,
-    /// `$has_or_relation` (L96): whether an `OR` relation appears anywhere in the query.
-    pub has_or_relation: bool,
+    /// `$has_or_relation` (L97): whether an `OR` relation appears anywhere in the query, `false` by default.
+    pub has_or_relation: PhpValue,
 }
 
 impl Default for MetaQueryState {
-    /// The state before the constructor runs: `array()` for the arrays, unset for the strings, `false`.
+    /// The state before the constructor runs: `array()` for the arrays, null for the strings, `false`.
     fn default() -> Self {
         MetaQueryState {
             queries: PhpValue::Array(Vec::new()),
-            relation: None,
-            meta_table: None,
-            meta_id_column: None,
-            primary_table: None,
-            primary_id_column: None,
-            table_aliases: Vec::new(),
+            relation: PhpValue::Null,
+            meta_table: PhpValue::Null,
+            meta_id_column: PhpValue::Null,
+            primary_table: PhpValue::Null,
+            primary_id_column: PhpValue::Null,
+            table_aliases: PhpValue::Array(Vec::new()),
             clauses: PhpValue::Array(Vec::new()),
-            has_or_relation: false,
+            has_or_relation: PhpValue::Bool(false),
         }
     }
 }
 
-/// The SQL fragments `WP_Meta_Query::get_sql()` returns (L357): `array( 'join' => ..., 'where' => ... )`.
+/// The SQL fragments `WP_Meta_Query::get_sql()` returns (L388): `array( 'join' => ..., 'where' => ... )`.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct MetaSql {
     /// `$sql['join']`: the `INNER JOIN` / `LEFT JOIN` clauses.
@@ -97,12 +99,12 @@ pub trait MetaQueries {
     fn parse_query_vars(&self, state: &mut MetaQueryState, qv: &PhpValue)
     -> Result<(), QueryError>;
 
-    /// `get_cast_for_type( $type )` (L319): the SQL `CAST` type for a `type` value. [`QueryError::Type`] where
+    /// `get_cast_for_type( $type )` (L350): the SQL `CAST` type for a `type` value. [`QueryError::Type`] where
     /// WordPress raises a `TypeError` (a non-empty array), as `get_sql()` does for the same `type`.
     fn get_cast_for_type(&self, ty: &PhpValue) -> Result<String, QueryError>;
 
-    /// `get_sql( $type, $primary_table, $primary_id_column, $context )` (L357), including the `get_meta_sql`
-    /// filter (L395). `owner` is the `WP_Meta_Query` object; `None` where WordPress returns `false`, because the
+    /// `get_sql( $type, $primary_table, $primary_id_column, $context )` (L388), including the `get_meta_sql`
+    /// filter (L425). `owner` is the `WP_Meta_Query` object; `None` where WordPress returns `false`, because the
     /// type has no meta table.
     fn get_sql(
         &self,

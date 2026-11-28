@@ -108,12 +108,16 @@ fn sql_case(q: &dyn MetaQueries, case: SqlCase) {
     ensure(case.check, sql.where_ == case.where_, || {
         format!("where {:?}, expected {:?}", sql.where_, case.where_)
     });
-    ensure(case.check, state.table_aliases == case.aliases, || {
-        format!(
-            "table aliases {:?}, expected {:?}",
-            state.table_aliases, case.aliases
-        )
-    });
+    ensure(
+        case.check,
+        state.table_aliases == l(case.aliases.iter().map(|a| s(a)).collect()),
+        || {
+            format!(
+                "table aliases {:?}, expected {:?}",
+                state.table_aliases, case.aliases
+            )
+        },
+    );
     ensure(case.check, state.clauses == case.clauses, || {
         format!("clauses {:?}, expected {:?}", state.clauses, case.clauses)
     });
@@ -171,17 +175,15 @@ pub fn meta_queries_suite(q: &dyn MetaQueries) {
     );
     ensure(
         "get_sql_without_meta_table",
-        state.meta_table.is_none(),
+        state.meta_table == PhpValue::Null,
         || format!("{state:?}"),
     );
 
     // An empty query: no join and no where, but the tables are set.
     let mut state = built(q, &a(vec![("relation", s("OR"))]));
-    ensure(
-        "construct_relation_only",
-        state.relation.as_deref() == Some("OR"),
-        || format!("{state:?}"),
-    );
+    ensure("construct_relation_only", state.relation == s("OR"), || {
+        format!("{state:?}")
+    });
     let sql = q.get_sql(
         &mut state,
         &HookValue::Null,
@@ -197,7 +199,7 @@ pub fn meta_queries_suite(q: &dyn MetaQueries) {
     );
     ensure(
         "get_sql_empty",
-        state.meta_id_column.as_deref() == Some("post_id"),
+        state.meta_id_column == s("post_id"),
         || format!("{state:?}"),
     );
 
@@ -219,7 +221,7 @@ pub fn meta_queries_suite(q: &dyn MetaQueries) {
     );
     ensure(
         "parse_query_vars_primary",
-        state.relation.as_deref() == Some("AND"),
+        state.relation == s("AND"),
         || format!("{state:?}"),
     );
 
@@ -412,7 +414,6 @@ fn clause_cases(q: &dyn MetaQueries) {
     });
 }
 
-/// The constructor and `sanitize_query()`.
 /// `sanitize_relation()` (L272) and where WordPress 7.2 applies it: the constructor, each level, a first-order
 /// clause's own `relation`, and a clause an empty `value` leaves without `key` or `value`.
 fn relation_cases(q: &dyn MetaQueries) {
@@ -444,7 +445,7 @@ fn relation_cases(q: &dyn MetaQueries) {
     );
     ensure(
         "construct_array_relation",
-        state.relation.as_deref() == Some("AND") && !state.has_or_relation,
+        state.relation == s("AND") && state.has_or_relation == PhpValue::Bool(false),
         || format!("{state:?}"),
     );
     ensure(
@@ -490,6 +491,7 @@ fn relation_cases(q: &dyn MetaQueries) {
     );
 }
 
+/// The constructor and `sanitize_query()`.
 fn construct_cases(q: &dyn MetaQueries) {
     relation_cases(q);
 
@@ -526,12 +528,12 @@ fn construct_cases(q: &dyn MetaQueries) {
     );
     ensure(
         "construct_single_clause_is_or",
-        state.relation.as_deref() == Some("AND"),
+        state.relation == s("AND"),
         || format!("{state:?}"),
     );
     ensure(
         "construct_single_clause_is_or",
-        !state.has_or_relation,
+        state.has_or_relation == PhpValue::Bool(false),
         || format!("{state:?}"),
     );
 
@@ -543,14 +545,14 @@ fn construct_cases(q: &dyn MetaQueries) {
             ("1", a(vec![("key", s("b")), ("value", s("2"))])),
         ]),
     );
-    ensure(
-        "construct_lowercase_or",
-        state.relation.as_deref() == Some("OR"),
-        || format!("{state:?}"),
-    );
-    ensure("construct_lowercase_or", state.has_or_relation, || {
+    ensure("construct_lowercase_or", state.relation == s("OR"), || {
         format!("{state:?}")
     });
+    ensure(
+        "construct_lowercase_or",
+        state.has_or_relation == PhpValue::Bool(true),
+        || format!("{state:?}"),
+    );
 
     // Empty groups go; a group left with one clause is called OR.
     let state = built(
@@ -997,7 +999,7 @@ pub fn date_queries_suite(q: &dyn DateQueries, notices: &dyn Fn() -> Vec<String>
     ]);
     ensure(
         "date_construct_wraps_a_top_level_clause",
-        state.queries == expected && state.column == "wp_posts.post_date",
+        state.queries == expected && state.column == s("wp_posts.post_date"),
         || format!("{state:?}"),
     );
 
@@ -1196,7 +1198,7 @@ pub fn date_queries_suite(q: &dyn DateQueries, notices: &dyn Fn() -> Vec<String>
     // get_compare() (L261) and sanitize_relation() (L1067).
     let fresh = DateQueryState::default();
     let listed = DateQueryState {
-        compare: "IN".into(),
+        compare: s("IN"),
         ..DateQueryState::default()
     };
     for (state, query, expected) in [
