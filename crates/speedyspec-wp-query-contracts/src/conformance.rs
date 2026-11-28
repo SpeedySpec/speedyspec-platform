@@ -6,6 +6,7 @@
 
 use crate::{DateQueries, MetaQueries};
 
+// Unused until the recorded cases arrive with the implementation (Task 3).
 #[allow(dead_code)]
 fn ensure(check: &str, ok: bool, detail: impl FnOnce() -> String) {
     assert!(ok, "query check `{check}` failed: {}", detail());

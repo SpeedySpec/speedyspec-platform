@@ -57,6 +57,18 @@ pub struct MetaSql {
     pub where_: String,
 }
 
+/// The fragments `WP_Meta_Query::get_sql_for_clause()` returns (L533): `array( 'join' => array(), 'where' => array() )`.
+///
+/// Both are arrays, unlike [`MetaSql`]: `get_sql_for_query()` (L446) counts the `where` entries and reads
+/// `where[0]` to decide whether to parenthesise (L469-480), and joins the `join` entries itself.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct ClauseSql {
+    /// `$sql['join']`: one `INNER JOIN` / `LEFT JOIN` string per join the clause adds.
+    pub join: Vec<String>,
+    /// `$sql['where']`: one condition string per `WHERE` fragment the clause adds.
+    pub where_: Vec<String>,
+}
+
 /// The operations of `WP_Meta_Query` over a [`MetaQueryState`].
 ///
 /// A Rust-only caller passes the hooks contract's null value for `owner`, where WordPress passes `$this`.
@@ -97,7 +109,7 @@ pub trait MetaQueries {
         clause: &mut PhpValue,
         parent_query: &PhpValue,
         clause_key: &str,
-    ) -> Result<MetaSql, QueryError>;
+    ) -> Result<ClauseSql, QueryError>;
 
     /// `find_compatible_table_alias( $clause, $parent_query )` (L830), including the
     /// `meta_query_find_compatible_table_alias` filter (L873), which receives `owner` as `$this`. `None` where

@@ -1,7 +1,8 @@
 //! The public surface: defaults that match WordPress and traits that can be bound as objects.
 
 use speedyspec_wp_query_contracts::{
-    DateParser, DateQueries, DateQueryState, MetaQueries, MetaQueryState, Notices, QueryError,
+    ClauseSql, DateParser, DateQueries, DateQueryState, MetaQueries, MetaQueryState, Notices,
+    QueryError,
 };
 
 #[test]
@@ -46,4 +47,24 @@ fn traits_are_object_safe() {
 fn the_error_displays_and_is_an_error() {
     let e: Box<dyn std::error::Error> = Box::new(QueryError::Database("gone".into()));
     assert_eq!(e.to_string(), "the database failed: gone");
+}
+
+#[test]
+fn a_clause_sql_holds_arrays_of_fragments() {
+    let sql = ClauseSql {
+        join: vec!["INNER JOIN wp_postmeta ON ( wp_posts.ID = wp_postmeta.post_id )".into()],
+        where_: vec![
+            "wp_postmeta.meta_key = 'a'".into(),
+            "wp_postmeta.meta_value = 'b'".into(),
+        ],
+    };
+    assert_eq!(sql.join.len(), 1);
+    assert_eq!(sql.where_.len(), 2);
+    assert_eq!(
+        ClauseSql::default(),
+        ClauseSql {
+            join: vec![],
+            where_: vec![]
+        }
+    );
 }

@@ -6,7 +6,7 @@ use std::fmt;
 #[derive(Debug)]
 pub enum QueryError {
     /// A hook callback (`get_meta_sql`, `get_date_sql`, `date_query_valid_columns`,
-    /// `meta_query_find_compatible_table_alias`) failed, or an argument could not be used.
+    /// `meta_query_find_compatible_table_alias`) failed.
     Hook(String),
     /// The database reported a failure (`$wpdb->prepare()`, `$wpdb->esc_like()`).
     Database(String),
