@@ -73,22 +73,27 @@ pub struct ClauseSql {
 ///
 /// A Rust-only caller passes the hooks contract's null value for `owner`, where WordPress passes `$this`.
 pub trait MetaQueries {
-    /// `WP_Meta_Query::__construct( $meta_query )` (L168): the state after the query is sanitized.
-    /// [`QueryError::Type`] where WordPress raises a `TypeError` (an array `relation`).
+    /// `WP_Meta_Query::__construct( $meta_query )` (L169): the state after the query is sanitized, its
+    /// `relation` through [`sanitize_relation`](MetaQueries::sanitize_relation). [`QueryError::Type`] where
+    /// WordPress raises a `TypeError` inside a clause.
     fn construct(&self, meta_query: &PhpValue) -> Result<MetaQueryState, QueryError>;
 
-    /// `sanitize_query( $queries )` (L192): the query with every clause normalized and `relation` set.
-    /// It also records `has_or_relation` on `state`. [`QueryError::Type`] where WordPress raises a `TypeError`
-    /// (an array `relation`).
+    /// `sanitize_query( $queries )` (L193): the query with every clause normalized and `relation` set (each
+    /// level's through [`sanitize_relation`](MetaQueries::sanitize_relation), and a first-order clause's own
+    /// `relation` too). A clause left without `key` or `value` once an empty `value` is dropped is sanitized as a
+    /// nested query. It also records `has_or_relation` on `state`.
     fn sanitize_query(
         &self,
         state: &mut MetaQueryState,
         queries: &PhpValue,
     ) -> Result<PhpValue, QueryError>;
 
-    /// `parse_query_vars( $qv )` (L271): replaces `state` with the query built from `meta_key`, `meta_value`,
-    /// `meta_compare`, `meta_type` and `meta_query` in `qv`. [`QueryError::Type`] where WordPress raises a
-    /// `TypeError` (an array `relation` in `meta_query`).
+    /// `sanitize_relation( $relation )` (L272, WordPress 7.1.5): `OR` when `relation` is a string that
+    /// upper-cases to `OR`, `AND` for anything else (an array or a number included).
+    fn sanitize_relation(&self, relation: &PhpValue) -> String;
+
+    /// `parse_query_vars( $qv )` (L302): replaces `state` with the query built from `meta_key`, `meta_value`,
+    /// `meta_compare`, `meta_type` and `meta_query` in `qv`.
     fn parse_query_vars(&self, state: &mut MetaQueryState, qv: &PhpValue)
     -> Result<(), QueryError>;
 

@@ -10,8 +10,8 @@ pub enum QueryError {
     Hook(String),
     /// The database reported a failure (`$wpdb->prepare()`, `$wpdb->esc_like()`).
     Database(String),
-    /// The options API failed: `get_option()` of `start_of_week` (`_wp_mysql_week()`), `timezone_string` and
-    /// `gmt_offset` (`wp_timezone_string()`) or `blog_charset` (`esc_html()`), which the date query reads.
+    /// The options API failed: `get_option()` of `start_of_week` (`_wp_mysql_week()`), `timezone_string`
+    /// and `gmt_offset` (`wp_timezone_string()`), which the date query reads.
     Options(String),
     /// A PHP `TypeError` WordPress's own code raises for a malformed query, with PHP's message: `trim()` of an
     /// array `key`, `count()` of a string `key` under `compare_key` `IN`, `addcslashes()` of an array `value` under

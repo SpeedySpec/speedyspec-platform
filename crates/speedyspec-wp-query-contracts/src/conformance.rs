@@ -270,16 +270,6 @@ fn type_error_cases(q: &dyn MetaQueries) {
     };
     let strtoupper = "strtoupper(): Argument #1 ($string) must be of type string, array given";
 
-    let relation = a(vec![
-        ("relation", l(vec![s("OR")])),
-        ("0", a(vec![("key", s("a")), ("value", s("1"))])),
-    ]);
-    type_error(
-        "construct_array_relation",
-        q.construct(&relation).map(|_| String::new()),
-        strtoupper,
-    );
-
     let array_type = l(vec![s("DATE")]);
     type_error(
         "get_cast_for_type_array",
@@ -423,7 +413,86 @@ fn clause_cases(q: &dyn MetaQueries) {
 }
 
 /// The constructor and `sanitize_query()`.
+/// `sanitize_relation()` (L272) and where WordPress 7.2 applies it: the constructor, each level, a first-order
+/// clause's own `relation`, and a clause an empty `value` leaves without `key` or `value`.
+fn relation_cases(q: &dyn MetaQueries) {
+    for (relation, expected) in [
+        (s("OR"), "OR"),
+        (s("or"), "OR"),
+        (s("Or"), "OR"),
+        (s("AND"), "AND"),
+        (s("xor"), "AND"),
+        (s(""), "AND"),
+        (l(vec![s("OR")]), "AND"),
+        (PhpValue::Int(1), "AND"),
+        (PhpValue::Null, "AND"),
+    ] {
+        let actual = q.sanitize_relation(&relation);
+        ensure("sanitize_relation", actual == expected, || {
+            format!("{relation:?} gave {actual}, expected {expected}")
+        });
+    }
+
+    // An array relation is AND, not strtoupper()'s TypeError.
+    let state = built(
+        q,
+        &a(vec![
+            ("relation", l(vec![s("OR")])),
+            ("0", a(vec![("key", s("a")), ("value", s("1"))])),
+            ("1", a(vec![("key", s("b")), ("value", s("2"))])),
+        ]),
+    );
+    ensure(
+        "construct_array_relation",
+        state.relation.as_deref() == Some("AND") && !state.has_or_relation,
+        || format!("{state:?}"),
+    );
+    ensure(
+        "construct_array_relation",
+        matches!(&state.queries, PhpValue::Array(items)
+            if items.last() == Some(&(PhpKey::Str(b"relation".to_vec()), s("AND")))),
+        || format!("{:?}", state.queries),
+    );
+
+    // A first-order clause's own relation is kept, sanitized.
+    let state = built(q, &l(vec![a(vec![("key", s("a")), ("relation", s("or"))])]));
+    let expected = a(vec![
+        ("0", a(vec![("key", s("a")), ("relation", s("OR"))])),
+        ("relation", s("OR")),
+    ]);
+    ensure(
+        "construct_clause_relation",
+        state.queries == expected,
+        || format!("{:?}", state.queries),
+    );
+
+    // An empty value leaves a clause that is no longer first-order: it is sanitized as a nested query, which
+    // keeps the nested clause and drops the rest.
+    let state = built(
+        q,
+        &l(vec![a(vec![
+            ("value", l(Vec::new())),
+            ("compare", s("IN")),
+            ("0", a(vec![("key", s("b"))])),
+        ])]),
+    );
+    let expected = a(vec![
+        (
+            "0",
+            a(vec![("0", a(vec![("key", s("b"))])), ("relation", s("OR"))]),
+        ),
+        ("relation", s("OR")),
+    ]);
+    ensure(
+        "construct_emptied_clause",
+        state.queries == expected,
+        || format!("{:?}", state.queries),
+    );
+}
+
 fn construct_cases(q: &dyn MetaQueries) {
+    relation_cases(q);
+
     let state = built(q, &l(Vec::new()));
     ensure(
         "construct_empty",
