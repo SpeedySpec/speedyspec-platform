@@ -9,7 +9,7 @@ use speedyspec_php_serialize::semantics::is_integer_key;
 use speedyspec_php_serialize::{PhpKey, PhpValue};
 use speedyspec_wp_hooks_contracts::HookValue;
 
-use crate::{DateQueries, MetaQueries, MetaQueryState};
+use crate::{DateQueries, MetaQueries, MetaQueryState, QueryError};
 
 fn ensure(check: &str, ok: bool, detail: impl FnOnce() -> String) {
     assert!(ok, "query check `{check}` failed: {}", detail());
@@ -86,7 +86,7 @@ struct SqlCase {
 }
 
 fn sql_case(q: &dyn MetaQueries, case: SqlCase) {
-    let mut state = q.construct(&case.query);
+    let mut state = built(q, &case.query);
     let sql = q.get_sql(
         &mut state,
         &HookValue::Null,
@@ -144,16 +144,18 @@ const POSTMETA_JOIN: &str = " INNER JOIN wp_postmeta ON ( wp_posts.ID = wp_postm
 
 /// Runs every `WP_Meta_Query` check against `q`, panicking naming the failing check.
 ///
-/// `q` runs over a wpdb as WordPress's is set up on a single site with the prefix `wp_`: `wp_postmeta` and
-/// `wp_commentmeta` exist, a `nonexistent` type has no meta table, and `prepare()` quotes and escapes as
-/// `wpdb::prepare()` does. No filter is hooked. The cases use no `%`, so no placeholder escape shows.
+/// `q` runs over a wpdb as WordPress's is set up on a single site with the prefix `wp_`: its meta tables
+/// ([`MetaTables`](crate::MetaTables)) hold `wp_postmeta` and `wp_commentmeta` and nothing for a `nonexistent`
+/// type, and `prepare()` quotes and escapes as `wpdb::prepare()` does. No filter is hooked. The cases use no `%`, so no placeholder escape shows.
 pub fn meta_queries_suite(q: &dyn MetaQueries) {
     construct_cases(q);
     cast_cases(q);
     sql_cases(q);
+    type_error_cases(q);
+    clause_cases(q);
 
     // A type without a meta table: get_sql() is WordPress's false, and the state keeps its tables unset.
-    let mut state = q.construct(&l(vec![a(vec![("key", s("a")), ("value", s("1"))])]));
+    let mut state = built(q, &l(vec![a(vec![("key", s("a")), ("value", s("1"))])]));
     let sql = q.get_sql(
         &mut state,
         &HookValue::Null,
@@ -174,7 +176,7 @@ pub fn meta_queries_suite(q: &dyn MetaQueries) {
     );
 
     // An empty query: no join and no where, but the tables are set.
-    let mut state = q.construct(&a(vec![("relation", s("OR"))]));
+    let mut state = built(q, &a(vec![("relation", s("OR"))]));
     ensure(
         "construct_relation_only",
         state.relation.as_deref() == Some("OR"),
@@ -204,7 +206,8 @@ pub fn meta_queries_suite(q: &dyn MetaQueries) {
     q.parse_query_vars(
         &mut state,
         &a(vec![("meta_key", s("color")), ("meta_value", s("red"))]),
-    );
+    )
+    .unwrap_or_else(|e| panic!("query check `parse_query_vars_primary` failed: {e}"));
     let expected = a(vec![
         ("0", a(vec![("key", s("color")), ("value", s("red"))])),
         ("relation", s("OR")),
@@ -230,7 +233,8 @@ pub fn meta_queries_suite(q: &dyn MetaQueries) {
             l(vec![a(vec![("key", s("a")), ("value", s("1"))])]),
         ),
     ]);
-    q.parse_query_vars(&mut state, &vars);
+    q.parse_query_vars(&mut state, &vars)
+        .unwrap_or_else(|e| panic!("query check `parse_query_vars_with_meta_query` failed: {e}"));
     // sanitize_query() writes each level's relation last.
     let expected = a(vec![
         ("0", a(vec![("key", s("k")), ("value", s("v"))])),
@@ -250,20 +254,191 @@ pub fn meta_queries_suite(q: &dyn MetaQueries) {
     );
 }
 
+/// `q.construct( $query )`, which these cases expect to succeed.
+fn built(q: &dyn MetaQueries, query: &PhpValue) -> MetaQueryState {
+    q.construct(query)
+        .unwrap_or_else(|e| panic!("query check `construct` failed: {e}"))
+}
+
+/// The `TypeError`s WordPress raises, with PHP's messages.
+fn type_error_cases(q: &dyn MetaQueries) {
+    let type_error = |check: &str, got: Result<String, QueryError>, message: &str| {
+        let ok = matches!(&got, Err(QueryError::Type(m)) if m == message);
+        ensure(check, ok, || {
+            format!("{got:?}, expected TypeError {message:?}")
+        });
+    };
+    let strtoupper = "strtoupper(): Argument #1 ($string) must be of type string, array given";
+
+    let relation = a(vec![
+        ("relation", l(vec![s("OR")])),
+        ("0", a(vec![("key", s("a")), ("value", s("1"))])),
+    ]);
+    type_error(
+        "construct_array_relation",
+        q.construct(&relation).map(|_| String::new()),
+        strtoupper,
+    );
+
+    let array_type = l(vec![s("DATE")]);
+    type_error(
+        "get_cast_for_type_array",
+        q.get_cast_for_type(&array_type),
+        strtoupper,
+    );
+    let mut state = built(q, &l(vec![a(vec![("key", s("a")), ("type", array_type)])]));
+    let sql = q.get_sql(
+        &mut state,
+        &HookValue::Null,
+        "post",
+        "wp_posts",
+        "ID",
+        &HookValue::Null,
+    );
+    type_error("get_sql_array_type", sql.map(|_| String::new()), strtoupper);
+
+    let mut state = built(
+        q,
+        &l(vec![a(vec![
+            ("key", l(vec![s("a"), s("b")])),
+            ("compare_key", s("=")),
+        ])]),
+    );
+    let sql = q.get_sql(
+        &mut state,
+        &HookValue::Null,
+        "post",
+        "wp_posts",
+        "ID",
+        &HookValue::Null,
+    );
+    type_error(
+        "get_sql_trim_array_key",
+        sql.map(|_| String::new()),
+        "trim(): Argument #1 ($string) must be of type string, array given",
+    );
+
+    let mut state = built(
+        q,
+        &l(vec![a(vec![("key", s("k")), ("compare_key", s("IN"))])]),
+    );
+    let sql = q.get_sql(
+        &mut state,
+        &HookValue::Null,
+        "post",
+        "wp_posts",
+        "ID",
+        &HookValue::Null,
+    );
+    type_error(
+        "get_sql_count_string_key",
+        sql.map(|_| String::new()),
+        "count(): Argument #1 ($value) must be of type Countable|array, string given",
+    );
+}
+
+/// `get_sql_for_clause()` and `find_compatible_table_alias()` called directly, after `get_sql()` set the tables.
+fn clause_cases(q: &dyn MetaQueries) {
+    let mut state = built(q, &l(vec![a(vec![("key", s("a")), ("value", s("1"))])]));
+    let _ = q.get_sql(
+        &mut state,
+        &HookValue::Null,
+        "post",
+        "wp_posts",
+        "ID",
+        &HookValue::Null,
+    );
+
+    // A sibling under OR with a positive compare shares its alias.
+    let sibling = compiled(
+        vec![("key", s("a")), ("value", s("1"))],
+        "=",
+        "=",
+        "wp_postmeta",
+        "CHAR",
+    );
+    let parent = a(vec![("0", sibling), ("relation", s("OR"))]);
+    let clause = a(vec![("key", s("b")), ("compare", s("="))]);
+    let alias = q.find_compatible_table_alias(&state, &HookValue::Null, &clause, &parent);
+    ensure(
+        "find_compatible_table_alias_or",
+        matches!(&alias, Ok(Some(a)) if a == "wp_postmeta"),
+        || format!("{alias:?}"),
+    );
+    // Under AND with different keys it does not.
+    let parent = match parent {
+        PhpValue::Array(mut items) => {
+            items[1].1 = s("AND");
+            PhpValue::Array(items)
+        }
+        other => other,
+    };
+    let alias = q.find_compatible_table_alias(&state, &HookValue::Null, &clause, &parent);
+    ensure(
+        "find_compatible_table_alias_and",
+        matches!(alias, Ok(None)),
+        || format!("{alias:?}"),
+    );
+
+    // A clause compiled alone: a new aliased join, its fields set, kept under its (int-like) key.
+    let mut clause = a(vec![("key", s("b")), ("value", l(vec![s("1"), s("2")]))]);
+    let sql = q.get_sql_for_clause(
+        &mut state,
+        &HookValue::Null,
+        &mut clause,
+        &a(vec![("relation", s("AND"))]),
+        "7",
+    );
+    let sql = sql.unwrap_or_else(|e| panic!("query check `get_sql_for_clause` failed: {e}"));
+    ensure(
+        "get_sql_for_clause",
+        sql.join == [" INNER JOIN wp_postmeta AS mt1 ON ( wp_posts.ID = mt1.post_id )"],
+        || format!("{:?}", sql.join),
+    );
+    ensure(
+        "get_sql_for_clause",
+        sql.where_ == ["( mt1.meta_key = 'b' AND mt1.meta_value IN ('1','2') )"],
+        || format!("{:?}", sql.where_),
+    );
+    let expected = compiled(
+        vec![("key", s("b")), ("value", l(vec![s("1"), s("2")]))],
+        "IN",
+        "=",
+        "mt1",
+        "CHAR",
+    );
+    ensure("get_sql_for_clause", clause == expected, || {
+        format!("{clause:?}")
+    });
+    let kept = match &state.clauses {
+        PhpValue::Array(items) => items
+            .iter()
+            .find(|(k, _)| *k == PhpKey::Int(7))
+            .map(|(_, v)| v.clone()),
+        _ => None,
+    };
+    ensure("get_sql_for_clause", kept == Some(expected), || {
+        format!("{:?}", state.clauses)
+    });
+}
+
 /// The constructor and `sanitize_query()`.
 fn construct_cases(q: &dyn MetaQueries) {
-    let state = q.construct(&l(Vec::new()));
+    let state = built(q, &l(Vec::new()));
     ensure(
         "construct_empty",
         state == MetaQueryState::default(),
         || format!("{state:?}"),
     );
 
-    let state = q.construct(&l(vec![a(vec![
-        ("key", s("color")),
-        ("compare", s("=")),
-        ("value", s("red")),
-    ])]));
+    let state = built(
+        q,
+        &l(vec![a(vec![
+            ("key", s("color")),
+            ("compare", s("=")),
+            ("value", s("red")),
+        ])]),
+    );
     let expected = a(vec![
         (
             "0",
@@ -291,11 +466,14 @@ fn construct_cases(q: &dyn MetaQueries) {
         || format!("{state:?}"),
     );
 
-    let state = q.construct(&a(vec![
-        ("relation", s("or")),
-        ("0", a(vec![("key", s("a")), ("value", s("1"))])),
-        ("1", a(vec![("key", s("b")), ("value", s("2"))])),
-    ]));
+    let state = built(
+        q,
+        &a(vec![
+            ("relation", s("or")),
+            ("0", a(vec![("key", s("a")), ("value", s("1"))])),
+            ("1", a(vec![("key", s("b")), ("value", s("2"))])),
+        ]),
+    );
     ensure(
         "construct_lowercase_or",
         state.relation.as_deref() == Some("OR"),
@@ -306,18 +484,21 @@ fn construct_cases(q: &dyn MetaQueries) {
     });
 
     // Empty groups go; a group left with one clause is called OR.
-    let state = q.construct(&a(vec![
-        ("relation", s("AND")),
-        ("0", a(vec![("key", s("a")), ("value", s("1"))])),
-        (
-            "1",
-            a(vec![
-                ("relation", s("OR")),
-                ("0", l(Vec::new())),
-                ("1", l(Vec::new())),
-            ]),
-        ),
-    ]));
+    let state = built(
+        q,
+        &a(vec![
+            ("relation", s("AND")),
+            ("0", a(vec![("key", s("a")), ("value", s("1"))])),
+            (
+                "1",
+                a(vec![
+                    ("relation", s("OR")),
+                    ("0", l(Vec::new())),
+                    ("1", l(Vec::new())),
+                ]),
+            ),
+        ]),
+    );
     let expected = a(vec![
         ("0", a(vec![("key", s("a")), ("value", s("1"))])),
         ("relation", s("OR")),
@@ -330,14 +511,16 @@ fn construct_cases(q: &dyn MetaQueries) {
 
     // An empty value array is unset; items that are not arrays are dropped.
     let mut state = MetaQueryState::default();
-    let clean = q.sanitize_query(
-        &mut state,
-        &l(vec![
-            a(vec![("key", s("k")), ("value", l(Vec::new()))]),
-            s("not an array"),
-            PhpValue::Int(5),
-        ]),
-    );
+    let clean = q
+        .sanitize_query(
+            &mut state,
+            &l(vec![
+                a(vec![("key", s("k")), ("value", l(Vec::new()))]),
+                s("not an array"),
+                PhpValue::Int(5),
+            ]),
+        )
+        .unwrap_or_else(|e| panic!("query check `sanitize_unsets_empty_value` failed: {e}"));
     let expected = a(vec![("0", a(vec![("key", s("k"))])), ("relation", s("OR"))]);
     ensure("sanitize_unsets_empty_value", clean == expected, || {
         format!("{clean:?}")
@@ -360,7 +543,9 @@ fn cast_cases(q: &dyn MetaQueries) {
         (PhpValue::Null, "CHAR"),
         (PhpValue::Int(0), "CHAR"),
     ] {
-        let got = q.get_cast_for_type(&ty);
+        let got = q
+            .get_cast_for_type(&ty)
+            .unwrap_or_else(|e| panic!("query check `get_cast_for_type` failed: {ty:?}: {e}"));
         ensure("get_cast_for_type", got == cast, || {
             format!("{ty:?} gave {got:?}, expected {cast:?}")
         });
