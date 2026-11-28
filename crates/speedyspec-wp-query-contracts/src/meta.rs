@@ -1,0 +1,112 @@
+//! `WP_Meta_Query` (class-wp-meta-query.php, WordPress 7.2) as a plain state and the operations over it.
+
+use speedyspec_php_serialize::PhpValue;
+use speedyspec_wp_hooks_contracts::HookValue;
+
+use crate::QueryError;
+
+/// The properties of `WP_Meta_Query`, one field each; `PhpValue` where WordPress keeps an array.
+///
+/// A plain object: it knows nothing about how a query is built. [`MetaQueries`] operates on it.
+/// `get_clauses()` (L806) and `has_or_relation()` (L887) read `clauses` and `has_or_relation` directly.
+#[derive(Clone, Debug, PartialEq)]
+pub struct MetaQueryState {
+    /// `$queries` (L32): the sanitized query tree.
+    pub queries: PhpValue,
+    /// `$relation` (L40): `AND` or `OR`, unset until the constructor sanitizes the query.
+    pub relation: Option<String>,
+    /// `$meta_table` (L48): the metadata table, set by `get_sql()`.
+    pub meta_table: Option<String>,
+    /// `$meta_id_column` (L56): the metadata table's object id column, set by `get_sql()`.
+    pub meta_id_column: Option<String>,
+    /// `$primary_table` (L64): the object table, set by `get_sql()`.
+    pub primary_table: Option<String>,
+    /// `$primary_id_column` (L72): the object table's id column, set by `get_sql()`.
+    pub primary_id_column: Option<String>,
+    /// `$table_aliases` (L80): the aliases of the tables already joined.
+    pub table_aliases: Vec<String>,
+    /// `$clauses` (L88): the first-order clauses by key, filled by `get_sql_for_clause()`.
+    pub clauses: PhpValue,
+    /// `$has_or_relation` (L96): whether an `OR` relation appears anywhere in the query.
+    pub has_or_relation: bool,
+}
+
+impl Default for MetaQueryState {
+    /// The state before the constructor runs: `array()` for the arrays, unset for the strings, `false`.
+    fn default() -> Self {
+        MetaQueryState {
+            queries: PhpValue::Array(Vec::new()),
+            relation: None,
+            meta_table: None,
+            meta_id_column: None,
+            primary_table: None,
+            primary_id_column: None,
+            table_aliases: Vec::new(),
+            clauses: PhpValue::Array(Vec::new()),
+            has_or_relation: false,
+        }
+    }
+}
+
+/// The SQL fragments `WP_Meta_Query::get_sql()` returns (L357): `array( 'join' => ..., 'where' => ... )`.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct MetaSql {
+    /// `$sql['join']`: the `INNER JOIN` / `LEFT JOIN` clauses.
+    pub join: String,
+    /// `$sql['where']`: the `AND ( ... )` condition.
+    pub where_: String,
+}
+
+/// The operations of `WP_Meta_Query` over a [`MetaQueryState`].
+///
+/// A Rust-only caller passes the hooks contract's null value for `owner`, where WordPress passes `$this`.
+pub trait MetaQueries {
+    /// `WP_Meta_Query::__construct( $meta_query )` (L168): the state after the query is sanitized.
+    fn construct(&self, meta_query: &PhpValue) -> MetaQueryState;
+
+    /// `sanitize_query( $queries )` (L192): the query with every clause normalized and `relation` set.
+    /// It also records `has_or_relation` on `state`.
+    fn sanitize_query(&self, state: &mut MetaQueryState, queries: &PhpValue) -> PhpValue;
+
+    /// `parse_query_vars( $qv )` (L271): replaces `state` with the query built from `meta_key`, `meta_value`,
+    /// `meta_compare`, `meta_type` and `meta_query` in `qv`.
+    fn parse_query_vars(&self, state: &mut MetaQueryState, qv: &PhpValue);
+
+    /// `get_cast_for_type( $type )` (L319): the SQL `CAST` type for a `type` value.
+    fn get_cast_for_type(&self, ty: &PhpValue) -> String;
+
+    /// `get_sql( $type, $primary_table, $primary_id_column, $context )` (L357), including the `get_meta_sql`
+    /// filter (L395). `owner` is the `WP_Meta_Query` object; `None` where WordPress returns `false`, because the
+    /// type has no meta table.
+    fn get_sql(
+        &self,
+        state: &mut MetaQueryState,
+        owner: &HookValue,
+        ty: &str,
+        primary_table: &str,
+        primary_id_column: &str,
+        context: &HookValue,
+    ) -> Result<Option<MetaSql>, QueryError>;
+
+    /// `get_sql_for_clause( &$clause, $parent_query, $clause_key )` (L533). `owner` is passed to
+    /// `find_compatible_table_alias()`; `clause` is updated as WordPress updates it by reference.
+    fn get_sql_for_clause(
+        &self,
+        state: &mut MetaQueryState,
+        owner: &HookValue,
+        clause: &mut PhpValue,
+        parent_query: &PhpValue,
+        clause_key: &str,
+    ) -> Result<MetaSql, QueryError>;
+
+    /// `find_compatible_table_alias( $clause, $parent_query )` (L830), including the
+    /// `meta_query_find_compatible_table_alias` filter (L873), which receives `owner` as `$this`. `None` where
+    /// WordPress returns `false`.
+    fn find_compatible_table_alias(
+        &self,
+        state: &MetaQueryState,
+        owner: &HookValue,
+        clause: &PhpValue,
+        parent_query: &PhpValue,
+    ) -> Result<Option<String>, QueryError>;
+}

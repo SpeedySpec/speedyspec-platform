@@ -1,0 +1,11 @@
+//! The conformance suites compile and can be called. They hold no cases yet; the cases arrive with the
+//! implementation. Run with `--features conformance`.
+#![cfg(feature = "conformance")]
+
+use speedyspec_wp_query_contracts::conformance::{date_queries_suite, meta_queries_suite};
+
+#[test]
+fn the_suites_are_callable() {
+    let _: fn(&dyn speedyspec_wp_query_contracts::MetaQueries) = meta_queries_suite;
+    let _: fn(&dyn speedyspec_wp_query_contracts::DateQueries) = date_queries_suite;
+}

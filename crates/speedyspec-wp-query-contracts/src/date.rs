@@ -1,0 +1,114 @@
+//! `WP_Date_Query` (class-wp-date-query.php, WordPress 7.2) as a plain state and the operations over it.
+
+use speedyspec_php_serialize::PhpValue;
+use speedyspec_wp_hooks_contracts::HookValue;
+
+use crate::QueryError;
+
+/// The properties of `WP_Date_Query`, one field each; `PhpValue` where WordPress keeps an array.
+///
+/// A plain object: it knows nothing about how a query is built. [`DateQueries`] operates on it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct DateQueryState {
+    /// `$queries` (L29): the sanitized query tree.
+    pub queries: PhpValue,
+    /// `$relation` (L37): `AND` or `OR`; defaults to `AND`.
+    pub relation: String,
+    /// `$column` (L45): the validated column; defaults to `post_date`.
+    pub column: String,
+    /// `$compare` (L54): the comparison operator; defaults to `=`.
+    pub compare: String,
+    /// `$time_keys` (L62): the keys that make a clause a first-order clause, in WordPress's order.
+    pub time_keys: Vec<String>,
+}
+
+impl Default for DateQueryState {
+    /// The property defaults, as `new WP_Date_Query( array() )` leaves them.
+    fn default() -> Self {
+        DateQueryState {
+            queries: PhpValue::Array(Vec::new()),
+            relation: "AND".into(),
+            column: "post_date".into(),
+            compare: "=".into(),
+            time_keys: [
+                "after",
+                "before",
+                "year",
+                "month",
+                "monthnum",
+                "week",
+                "w",
+                "dayofyear",
+                "day",
+                "dayofweek",
+                "dayofweek_iso",
+                "hour",
+                "minute",
+                "second",
+            ]
+            .map(String::from)
+            .to_vec(),
+        }
+    }
+}
+
+/// The operations of `WP_Date_Query` over a [`DateQueryState`].
+///
+/// A Rust-only caller passes the hooks contract's null value for `owner`, where WordPress passes `$this`.
+/// `None` stands wherever WordPress returns `false`.
+pub trait DateQueries {
+    /// `WP_Date_Query::__construct( $date_query, $default_column )` (L148): the state after the query is
+    /// validated and sanitized. An empty or non-array query leaves the defaults.
+    fn construct(
+        &self,
+        date_query: &PhpValue,
+        default_column: &str,
+    ) -> Result<DateQueryState, QueryError>;
+
+    /// `sanitize_query( $queries, $parent_query )` (L189): the query with every clause normalized.
+    fn sanitize_query(
+        &self,
+        state: &DateQueryState,
+        queries: &PhpValue,
+        parent_query: Option<&PhpValue>,
+    ) -> Result<PhpValue, QueryError>;
+
+    /// `get_compare( $query )` (L261): the clause's `compare`, or `=` when it is not a valid operator.
+    fn get_compare(&self, query: &PhpValue) -> String;
+
+    /// `validate_date_values( $date_query )` (L283): whether the values are in range; it reports the ones that
+    /// are not through [`Notices`](crate::Notices).
+    fn validate_date_values(&self, date_query: &PhpValue) -> Result<bool, QueryError>;
+
+    /// `validate_column( $column )` (L479), including the `date_query_valid_columns` filter (L516): the column
+    /// when it is valid, `post_date` otherwise.
+    fn validate_column(&self, column: &str) -> Result<String, QueryError>;
+
+    /// `get_sql()` (L563), including the `get_date_sql` filter (L576) which receives `owner` as `$this`.
+    fn get_sql(&self, state: &DateQueryState, owner: &HookValue) -> Result<String, QueryError>;
+
+    /// `build_value( $compare, $value )` (L823): the SQL for a value, `None` where WordPress returns `false`.
+    fn build_value(&self, compare: &str, value: &PhpValue) -> Option<String>;
+
+    /// `build_mysql_datetime( $datetime, $default_to_max )` (L896): a `Y-m-d H:i:s` datetime, `None` where
+    /// WordPress returns `false`.
+    fn build_mysql_datetime(
+        &self,
+        datetime: &PhpValue,
+        default_to_max: bool,
+    ) -> Result<Option<String>, QueryError>;
+
+    /// `build_time_query( $column, $compare, $hour, $minute, $second )` (L982): the `HOUR()`/`MINUTE()`/`SECOND()`
+    /// SQL, `None` where WordPress returns `false`. An unset part is [`PhpValue::Null`].
+    fn build_time_query(
+        &self,
+        column: &str,
+        compare: &str,
+        hour: &PhpValue,
+        minute: &PhpValue,
+        second: &PhpValue,
+    ) -> Option<String>;
+
+    /// `sanitize_relation( $relation )` (L1067): `OR` or `AND`.
+    fn sanitize_relation(&self, relation: &PhpValue) -> String;
+}
