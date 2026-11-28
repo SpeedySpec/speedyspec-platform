@@ -75,8 +75,9 @@ pub trait DateQueries {
         parent_query: Option<&PhpValue>,
     ) -> Result<PhpValue, QueryError>;
 
-    /// `get_compare( $query )` (L261): the clause's `compare`, or `=` when it is not a valid operator.
-    fn get_compare(&self, query: &PhpValue) -> String;
+    /// `get_compare( $query )` (L261): the clause's `compare` upper-cased when it is a valid operator, the state's
+    /// `compare` (`$this->compare`) otherwise.
+    fn get_compare(&self, state: &DateQueryState, query: &PhpValue) -> String;
 
     /// `validate_date_values( $date_query )` (L283): whether the values are in range; it reports the ones that
     /// are not through [`Notices`](crate::Notices).
