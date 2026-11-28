@@ -55,7 +55,9 @@ impl Default for DateQueryState {
 /// The operations of `WP_Date_Query` over a [`DateQueryState`].
 ///
 /// A Rust-only caller passes the hooks contract's null value for `owner`, where WordPress passes `$this`.
-/// `None` stands wherever WordPress returns `false`.
+/// `None` stands wherever WordPress returns `false`. [`QueryError::Type`] carries the `TypeError` PHP raises inside
+/// WordPress's own code (`mktime()` of a non-numeric `year`, `str_contains()` of an array `column`, `strtoupper()`
+/// of an array `relation`), at the point WordPress raises it.
 pub trait DateQueries {
     /// `WP_Date_Query::__construct( $date_query, $default_column )` (L148): the state after the query is
     /// validated and sanitized. An empty or non-array query leaves the defaults.
@@ -109,6 +111,7 @@ pub trait DateQueries {
         second: &PhpValue,
     ) -> Option<String>;
 
-    /// `sanitize_relation( $relation )` (L1067): `OR` or `AND`.
-    fn sanitize_relation(&self, relation: &PhpValue) -> String;
+    /// `sanitize_relation( $relation )` (L1067): `OR` or `AND`. [`QueryError::Type`] where WordPress raises a
+    /// `TypeError` (`strtoupper()` of an array or object).
+    fn sanitize_relation(&self, relation: &PhpValue) -> Result<String, QueryError>;
 }

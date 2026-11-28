@@ -1,6 +1,10 @@
 //! The ports the query implementations call out through.
 
 /// Date parsing, as `WP_Date_Query::build_mysql_datetime()` uses PHP's `date_create()` (class-wp-date-query.php L896).
+///
+/// The date query also asks it for `"now"`: in the site's time zone for `current_time( 'Y' )` (functions.php L92),
+/// and in `UTC` for the current year `mktime()` assumes when it is given a null year (PHP's default time zone, which
+/// WordPress sets to UTC). An implementation answers from the request's clock.
 pub trait DateParser {
     /// `date_create( $text, $tz )` formatted `Y-m-d H:i:s`, `None` when PHP's parser fails.
     fn parse(&self, text: &str, timezone: &str) -> Option<String>;

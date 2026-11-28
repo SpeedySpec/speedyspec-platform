@@ -10,9 +10,13 @@ pub enum QueryError {
     Hook(String),
     /// The database reported a failure (`$wpdb->prepare()`, `$wpdb->esc_like()`).
     Database(String),
+    /// The options API failed: `get_option()` of `start_of_week` (`_wp_mysql_week()`), `timezone_string` and
+    /// `gmt_offset` (`wp_timezone_string()`) or `blog_charset` (`esc_html()`), which the date query reads.
+    Options(String),
     /// A PHP `TypeError` WordPress's own code raises for a malformed query, with PHP's message: `trim()` of an
     /// array `key`, `count()` of a string `key` under `compare_key` `IN`, `addcslashes()` of an array `value` under
-    /// `LIKE` (class-wp-meta-query.php L671-L755).
+    /// `LIKE` (class-wp-meta-query.php L671-L755); `mktime()` of a non-numeric `year`, `str_contains()` of an array
+    /// `column`, `strtoupper()` of an array `relation` (class-wp-date-query.php L318, L353, L503, L1068).
     Type(String),
 }
 
@@ -21,6 +25,7 @@ impl fmt::Display for QueryError {
         match self {
             QueryError::Hook(e) => write!(f, "a hook failed: {e}"),
             QueryError::Database(e) => write!(f, "the database failed: {e}"),
+            QueryError::Options(e) => write!(f, "the options API failed: {e}"),
             QueryError::Type(e) => f.write_str(e),
         }
     }

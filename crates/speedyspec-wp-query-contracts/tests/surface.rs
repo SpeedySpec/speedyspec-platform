@@ -48,6 +48,8 @@ fn traits_are_object_safe() {
 fn the_error_displays_and_is_an_error() {
     let e: Box<dyn std::error::Error> = Box::new(QueryError::Database("gone".into()));
     assert_eq!(e.to_string(), "the database failed: gone");
+    let e = QueryError::Options("no row".into());
+    assert_eq!(e.to_string(), "the options API failed: no row");
 }
 
 #[test]
