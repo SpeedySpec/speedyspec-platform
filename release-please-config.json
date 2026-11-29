@@ -220,6 +220,12 @@
       "component": "speedyspec-wp-shortcode-contracts",
       "changelog-path": "CHANGELOG.md"
     },
+    "crates/speedyspec-wp-taxonomy-contracts": {
+      "component": "speedyspec-wp-taxonomy-contracts",
+      "changelog-path": "CHANGELOG.md",
+      "initial-version": "0.1.0",
+      "release-as": "0.1.0"
+    },
     "crates/speedyspec-wp-text-contracts": {
       "component": "speedyspec-wp-text-contracts",
       "changelog-path": "CHANGELOG.md"
