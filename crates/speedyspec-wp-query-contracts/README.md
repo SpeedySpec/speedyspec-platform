@@ -48,7 +48,7 @@ declared:
 | `Request` | `is_admin()`, `wp_is_serving_rest_request()`, `empty( $_GET[…] )`, the main query | `false`; `true` for the `$_GET` test |
 | `Formatting` | `wp_parse_args()`, `sanitize_title_for_query()`, `wp_basename()`, the search lowercasing | the input; ASCII lowercased |
 | `Translator` | `_x()` | the text |
-| `ObjectValues` | an object's property, `instanceof`, `serialize()` | `None`, `false`, php-serialize's bytes |
+| `ObjectValues` | an object's property, `instanceof`, `serialize()`; a live object's `foreach` pairs and `reset()` | `None`, `false`, php-serialize's bytes; no pairs, `false` |
 | `TaxQuery` | `get_taxonomies()`, `new WP_Tax_Query()`, its `get_sql()` | none, `None`, empty `join` and `where` |
 | `Terms` | `get_term()`, `get_term_by()`, the slug sanitizer, `_make_cat_compat()`, the object taxonomies | null, `false`, the input, `array()` |
 | `Users` | `is_user_logged_in()`, `get_current_user_id()`, `current_user_can()`, `get_user_by()`, `get_userdata()` | `false`, `0` |

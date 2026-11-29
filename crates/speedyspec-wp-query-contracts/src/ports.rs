@@ -129,4 +129,31 @@ pub trait ObjectValues {
     /// `serialize( $value )`, for `query_vars_hash` (class-wp-query.php L1179); a `__serialize()` or `__sleep()`
     /// that throws is [`QueryError::Thrown`]. Neutral: `speedyspec_php_serialize::serialize()`'s bytes.
     fn serialize(&self, value: &PhpValue) -> Result<Vec<u8>, QueryError>;
+
+    /// The `( $key, $item )` pairs `foreach ( $value as $key => $item )` visits in a live PHP object (the phase-1
+    /// live marker), in PHP's order, from code outside the object's class: its public properties, declared then
+    /// dynamic, keyed by name as `foreach` gives them (a numeric name is an int). A `Traversable` object gives what
+    /// its iterator yields instead, keys of any type; an iterator, `getIterator()` or property hook that throws is
+    /// [`QueryError::Thrown`].
+    ///
+    /// The query rules walk plain values themselves; they ask this only for a live object, whose properties only
+    /// PHP holds (`WP_Query::parse_search_terms()` over an override's `$terms`, L1590). Provided, so an
+    /// implementation written before it still compiles. Neutral: no pairs, `Ok(vec![])`, what `foreach` visits in
+    /// an object without public properties.
+    fn public_properties(&self, value: &PhpValue) -> Result<Vec<(PhpValue, PhpValue)>, QueryError> {
+        let _ = value;
+        Ok(Vec::new())
+    }
+
+    /// `reset( $value )` of a live PHP object (the phase-1 live marker): the first entry of its property table,
+    /// whatever its visibility (PHP 8.5 still takes an object, with a deprecation PHP only reports), and `false`
+    /// for an object without properties.
+    ///
+    /// The query rules ask this only for a live object (`WP_Query::get_queried_object()`'s `reset(
+    /// $query['terms'] )`, L4033). Provided, so an implementation written before it still compiles. Neutral:
+    /// `false`, `reset()`'s answer for an object without properties.
+    fn first_property(&self, value: &PhpValue) -> Result<PhpValue, QueryError> {
+        let _ = value;
+        Ok(PhpValue::Bool(false))
+    }
 }

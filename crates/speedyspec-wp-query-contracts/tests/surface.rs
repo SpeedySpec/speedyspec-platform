@@ -211,3 +211,30 @@ fn the_new_keys_are_wordpress_namespaced() {
     assert_eq!(TERMS, "SpeedySpec\\WpQuery\\Terms");
     assert_eq!(USERS, "SpeedySpec\\WpQuery\\Users");
 }
+
+/// An `ObjectValues` written with only its three required methods still compiles, and walks a live object as
+/// the neutral answers say: `foreach` visits nothing and `reset()` is `false`.
+#[test]
+fn live_object_walks_are_provided() {
+    struct Required;
+    impl ObjectValues for Required {
+        fn property(&self, _: &PhpValue, _: &[u8]) -> Result<Option<PhpValue>, QueryError> {
+            Ok(None)
+        }
+        fn instance_of(&self, _: &PhpValue, _: &str) -> bool {
+            false
+        }
+        fn serialize(&self, _: &PhpValue) -> Result<Vec<u8>, QueryError> {
+            Ok(Vec::new())
+        }
+    }
+    let live = PhpValue::Custom {
+        class: "A".into(),
+        data: b"\0live".to_vec(),
+    };
+    assert!(Required.public_properties(&live).unwrap().is_empty());
+    assert_eq!(
+        Required.first_property(&live).unwrap(),
+        PhpValue::Bool(false)
+    );
+}
