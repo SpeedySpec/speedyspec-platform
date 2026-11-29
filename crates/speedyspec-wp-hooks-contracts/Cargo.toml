@@ -1,6 +1,6 @@
 [package]
 name = "speedyspec-wp-hooks-contracts"
-version = "0.2.0"
+version = "0.2.1"
 description = "The Hook API port (plugin.php, as other seams call it) and the values passed through it."
 edition.workspace = true
 rust-version.workspace = true

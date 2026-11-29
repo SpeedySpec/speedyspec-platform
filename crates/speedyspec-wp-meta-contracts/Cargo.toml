@@ -1,6 +1,6 @@
 [package]
 name = "speedyspec-wp-meta-contracts"
-version = "0.4.0"
+version = "0.4.1"
 description = "WordPress's metadata API contracts: the meta values, the entity and its errors."
 edition.workspace = true
 rust-version.workspace = true
@@ -22,7 +22,7 @@ seam = "meta"
 role = "contracts"
 
 [dependencies]
-speedyspec-wp-hooks-contracts = { path = "../speedyspec-wp-hooks-contracts", version = "0.2.0" }
+speedyspec-wp-hooks-contracts = { path = "../speedyspec-wp-hooks-contracts", version = "0.2.1" }
 speedyspec-wp-object-cache-contracts = { path = "../speedyspec-wp-object-cache-contracts", version = "0.2.0" }
 speedyspec-php-serialize = { path = "../speedyspec-php-serialize", version = "0.3.0" }
 

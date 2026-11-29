@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.2.4](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-wp-hooks-php-v0.2.3...speedyspec-wp-hooks-php-v0.2.4) (2026-11-29)
+
+
+### Bug Fixes
+
+* **wp-hooks-contracts:** hash non-ASCII hook names as PHP does on each target ([#34](https://github.com/SpeedySpec/speedyspec-platform/issues/34)) ([cc51b8f](https://github.com/SpeedySpec/speedyspec-platform/commit/cc51b8f0f2c65e49534543245dff3a9ef5aca84e))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * speedyspec-wp-hooks bumped from 0.2.0 to 0.2.1
+    * speedyspec-wp-hooks-memory bumped from 0.2.0 to 0.2.1
+    * speedyspec-wp-hooks-contracts bumped from 0.2.0 to 0.2.1
+
 ## [0.2.3](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-wp-hooks-php-v0.2.2...speedyspec-wp-hooks-php-v0.2.3) (2026-11-28)
 
 ## [0.2.2](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-wp-hooks-php-v0.2.1...speedyspec-wp-hooks-php-v0.2.2) (2026-11-27)
