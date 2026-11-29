@@ -95,8 +95,9 @@ pub trait Request {
 /// The functions.php and formatting.php helpers `parse_query()` calls.
 pub trait Formatting {
     /// `wp_parse_args( $args )` (class-wp-query.php L830), the `wp_parse_str` filter included for a string.
-    /// Neutral: `wp_parse_args()`'s own behaviour, with `wp_parse_str()` for a string: an array as it is, an
-    /// object's `get_object_vars()`, anything else parsed as a query string.
+    /// Neutral: an array as it is, an object's `get_object_vars()`, anything else unchanged. A PHP adapter whose
+    /// `wp_parse_args()` is not declared may still parse a string with `wp_parse_str()` when that is declared, as
+    /// `wp_parse_args()` does; every SpeedySpec worker declares `wp_parse_str()` natively.
     fn parse_args(&self, args: &PhpValue) -> Result<PhpValue, QueryError>;
 
     /// `sanitize_title_for_query( $title )` (L1414), the `sanitize_title` filter included. Neutral: `title`
