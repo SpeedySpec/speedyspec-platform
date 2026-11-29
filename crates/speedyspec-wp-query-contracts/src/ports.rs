@@ -95,7 +95,9 @@ pub trait Request {
 /// The functions.php and formatting.php helpers `parse_query()` calls.
 pub trait Formatting {
     /// `wp_parse_args( $args )` (class-wp-query.php L830), the `wp_parse_str` filter included for a string.
-    /// Neutral: `args` unchanged.
+    /// Neutral: an array as it is, an object's `get_object_vars()`, anything else unchanged. A PHP adapter whose
+    /// `wp_parse_args()` is not declared may still parse a string with `wp_parse_str()` when that is declared, as
+    /// `wp_parse_args()` does; every SpeedySpec worker declares `wp_parse_str()` natively.
     fn parse_args(&self, args: &PhpValue) -> Result<PhpValue, QueryError>;
 
     /// `sanitize_title_for_query( $title )` (L1414), the `sanitize_title` filter included. Neutral: `title`
@@ -129,4 +131,44 @@ pub trait ObjectValues {
     /// `serialize( $value )`, for `query_vars_hash` (class-wp-query.php L1179); a `__serialize()` or `__sleep()`
     /// that throws is [`QueryError::Thrown`]. Neutral: `speedyspec_php_serialize::serialize()`'s bytes.
     fn serialize(&self, value: &PhpValue) -> Result<Vec<u8>, QueryError>;
+
+    /// The `( $key, $item )` pairs `foreach ( $value as $key => $item )` visits in a live PHP object (the phase-1
+    /// live marker), in PHP's order, from code outside the object's class: its public properties, declared then
+    /// dynamic, keyed by name as `foreach` gives them (a numeric name stays the string, `"5"`, not an int). A `Traversable` object gives what
+    /// its iterator yields instead, keys of any type; an iterator, `getIterator()` or property hook that throws is
+    /// [`QueryError::Thrown`].
+    ///
+    /// The query rules walk plain values themselves; they ask this only for a live object, whose properties only
+    /// PHP holds (`WP_Query::parse_search_terms()` over an override's `$terms`, L1590). Provided, so an
+    /// implementation written before it still compiles. Neutral: no pairs, `Ok(vec![])`, what `foreach` visits in
+    /// an object without public properties.
+    fn public_properties(&self, value: &PhpValue) -> Result<Vec<(PhpValue, PhpValue)>, QueryError> {
+        let _ = value;
+        Ok(Vec::new())
+    }
+
+    /// `reset( $value )` of a live PHP object (the phase-1 live marker): the first entry of its property table,
+    /// whatever its visibility (PHP 8.5 still takes an object, with a deprecation PHP only reports), and `false`
+    /// for an object without properties.
+    ///
+    /// The query rules ask this only for a live object (`WP_Query::get_queried_object()`'s `reset(
+    /// $query['terms'] )`, L4033). Provided, so an implementation written before it still compiles. Neutral:
+    /// `false`, `reset()`'s answer for an object without properties.
+    fn first_property(&self, value: &PhpValue) -> Result<PhpValue, QueryError> {
+        let _ = value;
+        Ok(PhpValue::Bool(false))
+    }
+
+    /// `(array) $value` of a live PHP object (the phase-1 live marker), as PHP's cast makes it: its property table,
+    /// every visibility, in PHP's order, a private name as `"\0Class\0name"` and a protected one as `"\0*\0name"`
+    /// (bytes), a numeric name as an int key; an `ArrayObject` or `ArrayIterator` gives its storage instead.
+    ///
+    /// The query rules ask this only for a live object: `WP_Query::parse_tax_query()`'s `(array)
+    /// $query_vars['tag__in']` and the other ID and slug lists (L1306–L1424), and `parse_search()`'s `(array)` of the
+    /// `post_search_columns` filter's answer (L1506). Provided, so an implementation written before it still
+    /// compiles. Neutral: `array()`, the cast of an object without properties.
+    fn array_cast(&self, value: &PhpValue) -> Result<PhpValue, QueryError> {
+        let _ = value;
+        Ok(PhpValue::Array(Vec::new()))
+    }
 }

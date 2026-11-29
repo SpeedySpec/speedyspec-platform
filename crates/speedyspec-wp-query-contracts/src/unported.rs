@@ -57,10 +57,13 @@ pub trait Terms {
     /// `get_term( $term, $taxonomy )` (L4035): the term object as WordPress returns it. Neutral: null.
     fn get_term(&self, term: &PhpValue, taxonomy: &[u8]) -> Result<PhpValue, QueryError>;
 
-    /// `get_term_by( $field, $value, $taxonomy )` (L4037). Neutral: `false`.
+    /// `get_term_by( $field, $value, $taxonomy )` (L4037, L4058). `field` is the PHP value as the caller holds it,
+    /// not a string: get_term_by() tests it strictly against `'term_taxonomy_id'`, `'slug'`, `'name'` and the ID
+    /// fields, then through a loose `switch`, so a `Stringable` or `true` takes another path than its text would
+    /// (taxonomy.php L1127-L1173). `field` may be a live object, the phase-1 marker. Neutral: `false`.
     fn get_term_by(
         &self,
-        field: &[u8],
+        field: &PhpValue,
         value: &PhpValue,
         taxonomy: &[u8],
     ) -> Result<PhpValue, QueryError>;
