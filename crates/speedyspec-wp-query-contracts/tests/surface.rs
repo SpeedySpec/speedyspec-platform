@@ -213,7 +213,7 @@ fn the_new_keys_are_wordpress_namespaced() {
 }
 
 /// An `ObjectValues` written with only its three required methods still compiles, and walks a live object as
-/// the neutral answers say: `foreach` visits nothing and `reset()` is `false`.
+/// the neutral answers say: `foreach` visits nothing, `reset()` is `false` and `(array)` is `array()`.
 #[test]
 fn live_object_walks_are_provided() {
     struct Required;
@@ -236,5 +236,9 @@ fn live_object_walks_are_provided() {
     assert_eq!(
         Required.first_property(&live).unwrap(),
         PhpValue::Bool(false)
+    );
+    assert_eq!(
+        Required.array_cast(&live).unwrap(),
+        PhpValue::Array(Vec::new())
     );
 }

@@ -156,4 +156,17 @@ pub trait ObjectValues {
         let _ = value;
         Ok(PhpValue::Bool(false))
     }
+
+    /// `(array) $value` of a live PHP object (the phase-1 live marker), as PHP's cast makes it: its property table,
+    /// every visibility, in PHP's order, a private name as `"\0Class\0name"` and a protected one as `"\0*\0name"`
+    /// (bytes), a numeric name as an int key; an `ArrayObject` or `ArrayIterator` gives its storage instead.
+    ///
+    /// The query rules ask this only for a live object: `WP_Query::parse_tax_query()`'s `(array)
+    /// $query_vars['tag__in']` and the other ID and slug lists (L1306–L1424), and `parse_search()`'s `(array)` of the
+    /// `post_search_columns` filter's answer (L1506). Provided, so an implementation written before it still
+    /// compiles. Neutral: `array()`, the cast of an object without properties.
+    fn array_cast(&self, value: &PhpValue) -> Result<PhpValue, QueryError> {
+        let _ = value;
+        Ok(PhpValue::Array(Vec::new()))
+    }
 }
