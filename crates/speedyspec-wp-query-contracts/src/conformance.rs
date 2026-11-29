@@ -9,7 +9,7 @@ use speedyspec_php_serialize::semantics::is_integer_key;
 use speedyspec_php_serialize::{PhpKey, PhpValue};
 use speedyspec_wp_hooks_contracts::HookValue;
 
-use crate::{DateQueries, DateQueryState, MetaQueries, MetaQueryState, QueryError};
+use crate::{DateQueries, DateQueryState, MetaQueries, MetaQueryState, QueryError, QueryParser};
 
 fn ensure(check: &str, ok: bool, detail: impl FnOnce() -> String) {
     assert!(ok, "query check `{check}` failed: {}", detail());
@@ -1362,4 +1362,13 @@ pub fn date_queries_suite(q: &dyn DateQueries, notices: &dyn Fn() -> Vec<String>
     ensure("date_valid_leap_day", valid && raised.is_empty(), || {
         format!("{valid} {raised:?}")
     });
+}
+
+/// The `WP_Query` parse-side checks, for a parser built over the ports' neutral answers (nothing hooked, no
+/// taxonomy, term or user code declared, not the main query).
+///
+/// Its cases are WordPress 7.2-RC2's answers from the compat/query recordings; they arrive with the server's
+/// implementation, method by method.
+pub fn query_parser_suite(p: &dyn QueryParser) {
+    let _ = p;
 }

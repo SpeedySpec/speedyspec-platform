@@ -5,3 +5,16 @@ pub const META_QUERIES: &str = "SpeedySpec\\WpQuery\\MetaQueries";
 
 /// The key the `WP_Date_Query` implementation ([`DateQueries`](crate::DateQueries)) binds under.
 pub const DATE_QUERIES: &str = "SpeedySpec\\WpQuery\\DateQueries";
+
+/// The key the `WP_Query` parse-side implementation ([`QueryParser`](crate::QueryParser)) binds under.
+pub const QUERY_PARSER: &str = "SpeedySpec\\WpQuery\\QueryParser";
+
+/// The key the taxonomy API port ([`TaxQuery`](crate::TaxQuery)) binds under. It lives in the contracts so the
+/// taxonomy port can bind its own implementation here without depending on the query's PHP crate.
+pub const TAX_QUERY: &str = "SpeedySpec\\WpQuery\\TaxQuery";
+
+/// The key the term functions port ([`Terms`](crate::Terms)) binds under; in the contracts for the same reason.
+pub const TERMS: &str = "SpeedySpec\\WpQuery\\Terms";
+
+/// The key the user functions port ([`Users`](crate::Users)) binds under; in the contracts for the same reason.
+pub const USERS: &str = "SpeedySpec\\WpQuery\\Users";

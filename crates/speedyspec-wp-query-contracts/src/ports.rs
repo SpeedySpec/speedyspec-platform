@@ -1,6 +1,7 @@
 //! The ports the query implementations call out through.
 
 use speedyspec_php_serialize::PhpValue;
+use speedyspec_wp_hooks_contracts::HookValue;
 
 use crate::QueryError;
 
@@ -61,4 +62,71 @@ pub trait ObjectStrings {
     /// `(string) $object`: `Ok(Some(bytes))` for a `Stringable` object, `Ok(None)` for one without `__toString()`
     /// (nothing thrown), and [`QueryError::Thrown`] when `__toString()` itself throws.
     fn to_string(&self, object: &PhpValue) -> Result<Option<Vec<u8>>, QueryError>;
+}
+
+/// The post objects `parse_query()` and `get_queried_object()` store, as PHP builds them (the posts seam).
+pub trait PostObjects {
+    /// `get_page_by_path( $path, OBJECT, $post_type )` (class-wp-query.php L1096, L1101). Neutral: null.
+    fn page_by_path(&self, path: &PhpValue, post_type: &[u8]) -> Result<PhpValue, QueryError>;
+
+    /// `get_post( $post )` (L4080). Neutral: null.
+    fn get_post(&self, post: &PhpValue) -> Result<PhpValue, QueryError>;
+
+    /// `get_post_type_object( $post_type )` (L1020, L4078). Neutral: null.
+    fn post_type_object(&self, post_type: &PhpValue) -> Result<PhpValue, QueryError>;
+}
+
+/// The request around the query: `is_admin()` (load.php L1361), `wp_is_serving_rest_request()` (functions.php
+/// L4949), `empty( $_GET[ $name ] )`, and `$GLOBALS['wp_the_query'] === $query`.
+pub trait Request {
+    /// `is_admin()` (class-wp-query.php L1052). Neutral: `false`.
+    fn is_admin(&self) -> Result<bool, QueryError>;
+
+    /// `wp_is_serving_rest_request()` (L1068). Neutral: `false`.
+    fn is_serving_rest_request(&self) -> Result<bool, QueryError>;
+
+    /// `empty( $_GET[ $name ] )` (L1463); `name` is bytes. Neutral: `true`.
+    fn get_param_is_empty(&self, name: &[u8]) -> bool;
+
+    /// `$GLOBALS['wp_the_query'] === $query`, `WP_Query::is_main_query()`'s body (L4877). Neutral: `false`.
+    fn is_main_query(&self, query: &HookValue) -> bool;
+}
+
+/// The functions.php and formatting.php helpers `parse_query()` calls.
+pub trait Formatting {
+    /// `wp_parse_args( $args )` (class-wp-query.php L830), the `wp_parse_str` filter included for a string.
+    /// Neutral: `args` unchanged.
+    fn parse_args(&self, args: &PhpValue) -> Result<PhpValue, QueryError>;
+
+    /// `sanitize_title_for_query( $title )` (L1414), the `sanitize_title` filter included. Neutral: `title`
+    /// unchanged.
+    fn sanitize_title_for_query(&self, title: &PhpValue) -> Result<PhpValue, QueryError>;
+
+    /// `wp_basename( $path )` (L1228). Neutral: `path` unchanged.
+    fn basename(&self, path: &PhpValue) -> Result<PhpValue, QueryError>;
+
+    /// `call_user_func( function_exists( 'mb_strtolower' ) ? 'mb_strtolower' : 'strtolower', $term )` (L1580),
+    /// bytes. Neutral: the ASCII bytes lowercased, the rest as they are.
+    fn search_lowercase(&self, term: &[u8]) -> Result<Vec<u8>, QueryError>;
+}
+
+/// `_x( $text, $context )` (l10n.php), as `get_search_stopwords()` translates its list (class-wp-query.php L1627).
+pub trait Translator {
+    /// The `gettext_with_context` filter's answer as it gave it (a callback may answer a non-string).
+    /// Neutral: `text` unchanged.
+    fn translate_with_context(&self, text: &str, context: &str) -> Result<PhpValue, QueryError>;
+}
+
+/// What only PHP can do with a value holding objects.
+pub trait ObjectValues {
+    /// `$object->$name` where `isset()` holds; `Ok(None)` where it does not. `name` is bytes. A `__get()` or
+    /// `__isset()` that throws is [`QueryError::Thrown`]. Neutral: `None`.
+    fn property(&self, object: &PhpValue, name: &[u8]) -> Result<Option<PhpValue>, QueryError>;
+
+    /// `$value instanceof $class`. Neutral: `false`.
+    fn instance_of(&self, value: &PhpValue, class: &str) -> bool;
+
+    /// `serialize( $value )`, for `query_vars_hash` (class-wp-query.php L1179); a `__serialize()` or `__sleep()`
+    /// that throws is [`QueryError::Thrown`]. Neutral: `speedyspec_php_serialize::serialize()`'s bytes.
+    fn serialize(&self, value: &PhpValue) -> Result<Vec<u8>, QueryError>;
 }

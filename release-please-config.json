@@ -214,7 +214,8 @@
     },
     "crates/speedyspec-wp-query-contracts": {
       "component": "speedyspec-wp-query-contracts",
-      "changelog-path": "CHANGELOG.md"
+      "changelog-path": "CHANGELOG.md",
+      "bump-patch-for-minor-pre-major": true
     },
     "crates/speedyspec-wp-shortcode-contracts": {
       "component": "speedyspec-wp-shortcode-contracts",

@@ -4,7 +4,7 @@
 [![docs.rs](https://docs.rs/speedyspec-wp-query-contracts/badge.svg)](https://docs.rs/speedyspec-wp-query-contracts)
 ![MIT](https://img.shields.io/badge/license-MIT-blue.svg)
 
-WordPress's query classes contracts: the meta query and date query states, their ports and errors.
+WordPress's query classes contracts: the meta query, date query and `WP_Query` parse states, their ports and errors.
 
 Part of the [SpeedySpec platform](https://github.com/SpeedySpec/speedyspec-platform).
 **Role:** contracts. **Seam:** [`query`](https://github.com/SpeedySpec/speedyspec-guide/tree/main/seams/query).
@@ -20,8 +20,38 @@ Part of the [SpeedySpec platform](https://github.com/SpeedySpec/speedyspec-platf
 - SQL text as bytes (`ClauseSql`, `build_time_query()`, the `get_sql()` arguments, clause keys and compares), as
   PHP's strings are: a value that is not UTF-8 reaches the SQL unchanged. Dates, time zones, escaped HTML and
   `_doing_it_wrong()` messages are bytes too.
-- `META_QUERIES` and `DATE_QUERIES`, the container keys the implementations bind under.
-- `QueryError`, and a `conformance` suite for `MetaQueries` and for `DateQueries`.
+- `QueryState`, `QueryFlags` and `QueryParser`: `WP_Query`'s parse side (see "Parsing the query" below).
+- `META_QUERIES`, `DATE_QUERIES` and `QUERY_PARSER`, the container keys the implementations bind under, and
+  `TAX_QUERY`, `TERMS` and `USERS`, the keys the taxonomy port binds its own implementations under.
+- `QueryError`, and a `conformance` suite for `MetaQueries`, for `DateQueries` and for `QueryParser`.
+
+## Parsing the query
+
+`QueryState` holds every `WP_Query` property, public, protected and private, as the object holds it: each is a
+`Slot`, a `PhpValue`, or `None` for a property `unset()` has removed (`init()` unsets eight, so a second
+`parse_query()` sees `! isset( $this->query )`). Its 31 `is_*` flags are a `QueryFlags`; the typed `bool`
+properties `is_sitemap` and `is_random` hold a `bool`. `Default` is the declared defaults.
+
+`QueryParser` is the parse-side methods over it: `init()`, `init_query_flags()`, `fill_query_vars()`,
+`parse_query()`, `parse_tax_query()`, the search parsers, `parse_orderby()`, `parse_order()`, `set_404()`, `get()`,
+`set()`, `get_queried_object()`, `get_queried_object_id()` and `is_main_query()`. Where WordPress passes `$this` to a
+hook, the method takes an `owner`; a Rust caller passes the hooks contract's null. Every method PHP can throw in
+returns `Result<_, QueryError>`, and a PHP `TypeError` or `Error` travels as `QueryError::Type` or
+`QueryError::Thrown`.
+
+The parser reaches outside through narrow ports, each with a neutral answer for a worker where its PHP target is not
+declared:
+
+| Port | Reaches | Neutral answer |
+| --- | --- | --- |
+| `PostObjects` | `get_page_by_path()`, `get_post()`, `get_post_type_object()` | null |
+| `Request` | `is_admin()`, `wp_is_serving_rest_request()`, `empty( $_GET[…] )`, the main query | `false`; `true` for the `$_GET` test |
+| `Formatting` | `wp_parse_args()`, `sanitize_title_for_query()`, `wp_basename()`, the search lowercasing | the input; ASCII lowercased |
+| `Translator` | `_x()` | the text |
+| `ObjectValues` | an object's property, `instanceof`, `serialize()` | `None`, `false`, php-serialize's bytes |
+| `TaxQuery` | `get_taxonomies()`, `new WP_Tax_Query()`, its `get_sql()` | none, `None`, empty `join` and `where` |
+| `Terms` | `get_term()`, `get_term_by()`, the slug sanitizer, `_make_cat_compat()`, the object taxonomies | null, `false`, the input, `array()` |
+| `Users` | `is_user_logged_in()`, `get_current_user_id()`, `current_user_can()`, `get_user_by()`, `get_userdata()` | `false`, `0` |
 
 ## Install
 
@@ -53,7 +83,8 @@ assert_eq!(state.compare, text("="));
 Implementations live in speedyspec-server and are bound in the service container (`speedyspec-container`). Bind
 your own by implementing a port and binding it in its place.
 
-**Ports:** `DateParser`, `DateQueries`, `Escaper`, `MetaQueries`, `MetaTables`, `Notices`, `ObjectStrings`.
+**Ports:** `DateParser`, `DateQueries`, `Escaper`, `Formatting`, `MetaQueries`, `MetaTables`, `Notices`,
+`ObjectStrings`, `ObjectValues`, `PostObjects`, `QueryParser`, `Request`, `TaxQuery`, `Terms`, `Translator`, `Users`.
 
 ## Versioning
 
