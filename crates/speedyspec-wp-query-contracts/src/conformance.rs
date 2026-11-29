@@ -3,13 +3,18 @@
 //! The `WP_Meta_Query` cases are WordPress 7.2-RC2's own answers, recorded with their exact SQL (the server's
 //! compat/meta-query recording). The `WP_Date_Query` cases are its answers from the compat/date-query recording,
 //! for a site as WordPress installs it: single site, nothing hooked, `wp_` tables, `start_of_week` and the time
-//! zone unset (UTC).
+//! zone unset (UTC). The `WP_Query` parse-side cases are its answers from the compat/query recordings, for a parser
+//! over the ports' neutral answers.
 
 use speedyspec_php_serialize::semantics::is_integer_key;
 use speedyspec_php_serialize::{PhpKey, PhpValue};
 use speedyspec_wp_hooks_contracts::HookValue;
 
-use crate::{DateQueries, DateQueryState, MetaQueries, MetaQueryState, QueryError, QueryParser};
+use crate::{DateQueries, DateQueryState, MetaQueries, MetaQueryState, QueryError};
+
+mod parser;
+
+pub use parser::query_parser_suite;
 
 fn ensure(check: &str, ok: bool, detail: impl FnOnce() -> String) {
     assert!(ok, "query check `{check}` failed: {}", detail());
@@ -1362,13 +1367,4 @@ pub fn date_queries_suite(q: &dyn DateQueries, notices: &dyn Fn() -> Vec<String>
     ensure("date_valid_leap_day", valid && raised.is_empty(), || {
         format!("{valid} {raised:?}")
     });
-}
-
-/// The `WP_Query` parse-side checks, for a parser built over the ports' neutral answers (nothing hooked, no
-/// taxonomy, term or user code declared, not the main query).
-///
-/// Its cases are WordPress 7.2-RC2's answers from the compat/query recordings; they arrive with the server's
-/// implementation, method by method.
-pub fn query_parser_suite(p: &dyn QueryParser) {
-    let _ = p;
 }
