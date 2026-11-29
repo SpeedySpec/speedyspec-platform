@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.4.1](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-wp-posts-contracts-v0.4.0...speedyspec-wp-posts-contracts-v0.4.1) (2026-11-29)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * speedyspec-wp-hooks-contracts bumped from 0.2.0 to 0.2.1
+
 ## [0.4.0](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-wp-posts-contracts-v0.3.1...speedyspec-wp-posts-contracts-v0.4.0) (2026-11-28)
 
 

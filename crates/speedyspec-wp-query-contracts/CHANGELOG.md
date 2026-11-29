@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.2.0](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-wp-query-contracts-v0.1.1...speedyspec-wp-query-contracts-v0.2.0) (2026-11-29)
+
+
+### ⚠ BREAKING CHANGES
+
+* **query-contracts:** Terms::get_term_by takes field: &PhpValue instead of &[u8].
+
+### Features
+
+* **query-contracts:** query parser conformance, live-object walks and get_term_by's field (0.2.0) ([#37](https://github.com/SpeedySpec/speedyspec-platform/issues/37)) ([0749aa3](https://github.com/SpeedySpec/speedyspec-platform/commit/0749aa352dfd9d47b2300ced93f052706b2293d6))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * speedyspec-wp-hooks-contracts bumped from 0.2.0 to 0.2.1
+
 ## [0.1.1](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-wp-query-contracts-v0.1.0...speedyspec-wp-query-contracts-v0.1.1) (2026-11-29)
 
 

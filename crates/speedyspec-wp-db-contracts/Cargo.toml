@@ -1,6 +1,6 @@
 [package]
 name = "speedyspec-wp-db-contracts"
-version = "0.2.0"
+version = "0.2.1"
 description = "The wpdb port (wpdb, as other seams call it), its values and its errors."
 edition.workspace = true
 rust-version.workspace = true
@@ -24,4 +24,4 @@ role = "contracts"
 [dependencies]
 speedyspec-data = { path = "../speedyspec-data", version = "0.3.0" }
 speedyspec-hooks = { path = "../speedyspec-hooks", version = "0.2.0" }
-speedyspec-wp-hooks-contracts = { path = "../speedyspec-wp-hooks-contracts", version = "0.2.0" }
+speedyspec-wp-hooks-contracts = { path = "../speedyspec-wp-hooks-contracts", version = "0.2.1" }

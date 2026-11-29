@@ -1,6 +1,6 @@
 [package]
 name = "speedyspec-wp-hooks"
-version = "0.2.0"
+version = "0.2.1"
 description = "WordPress's Hook API (plugin.php and WP_Hook) as commands and queries over a hook store port."
 edition.workspace = true
 rust-version.workspace = true
@@ -26,4 +26,4 @@ indexmap = "2"
 speedyspec-container = { path = "../speedyspec-container", version = "0.2.0" }
 speedyspec-cqrs = { path = "../speedyspec-cqrs", version = "0.2.0" }
 speedyspec-hooks = { path = "../speedyspec-hooks", version = "0.2.0" }
-speedyspec-wp-hooks-contracts = { path = "../speedyspec-wp-hooks-contracts", version = "0.2.0" }
+speedyspec-wp-hooks-contracts = { path = "../speedyspec-wp-hooks-contracts", version = "0.2.1" }
