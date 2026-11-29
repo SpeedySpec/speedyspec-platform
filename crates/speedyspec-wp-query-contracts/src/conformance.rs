@@ -1,4 +1,4 @@
-//! The checks every query implementation passes, so the server's and a PHP twin's answers agree.
+//! The checks every query implementation passes, so every implementation's answers agree.
 //!
 //! The `WP_Meta_Query` cases are WordPress 7.2-RC2's own answers, recorded with their exact SQL (the server's
 //! compat/meta-query recording). The `WP_Date_Query` cases are its answers from the compat/date-query recording,
@@ -107,9 +107,9 @@ fn sql_case(q: &dyn MetaQueries, case: SqlCase) {
     let sql = q.get_sql(
         &mut state,
         &HookValue::Null,
-        case.ty,
-        case.table,
-        case.column,
+        case.ty.as_bytes(),
+        case.table.as_bytes(),
+        case.column.as_bytes(),
         &HookValue::Null,
     );
     let (join, where_) = match sql.as_ref().ok().and_then(join_where) {
@@ -174,15 +174,16 @@ pub fn meta_queries_suite(q: &dyn MetaQueries) {
     sql_cases(q);
     type_error_cases(q);
     clause_cases(q);
+    bytes_cases(q);
 
     // A type without a meta table: get_sql() is WordPress's false, and the state keeps its tables unset.
     let mut state = built(q, &l(vec![a(vec![("key", s("a")), ("value", s("1"))])]));
     let sql = q.get_sql(
         &mut state,
         &HookValue::Null,
-        "nonexistent",
-        "wp_x",
-        "ID",
+        b"nonexistent",
+        b"wp_x",
+        b"ID",
         &HookValue::Null,
     );
     ensure(
@@ -204,9 +205,9 @@ pub fn meta_queries_suite(q: &dyn MetaQueries) {
     let sql = q.get_sql(
         &mut state,
         &HookValue::Null,
-        "post",
-        "wp_posts",
-        "ID",
+        b"post",
+        b"wp_posts",
+        b"ID",
         &HookValue::Null,
     );
     ensure(
@@ -273,6 +274,48 @@ pub fn meta_queries_suite(q: &dyn MetaQueries) {
     );
 }
 
+/// SQL text is bytes: a latin1 meta key and value (`caf\xE9`, `\xE9t\xE9`), which are not UTF-8, reach the SQL
+/// byte for byte, through `get_sql()` and through `get_sql_for_clause()`.
+fn bytes_cases(q: &dyn MetaQueries) {
+    let b = |bytes: &[u8]| PhpValue::Str(bytes.to_vec());
+    let query = l(vec![a(vec![
+        ("key", b(b"caf\xE9")),
+        ("value", b(b"\xE9t\xE9")),
+    ])]);
+    let mut state = built(q, &query);
+    let sql = q.get_sql(
+        &mut state,
+        &HookValue::Null,
+        b"post",
+        b"wp_posts",
+        b"ID",
+        &HookValue::Null,
+    );
+    let expected = a(vec![
+        ("join", s(POSTMETA_JOIN)),
+        (
+            "where",
+            b(b" AND ( \n  ( wp_postmeta.meta_key = 'caf\xE9' AND wp_postmeta.meta_value = '\xE9t\xE9' )\n)"),
+        ),
+    ]);
+    ensure(
+        "get_sql_latin1_bytes",
+        matches!(&sql, Ok(v) if *v == expected),
+        || format!("{sql:?}"),
+    );
+
+    let mut clause = a(vec![("key", b(b"caf\xE9")), ("compare", s("NOT EXISTS"))]);
+    let sql = q
+        .get_sql_for_clause(&mut state, &HookValue::Null, &mut clause, &a(vec![]), "")
+        .unwrap_or_else(|e| panic!("query check `get_sql_for_clause_latin1_bytes` failed: {e}"));
+    let join: &[u8] = b" LEFT JOIN wp_postmeta AS mt1 ON ( wp_posts.ID = mt1.post_id AND mt1.meta_key = 'caf\xE9' )";
+    ensure(
+        "get_sql_for_clause_latin1_bytes",
+        sql.join == [join] && sql.where_ == [b"mt1.post_id IS NULL".as_slice()],
+        || format!("{sql:?}"),
+    );
+}
+
 /// `q.construct( $query )`, which these cases expect to succeed.
 fn built(q: &dyn MetaQueries, query: &PhpValue) -> MetaQueryState {
     q.construct(query)
@@ -299,9 +342,9 @@ fn type_error_cases(q: &dyn MetaQueries) {
     let sql = q.get_sql(
         &mut state,
         &HookValue::Null,
-        "post",
-        "wp_posts",
-        "ID",
+        b"post",
+        b"wp_posts",
+        b"ID",
         &HookValue::Null,
     );
     type_error("get_sql_array_type", sql.map(|_| String::new()), strtoupper);
@@ -316,9 +359,9 @@ fn type_error_cases(q: &dyn MetaQueries) {
     let sql = q.get_sql(
         &mut state,
         &HookValue::Null,
-        "post",
-        "wp_posts",
-        "ID",
+        b"post",
+        b"wp_posts",
+        b"ID",
         &HookValue::Null,
     );
     type_error(
@@ -334,9 +377,9 @@ fn type_error_cases(q: &dyn MetaQueries) {
     let sql = q.get_sql(
         &mut state,
         &HookValue::Null,
-        "post",
-        "wp_posts",
-        "ID",
+        b"post",
+        b"wp_posts",
+        b"ID",
         &HookValue::Null,
     );
     type_error(
@@ -352,9 +395,9 @@ fn clause_cases(q: &dyn MetaQueries) {
     let _ = q.get_sql(
         &mut state,
         &HookValue::Null,
-        "post",
-        "wp_posts",
-        "ID",
+        b"post",
+        b"wp_posts",
+        b"ID",
         &HookValue::Null,
     );
 
@@ -371,7 +414,7 @@ fn clause_cases(q: &dyn MetaQueries) {
     let alias = q.find_compatible_table_alias(&state, &HookValue::Null, &clause, &parent);
     ensure(
         "find_compatible_table_alias_or",
-        matches!(&alias, Ok(Some(a)) if a == "wp_postmeta"),
+        matches!(&alias, Ok(Some(a)) if a == b"wp_postmeta"),
         || format!("{alias:?}"),
     );
     // Under AND with different keys it does not.
@@ -401,12 +444,12 @@ fn clause_cases(q: &dyn MetaQueries) {
     let sql = sql.unwrap_or_else(|e| panic!("query check `get_sql_for_clause` failed: {e}"));
     ensure(
         "get_sql_for_clause",
-        sql.join == [" INNER JOIN wp_postmeta AS mt1 ON ( wp_posts.ID = mt1.post_id )"],
+        sql.join == [" INNER JOIN wp_postmeta AS mt1 ON ( wp_posts.ID = mt1.post_id )".as_bytes()],
         || format!("{:?}", sql.join),
     );
     ensure(
         "get_sql_for_clause",
-        sql.where_ == ["( mt1.meta_key = 'b' AND mt1.meta_value IN ('1','2') )"],
+        sql.where_ == ["( mt1.meta_key = 'b' AND mt1.meta_value IN ('1','2') )".as_bytes()],
         || format!("{:?}", sql.where_),
     );
     let expected = compiled(
@@ -973,7 +1016,7 @@ fn type_error_of<T: std::fmt::Debug>(outcome: Result<T, QueryError>) -> String {
 /// `get_sql()` of `new WP_Date_Query( $query, $column )`, as recorded.
 fn date_sql(q: &dyn DateQueries, check: &str, query: PhpValue, column: &str, sql: &str) {
     let state = q
-        .construct(&query, column)
+        .construct(&query, column.as_bytes())
         .unwrap_or_else(|e| panic!("query check `{check}` failed: construct: {e}"));
     let actual = q
         .get_sql(&state, &HookValue::Null)
@@ -993,14 +1036,14 @@ pub fn date_queries_suite(q: &dyn DateQueries, notices: &dyn Fn() -> Vec<String>
     let _ = notices();
 
     // __construct(): an empty query keeps the defaults; any other validates post_date and wraps the clause.
-    let empty = q.construct(&a(vec![]), "post_date").expect("construct");
+    let empty = q.construct(&a(vec![]), b"post_date").expect("construct");
     ensure(
         "date_construct_empty_keeps_defaults",
         empty == DateQueryState::default(),
         || format!("{empty:?}"),
     );
     let state = q
-        .construct(&a(vec![("month", i(3))]), "comment_date")
+        .construct(&a(vec![("month", i(3))]), b"comment_date")
         .expect("construct");
     let clause = a(vec![
         ("month", i(3)),
@@ -1020,11 +1063,11 @@ pub fn date_queries_suite(q: &dyn DateQueries, notices: &dyn Fn() -> Vec<String>
         || format!("{state:?}"),
     );
 
-    // sanitize_query(): numeric keys need array values (L197).
+    // sanitize_query(): numeric keys need array values (L198).
     let state = q
         .construct(
             &a(vec![("0", s("junk")), ("1", a(vec![("month", i(3))]))]),
-            "post_date",
+            b"post_date",
         )
         .expect("construct");
     let PhpValue::Array(queries) = &state.queries else {
@@ -1132,7 +1175,9 @@ pub fn date_queries_suite(q: &dyn DateQueries, notices: &dyn Fn() -> Vec<String>
         ("foo.bar", "foo.bar"),
         ("wp_posts.post_date AND 1=1", "wp_posts.post_dateAND11"),
     ] {
-        let actual = q.validate_column(column).expect("validate_column");
+        let actual = q
+            .validate_column(column.as_bytes())
+            .expect("validate_column");
         ensure("date_validate_column", actual == expected, || {
             format!("{column:?}: {actual:?}, expected {expected:?}")
         });
@@ -1200,10 +1245,12 @@ pub fn date_queries_suite(q: &dyn DateQueries, notices: &dyn Fn() -> Vec<String>
         ("=", i(9), n.clone(), i(15), None),
         ("IN", s("x"), s("y"), s("z"), Some("")),
     ] {
-        let actual = q.build_time_query("post_date", compare, &hour, &minute, &second);
+        let actual = q
+            .build_time_query(b"post_date", compare.as_bytes(), &hour, &minute, &second)
+            .unwrap_or_else(|e| panic!("query check `date_build_time_query` failed: {e}"));
         ensure(
             "date_build_time_query",
-            actual.as_deref() == expected,
+            actual.as_deref() == expected.map(str::as_bytes),
             || {
                 format!(
                     "{compare} {hour:?} {minute:?} {second:?}: {actual:?}, expected {expected:?}"
@@ -1223,8 +1270,8 @@ pub fn date_queries_suite(q: &dyn DateQueries, notices: &dyn Fn() -> Vec<String>
         (&fresh, a(vec![("compare", s("in"))]), "="),
         (&listed, a(vec![("compare", s("LIKE"))]), "IN"),
     ] {
-        let actual = q.get_compare(state, &query);
-        ensure("date_get_compare", actual == expected, || {
+        let actual = q.get_compare(state, &query).expect("get_compare");
+        ensure("date_get_compare", actual == expected.as_bytes(), || {
             format!("{query:?}: {actual:?}, expected {expected:?}")
         });
     }
@@ -1244,7 +1291,7 @@ pub fn date_queries_suite(q: &dyn DateQueries, notices: &dyn Fn() -> Vec<String>
     );
     let message = type_error_of(q.construct(
         &a(vec![("year", s("x")), ("month", i(2)), ("day", i(30))]),
-        "post_date",
+        b"post_date",
     ));
     ensure(
         "date_type_error_year",
@@ -1255,7 +1302,7 @@ pub fn date_queries_suite(q: &dyn DateQueries, notices: &dyn Fn() -> Vec<String>
     // Where WordPress recurses without end, an error; a deep but finite query is fine.
     let runaway = q.construct(
         &l(vec![a(vec![("month", i(3)), ("column", l(vec![s("a")]))])]),
-        "post_date",
+        b"post_date",
     );
     ensure(
         "date_runaway_column_is_recursion",
@@ -1266,7 +1313,7 @@ pub fn date_queries_suite(q: &dyn DateQueries, notices: &dyn Fn() -> Vec<String>
     for _ in 0..64 {
         deep = l(vec![deep]);
     }
-    let state = q.construct(&deep, "post_date").expect("a deep query");
+    let state = q.construct(&deep, b"post_date").expect("a deep query");
     let sql = match q.get_sql(&state, &HookValue::Null).expect("its SQL") {
         PhpValue::Str(sql) => String::from_utf8_lossy(&sql).into_owned(),
         other => panic!("query check `date_deep_query_builds` failed: {other:?}"),

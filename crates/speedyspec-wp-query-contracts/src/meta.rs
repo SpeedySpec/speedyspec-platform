@@ -50,16 +50,19 @@ impl Default for MetaQueryState {
     }
 }
 
-/// The fragments `WP_Meta_Query::get_sql_for_clause()` returns (L533): `array( 'join' => array(), 'where' => array() )`.
+/// The fragments `WP_Meta_Query::get_sql_for_clause()` returns (L565): `array( 'join' => array(), 'where' => array() )`.
 ///
 /// Both are arrays: `get_sql_for_query()` (L477) counts the `where` entries and reads
-/// `where[0]` to decide whether to parenthesise (L469-480), and joins the `join` entries itself.
+/// `where[0]` to decide whether to parenthesise (L503-L510), and joins the `join` entries itself.
+///
+/// Each fragment is SQL text as bytes, as PHP's strings are: a meta key or value that is not UTF-8 (a latin1
+/// site's `é` is the byte `0xE9`) reaches the SQL unchanged.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ClauseSql {
     /// `$sql['join']`: one `INNER JOIN` / `LEFT JOIN` string per join the clause adds.
-    pub join: Vec<String>,
+    pub join: Vec<Vec<u8>>,
     /// `$sql['where']`: one condition string per `WHERE` fragment the clause adds.
-    pub where_: Vec<String>,
+    pub where_: Vec<Vec<u8>>,
 }
 
 /// The operations of `WP_Meta_Query` over a [`MetaQueryState`].
@@ -97,22 +100,23 @@ pub trait MetaQueries {
     /// `get_sql( $type, $primary_table, $primary_id_column, $context )` (L388), including the `get_meta_sql`
     /// filter (L426). `owner` is the `WP_Meta_Query` object. `false` where the type has no meta table; otherwise
     /// what the filter answered, exactly as it answered it: `array( 'join' => …, 'where' => … )` unless a callback
-    /// changed it (extra keys, or another value altogether, come back as they are).
+    /// changed it (extra keys, or another value altogether, come back as they are). `ty`, `primary_table` and
+    /// `primary_id_column` are PHP strings, bytes, interpolated into the SQL as they are.
     fn get_sql(
         &self,
         state: &mut MetaQueryState,
         owner: &HookValue,
-        ty: &str,
-        primary_table: &str,
-        primary_id_column: &str,
+        ty: &[u8],
+        primary_table: &[u8],
+        primary_id_column: &[u8],
         context: &HookValue,
     ) -> Result<PhpValue, QueryError>;
 
-    /// `get_sql_for_clause( &$clause, $parent_query, $clause_key )` (L533). `owner` is passed to
+    /// `get_sql_for_clause( &$clause, $parent_query, $clause_key )` (L565). `owner` is passed to
     /// `find_compatible_table_alias()`; `clause` is updated as WordPress updates it by reference.
     ///
     /// WordPress keeps a reference to the clause in `$this->clauses` (`$this->clauses[ $clause_key ] =& $clause`,
-    /// L640), so a caller who changes the clause afterwards changes `get_clauses()` too. Rust cannot share that
+    /// L672), so a caller who changes the clause afterwards changes `get_clauses()` too. Rust cannot share that
     /// slot: `state.clauses` holds a copy of the clause as it stands when the call returns. A PHP binding keeps
     /// WordPress's reference semantics itself.
     fn get_sql_for_clause(
@@ -124,14 +128,14 @@ pub trait MetaQueries {
         clause_key: &str,
     ) -> Result<ClauseSql, QueryError>;
 
-    /// `find_compatible_table_alias( $clause, $parent_query )` (L830), including the
-    /// `meta_query_find_compatible_table_alias` filter (L873), which receives `owner` as `$this`. `None` where
-    /// WordPress returns `false`.
+    /// `find_compatible_table_alias( $clause, $parent_query )` (L862), including the
+    /// `meta_query_find_compatible_table_alias` filter (L905), which receives `owner` as `$this`. `None` where
+    /// WordPress returns `false`; otherwise the alias as the SQL interpolates it, bytes.
     fn find_compatible_table_alias(
         &self,
         state: &MetaQueryState,
         owner: &HookValue,
         clause: &PhpValue,
         parent_query: &PhpValue,
-    ) -> Result<Option<String>, QueryError>;
+    ) -> Result<Option<Vec<u8>>, QueryError>;
 }

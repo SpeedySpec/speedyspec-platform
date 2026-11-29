@@ -6,7 +6,9 @@
 //!
 //! - [`MetaQueryState`] and [`MetaQueries`] split `WP_Meta_Query` into its data and its operations.
 //! - [`DateQueryState`] and [`DateQueries`] do the same for `WP_Date_Query`.
-//! - [`DateParser`], [`Escaper`], [`Notices`] and [`MetaTables`] are the ports the implementations call out through.
+//! - [`DateParser`], [`Escaper`], [`Notices`], [`MetaTables`] and [`ObjectStrings`] are the ports the
+//!   implementations call out through.
+//! - [`ClauseSql`] and the other SQL text the operations take and give are bytes, as PHP's strings are.
 
 #[cfg(feature = "conformance")]
 pub mod conformance;

@@ -71,7 +71,7 @@ pub trait DateQueries {
     fn construct(
         &self,
         date_query: &PhpValue,
-        default_column: &str,
+        default_column: &[u8],
     ) -> Result<DateQueryState, QueryError>;
 
     /// `sanitize_query( $queries, $parent_query )` (L189): the query with every clause normalized.
@@ -82,17 +82,18 @@ pub trait DateQueries {
         parent_query: Option<&PhpValue>,
     ) -> Result<PhpValue, QueryError>;
 
-    /// `get_compare( $query )` (L261): the clause's `compare` upper-cased when it is a valid operator, the state's
-    /// `compare` (`$this->compare`) otherwise.
-    fn get_compare(&self, state: &DateQueryState, query: &PhpValue) -> String;
+    /// `get_compare( $query )` (L261): the clause's `compare` when it is a valid operator, the state's `compare`
+    /// (`$this->compare`) as PHP interpolates it otherwise, bytes.
+    fn get_compare(&self, state: &DateQueryState, query: &PhpValue) -> Result<Vec<u8>, QueryError>;
 
     /// `validate_date_values( $date_query )` (L283): whether the values are in range; it reports the ones that
     /// are not through [`Notices`](crate::Notices).
     fn validate_date_values(&self, date_query: &PhpValue) -> Result<bool, QueryError>;
 
     /// `validate_column( $column )` (L479), including the `date_query_valid_columns` filter (L516): the column
-    /// when it is valid, `post_date` otherwise.
-    fn validate_column(&self, column: &str) -> Result<String, QueryError>;
+    /// when it is valid, `post_date` otherwise. `column` is the PHP string as it is, bytes; the answer keeps only
+    /// `[a-zA-Z0-9_$.]`.
+    fn validate_column(&self, column: &[u8]) -> Result<String, QueryError>;
 
     /// `get_sql()` (L563), including the `get_date_sql` filter (L576) which receives `owner` as `$this`: what the
     /// filter answered, exactly as it answered it (the ` AND ( … )` string unless a callback changed it).
@@ -111,15 +112,17 @@ pub trait DateQueries {
     ) -> Result<Option<String>, QueryError>;
 
     /// `build_time_query( $column, $compare, $hour, $minute, $second )` (L982): the `HOUR()`/`MINUTE()`/`SECOND()`
-    /// SQL, `None` where WordPress returns `false`. An unset part is [`PhpValue::Null`].
+    /// SQL as bytes, `None` where WordPress returns `false`. An unset part is [`PhpValue::Null`]. `column` and
+    /// `compare` are interpolated as they are. An error is one PHP raises on the way (the database's, or the
+    /// options API's).
     fn build_time_query(
         &self,
-        column: &str,
-        compare: &str,
+        column: &[u8],
+        compare: &[u8],
         hour: &PhpValue,
         minute: &PhpValue,
         second: &PhpValue,
-    ) -> Option<String>;
+    ) -> Result<Option<Vec<u8>>, QueryError>;
 
     /// `sanitize_relation( $relation )` (L1067): `OR` or `AND`. [`QueryError::Type`] where WordPress raises a
     /// `TypeError` (`strtoupper()` of an array or object).

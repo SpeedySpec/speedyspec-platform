@@ -15,6 +15,10 @@ Part of the [SpeedySpec platform](https://github.com/SpeedySpec/speedyspec-platf
 - `DateQueryState`, plus `DateQueries`: `WP_Date_Query` the same way.
 - `DateParser` (PHP's `date_create()`), `Escaper` (`esc_html()`) and `Notices` (`_doing_it_wrong()`), the ports the date query leans on.
 - `MetaTables` (`_get_meta_table()`), the port the meta query reads its tables through.
+- `ObjectStrings` (`(string) $object`, an object's `__toString()`), the port both queries convert an object through
+  where WordPress interpolates it or passes it to a `string` parameter.
+- SQL text as bytes (`ClauseSql`, `build_time_query()`, the `get_sql()` arguments), as PHP's strings are: a value
+  that is not UTF-8 reaches the SQL unchanged.
 - `META_QUERIES` and `DATE_QUERIES`, the container keys the implementations bind under.
 - `QueryError`, and a `conformance` suite for `MetaQueries` and for `DateQueries`.
 
@@ -46,8 +50,7 @@ assert_eq!(state.compare, text("="));
 ## Where it fits
 
 Implementations live in speedyspec-server and are bound in the service container (`speedyspec-container`). Bind
-your own by implementing a port and binding it in their place; a PHP implementation replaces it through the
-seam's PHP twin.
+your own by implementing a port and binding it in its place.
 
 **Ports:** `DateParser`, `DateQueries`, `Escaper`, `MetaQueries`, `MetaTables`, `Notices`, `ObjectStrings`.
 

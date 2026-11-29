@@ -15,7 +15,7 @@ pub enum QueryError {
     Options(String),
     /// A PHP `TypeError` WordPress's own code raises for a malformed query, with PHP's message: `trim()` of an
     /// array `key`, `count()` of a string `key` under `compare_key` `IN`, `addcslashes()` of an array `value` under
-    /// `LIKE` (class-wp-meta-query.php L671-L755); `mktime()` of a non-numeric `year`, `str_contains()` of an array
+    /// `LIKE` (class-wp-meta-query.php L703-L787); `mktime()` of a non-numeric `year`, `str_contains()` of an array
     /// `column`, `strtoupper()` of an array `relation` (class-wp-date-query.php L318, L353, L503, L1068).
     Type(String),
     /// A PHP throwable other than a `TypeError` that WordPress's own code raises, with its class and message:
