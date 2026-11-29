@@ -119,12 +119,53 @@ impl std::hash::Hash for HookKey {
 }
 
 /// `zend_inline_hash_func()`: DJBX33A, with the high bit set so a string's hash is never 0.
+///
+/// PHP adds each byte as a C `char`, which is signed on x86_64 and Apple arm64 and unsigned on Linux arm64, so a
+/// byte of 0x80 or more hashes differently from one target to another. On aarch64 (little-endian) PHP also reads
+/// the whole 8-byte blocks as unsigned bytes and only the bytes left over as `char`. This follows PHP on the
+/// target it is built for, as the linked PHP does.
+///
+/// @param bytes
+///     The string's bytes.
+/// @return
+///     The hash PHP keeps in that string's `zend_string` (`zend_ulong`, 32 bits on a 32-bit target).
 pub fn php_string_hash(bytes: &[u8]) -> u64 {
+    let (blocks, rest) = bytes.split_at(bytes.len() / 8 * 8);
     let mut hash: u64 = 5381;
-    for &b in bytes {
-        hash = hash.wrapping_mul(33).wrapping_add(u64::from(b));
+    for &b in blocks {
+        hash = hash.wrapping_mul(33).wrapping_add(block_byte(b));
     }
+    for &b in rest {
+        hash = hash.wrapping_mul(33).wrapping_add(char_byte(b));
+    }
+    finish_hash(hash)
+}
+
+/// A byte as C's `char` adds it to a `zend_ulong`: sign-extended where `char` is signed.
+fn char_byte(b: u8) -> u64 {
+    b as std::ffi::c_char as i64 as u64
+}
+
+/// A byte of a whole 8-byte block: aarch64 PHP extracts it from a `uint64_t`, unsigned; elsewhere it is a `char`.
+#[cfg(all(target_arch = "aarch64", target_endian = "little"))]
+fn block_byte(b: u8) -> u64 {
+    u64::from(b)
+}
+
+#[cfg(not(all(target_arch = "aarch64", target_endian = "little")))]
+fn block_byte(b: u8) -> u64 {
+    char_byte(b)
+}
+
+/// The high bit of `zend_ulong`, set so a string's hash is never 0.
+#[cfg(target_pointer_width = "64")]
+fn finish_hash(hash: u64) -> u64 {
     hash | 0x8000_0000_0000_0000
+}
+
+#[cfg(not(target_pointer_width = "64"))]
+fn finish_hash(hash: u64) -> u64 {
+    u64::from(hash as u32 | 0x8000_0000)
 }
 
 /// A hasher that takes a [`HookKey`]'s hash as it is, so a lookup never hashes the name again.
