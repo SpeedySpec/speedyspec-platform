@@ -50,18 +50,9 @@ impl Default for MetaQueryState {
     }
 }
 
-/// The SQL fragments `WP_Meta_Query::get_sql()` returns (L388): `array( 'join' => ..., 'where' => ... )`.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct MetaSql {
-    /// `$sql['join']`: the `INNER JOIN` / `LEFT JOIN` clauses.
-    pub join: String,
-    /// `$sql['where']`: the `AND ( ... )` condition.
-    pub where_: String,
-}
-
 /// The fragments `WP_Meta_Query::get_sql_for_clause()` returns (L533): `array( 'join' => array(), 'where' => array() )`.
 ///
-/// Both are arrays, unlike [`MetaSql`]: `get_sql_for_query()` (L446) counts the `where` entries and reads
+/// Both are arrays: `get_sql_for_query()` (L477) counts the `where` entries and reads
 /// `where[0]` to decide whether to parenthesise (L469-480), and joins the `join` entries itself.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ClauseSql {
@@ -104,8 +95,9 @@ pub trait MetaQueries {
     fn get_cast_for_type(&self, ty: &PhpValue) -> Result<String, QueryError>;
 
     /// `get_sql( $type, $primary_table, $primary_id_column, $context )` (L388), including the `get_meta_sql`
-    /// filter (L425). `owner` is the `WP_Meta_Query` object; `None` where WordPress returns `false`, because the
-    /// type has no meta table.
+    /// filter (L426). `owner` is the `WP_Meta_Query` object. `false` where the type has no meta table; otherwise
+    /// what the filter answered, exactly as it answered it: `array( 'join' => …, 'where' => … )` unless a callback
+    /// changed it (extra keys, or another value altogether, come back as they are).
     fn get_sql(
         &self,
         state: &mut MetaQueryState,
@@ -114,7 +106,7 @@ pub trait MetaQueries {
         primary_table: &str,
         primary_id_column: &str,
         context: &HookValue,
-    ) -> Result<Option<MetaSql>, QueryError>;
+    ) -> Result<PhpValue, QueryError>;
 
     /// `get_sql_for_clause( &$clause, $parent_query, $clause_key )` (L533). `owner` is passed to
     /// `find_compatible_table_alias()`; `clause` is updated as WordPress updates it by reference.

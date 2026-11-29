@@ -94,8 +94,9 @@ pub trait DateQueries {
     /// when it is valid, `post_date` otherwise.
     fn validate_column(&self, column: &str) -> Result<String, QueryError>;
 
-    /// `get_sql()` (L563), including the `get_date_sql` filter (L576) which receives `owner` as `$this`.
-    fn get_sql(&self, state: &DateQueryState, owner: &HookValue) -> Result<String, QueryError>;
+    /// `get_sql()` (L563), including the `get_date_sql` filter (L576) which receives `owner` as `$this`: what the
+    /// filter answered, exactly as it answered it (the ` AND ( … )` string unless a callback changed it).
+    fn get_sql(&self, state: &DateQueryState, owner: &HookValue) -> Result<PhpValue, QueryError>;
 
     /// `build_value( $compare, $value )` (L823): the SQL for a value as WordPress returns it, a string for
     /// `IN`/`NOT IN` and `BETWEEN`/`NOT BETWEEN` and an int otherwise; `None` where WordPress returns `false`.

@@ -19,5 +19,5 @@ mod ports;
 pub use date::{DateQueries, DateQueryState};
 pub use error::QueryError;
 pub use keys::{DATE_QUERIES, META_QUERIES};
-pub use meta::{ClauseSql, MetaQueries, MetaQueryState, MetaSql};
-pub use ports::{DateParser, Escaper, MetaTables, Notices};
+pub use meta::{ClauseSql, MetaQueries, MetaQueryState};
+pub use ports::{DateParser, Escaper, MetaTables, Notices, ObjectStrings};

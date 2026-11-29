@@ -11,7 +11,7 @@ Part of the [SpeedySpec platform](https://github.com/SpeedySpec/speedyspec-platf
 
 ## What it gives you
 
-- `MetaQueryState`, `MetaSql` and `ClauseSql`, plus `MetaQueries`: `WP_Meta_Query` as a plain state and the operations over it.
+- `MetaQueryState` and `ClauseSql`, plus `MetaQueries`: `WP_Meta_Query` as a plain state and the operations over it.
 - `DateQueryState`, plus `DateQueries`: `WP_Date_Query` the same way.
 - `DateParser` (PHP's `date_create()`), `Escaper` (`esc_html()`) and `Notices` (`_doing_it_wrong()`), the ports the date query leans on.
 - `MetaTables` (`_get_meta_table()`), the port the meta query reads its tables through.
@@ -49,7 +49,7 @@ Implementations live in speedyspec-server and are bound in the service container
 your own by implementing a port and binding it in their place; a PHP implementation replaces it through the
 seam's PHP twin.
 
-**Ports:** `DateParser`, `DateQueries`, `Escaper`, `MetaQueries`, `MetaTables`, `Notices`.
+**Ports:** `DateParser`, `DateQueries`, `Escaper`, `MetaQueries`, `MetaTables`, `Notices`, `ObjectStrings`.
 
 ## Versioning
 

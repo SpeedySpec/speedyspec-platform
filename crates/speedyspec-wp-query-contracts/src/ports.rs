@@ -44,3 +44,14 @@ pub trait MetaTables {
     /// `_get_meta_table( $type )`: the table's name, `None` where WordPress returns `false`.
     fn meta_table(&self, ty: &str) -> Option<String>;
 }
+
+/// PHP's string conversion of an object, as WordPress's string interpolation and `implode()` make it: the
+/// object's `__toString()`, or PHP's `Error` (`Object of class X could not be converted to string`) for an object
+/// without one (an enum included).
+///
+/// The query rules build SQL text from values a plugin may set to objects (a property, an override's answer); only
+/// PHP can run `__toString()`, so they ask this port for every object they interpolate.
+pub trait ObjectStrings {
+    /// `(string) $object`: its bytes, or [`QueryError::Thrown`] as PHP throws.
+    fn to_string(&self, object: &PhpValue) -> Result<Vec<u8>, QueryError>;
+}

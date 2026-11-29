@@ -85,6 +85,23 @@ struct SqlCase {
     clauses: PhpValue,
 }
 
+/// `get_sql()`'s `array( 'join' => …, 'where' => … )` as its two strings; `None` for anything else.
+fn join_where(sql: &PhpValue) -> Option<(String, String)> {
+    let PhpValue::Array(items) = sql else {
+        return None;
+    };
+    let text = |name: &str| match items
+        .iter()
+        .find(|(k, _)| *k == PhpKey::Str(name.as_bytes().to_vec()))
+    {
+        Some((_, PhpValue::Str(s))) => Some(String::from_utf8_lossy(s).into_owned()),
+        _ => None,
+    };
+    (items.len() == 2)
+        .then_some(())
+        .and(text("join").zip(text("where")))
+}
+
 fn sql_case(q: &dyn MetaQueries, case: SqlCase) {
     let mut state = built(q, &case.query);
     let sql = q.get_sql(
@@ -95,18 +112,18 @@ fn sql_case(q: &dyn MetaQueries, case: SqlCase) {
         case.column,
         &HookValue::Null,
     );
-    let sql = match sql {
-        Ok(Some(sql)) => sql,
-        other => panic!(
-            "query check `{}` failed: get_sql() gave {other:?}",
+    let (join, where_) = match sql.as_ref().ok().and_then(join_where) {
+        Some(parts) => parts,
+        None => panic!(
+            "query check `{}` failed: get_sql() gave {sql:?}",
             case.check
         ),
     };
-    ensure(case.check, sql.join == case.join, || {
-        format!("join {:?}, expected {:?}", sql.join, case.join)
+    ensure(case.check, join == case.join, || {
+        format!("join {join:?}, expected {:?}", case.join)
     });
-    ensure(case.check, sql.where_ == case.where_, || {
-        format!("where {:?}, expected {:?}", sql.where_, case.where_)
+    ensure(case.check, where_ == case.where_, || {
+        format!("where {where_:?}, expected {:?}", case.where_)
     });
     ensure(
         case.check,
@@ -170,7 +187,7 @@ pub fn meta_queries_suite(q: &dyn MetaQueries) {
     );
     ensure(
         "get_sql_without_meta_table",
-        matches!(sql, Ok(None)),
+        matches!(sql, Ok(PhpValue::Bool(false))),
         || format!("{sql:?}"),
     );
     ensure(
@@ -194,7 +211,7 @@ pub fn meta_queries_suite(q: &dyn MetaQueries) {
     );
     ensure(
         "get_sql_empty",
-        matches!(&sql, Ok(Some(m)) if m.join.is_empty() && m.where_.is_empty()),
+        sql.as_ref().ok().and_then(join_where) == Some((String::new(), String::new())),
         || format!("{sql:?}"),
     );
     ensure(
@@ -961,7 +978,7 @@ fn date_sql(q: &dyn DateQueries, check: &str, query: PhpValue, column: &str, sql
     let actual = q
         .get_sql(&state, &HookValue::Null)
         .unwrap_or_else(|e| panic!("query check `{check}` failed: get_sql: {e}"));
-    ensure(check, actual == sql, || {
+    ensure(check, actual == s(sql), || {
         format!("{actual:?}, expected {sql:?}")
     });
 }
@@ -1250,7 +1267,10 @@ pub fn date_queries_suite(q: &dyn DateQueries, notices: &dyn Fn() -> Vec<String>
         deep = l(vec![deep]);
     }
     let state = q.construct(&deep, "post_date").expect("a deep query");
-    let sql = q.get_sql(&state, &HookValue::Null).expect("its SQL");
+    let sql = match q.get_sql(&state, &HookValue::Null).expect("its SQL") {
+        PhpValue::Str(sql) => String::from_utf8_lossy(&sql).into_owned(),
+        other => panic!("query check `date_deep_query_builds` failed: {other:?}"),
+    };
     ensure(
         "date_deep_query_builds",
         sql.contains("MONTH( wp_posts.post_date ) = 3"),

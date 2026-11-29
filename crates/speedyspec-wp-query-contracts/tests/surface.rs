@@ -3,7 +3,7 @@
 use speedyspec_php_serialize::{PhpKey, PhpValue};
 use speedyspec_wp_query_contracts::{
     ClauseSql, DateParser, DateQueries, DateQueryState, Escaper, MetaQueries, MetaQueryState,
-    MetaTables, Notices, QueryError,
+    MetaTables, Notices, ObjectStrings, QueryError,
 };
 
 #[test]
@@ -52,6 +52,7 @@ fn traits_are_object_safe() {
     fn _n(_: &dyn Notices) {}
     fn _t(_: &dyn MetaTables) {}
     fn _e(_: &dyn Escaper) {}
+    fn _o(_: &dyn ObjectStrings) {}
 }
 
 #[test]
