@@ -48,3 +48,33 @@ fn hook_keys_hash_as_php_does() {
     );
     assert!(HookName::new(HookValue::Array(Vec::new())).key().is_err());
 }
+
+/// `"\u{e9}"`'s bytes (0xC3 0xA9) as C's `char` adds them: signed on x86_64 and Apple arm64, unsigned on Linux arm64.
+#[cfg(any(
+    target_arch = "x86_64",
+    all(
+        target_arch = "aarch64",
+        any(target_vendor = "apple", target_os = "linux")
+    )
+))]
+#[test]
+fn non_ascii_bytes_hash_as_php_does() {
+    const HIGH: u64 = 0x8000_0000_0000_0000;
+    let as_char: [i64; 2] = if cfg!(all(target_arch = "aarch64", target_os = "linux")) {
+        [0xc3, 0xa9]
+    } else {
+        [0xc3 - 256, 0xa9 - 256]
+    };
+    let step = |hash: u64, byte: i64| hash.wrapping_mul(33).wrapping_add(byte as u64);
+    // The bytes left over after the 8-byte blocks are always `char`s.
+    let tail = as_char.into_iter().chain([0x78]).fold(5381, step);
+    assert_eq!(php_string_hash("\u{e9}x".as_bytes()), tail | HIGH);
+    // In a whole block they are `char`s too, except on aarch64, where PHP reads the block unsigned.
+    let in_block = if cfg!(target_arch = "aarch64") {
+        [0xc3, 0xa9]
+    } else {
+        as_char
+    };
+    let block = in_block.into_iter().chain([0x61; 6]).fold(5381, step);
+    assert_eq!(php_string_hash("\u{e9}aaaaaa".as_bytes()), block | HIGH);
+}

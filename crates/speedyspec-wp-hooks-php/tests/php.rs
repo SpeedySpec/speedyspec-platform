@@ -249,6 +249,67 @@ fn main() {
         &refcounts,
     );
 
+    // non_ascii_names_meet_across_the_boundary: a name Rust hashes and the same name PHP hashed are one hook. PHP
+    // adds a byte left over after its 8-byte blocks as a C `char` (signed on x86_64 and Apple arm64), so the names
+    // put non-ASCII bytes at every offset of a block and of the tail.
+    let mut names: Vec<String> = (0..18)
+        .map(|n| format!("{}\u{e9}", "a".repeat(n)))
+        .collect();
+    names.extend(
+        [
+            "\u{e9}x",
+            "x\u{e9}",
+            "labels_\u{e9}x",
+            "taxonomy_labels_\u{e9}x",
+            "pre_option_\u{e9}x",
+            "pre_option_\u{e9}\u{e9}_taxonomy_args",
+            "\u{65e5}\u{672c}\u{8a9e}",
+            "f\u{ef}lter_\u{f1}ame_\u{fc}ml\u{e4}ut_\u{e9}",
+            "emoji_\u{1f642}",
+            "\u{1f642}\u{1f642}\u{1f642}",
+        ]
+        .map(String::from),
+    );
+    let mut missed = Vec::new();
+    for (i, name) in names.iter().enumerate() {
+        // PHP adds, Rust fires.
+        let php_name = format!("php_{i}_{name}");
+        php.eval(
+            "t",
+            &format!(r#"add_filter('{php_name}', fn ($v) => "$v-php");"#),
+        )
+        .unwrap();
+        let from_rust = api
+            .apply_filters(&HookName::from(php_name.as_str()), s("x"), vec![])
+            .unwrap()
+            .read()
+            .into_owned();
+        if from_rust != s("x-php") {
+            missed.push((php_name, format!("{from_rust:?}")));
+        }
+        // Rust adds, PHP fires (with a name PHP builds at run time, hashed then).
+        let rust_name = format!("rust_{i}_{name}");
+        api.add_filter(
+            &HookName::from(rust_name.as_str()),
+            suffix("rust"),
+            &HookValue::Int(10),
+            1,
+        )
+        .unwrap();
+        let from_php = php.eval(
+            "t",
+            &format!(r#"return apply_filters('rust_' . {i} . '_{name}', 'x');"#),
+        );
+        if !is(&from_php, s("x-rust")) {
+            missed.push((rust_name, format!("{from_php:?}")));
+        }
+    }
+    check(
+        "non_ascii_names_meet_across_the_boundary",
+        missed.is_empty(),
+        &missed,
+    );
+
     // replayed_scenarios_match_wordpress, with no worker callbacks (a fresh WordPress has none)
     api.remove_all_filters(&HookName::from("kept"), None)
         .unwrap();
