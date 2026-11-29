@@ -26,9 +26,14 @@ fn php_key(name: &str) -> PhpKey {
 
 /// The entries of an array; the check fails for anything else.
 fn entries(value: &PhpValue) -> &[(PhpKey, PhpValue)] {
+    ensure(
+        "entries_of_array",
+        matches!(value, PhpValue::Array(_)),
+        || format!("not an array: {value:?}"),
+    );
     match value {
         PhpValue::Array(items) => items,
-        other => panic!("query check failed: not an array: {other:?}"),
+        _ => &[],
     }
 }
 

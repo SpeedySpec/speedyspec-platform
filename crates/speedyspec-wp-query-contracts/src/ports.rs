@@ -132,7 +132,7 @@ pub trait ObjectValues {
 
     /// The `( $key, $item )` pairs `foreach ( $value as $key => $item )` visits in a live PHP object (the phase-1
     /// live marker), in PHP's order, from code outside the object's class: its public properties, declared then
-    /// dynamic, keyed by name as `foreach` gives them (a numeric name is an int). A `Traversable` object gives what
+    /// dynamic, keyed by name as `foreach` gives them (a numeric name stays the string, `"5"`, not an int). A `Traversable` object gives what
     /// its iterator yields instead, keys of any type; an iterator, `getIterator()` or property hook that throws is
     /// [`QueryError::Thrown`].
     ///
