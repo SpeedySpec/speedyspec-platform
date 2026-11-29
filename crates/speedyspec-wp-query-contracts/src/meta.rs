@@ -125,7 +125,7 @@ pub trait MetaQueries {
         owner: &HookValue,
         clause: &mut PhpValue,
         parent_query: &PhpValue,
-        clause_key: &str,
+        clause_key: &[u8],
     ) -> Result<ClauseSql, QueryError>;
 
     /// `find_compatible_table_alias( $clause, $parent_query )` (L862), including the

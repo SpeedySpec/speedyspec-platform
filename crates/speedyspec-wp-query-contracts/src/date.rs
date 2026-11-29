@@ -101,7 +101,7 @@ pub trait DateQueries {
 
     /// `build_value( $compare, $value )` (L823): the SQL for a value as WordPress returns it, a string for
     /// `IN`/`NOT IN` and `BETWEEN`/`NOT BETWEEN` and an int otherwise; `None` where WordPress returns `false`.
-    fn build_value(&self, compare: &str, value: &PhpValue) -> Option<PhpValue>;
+    fn build_value(&self, compare: &[u8], value: &PhpValue) -> Option<PhpValue>;
 
     /// `build_mysql_datetime( $datetime, $default_to_max )` (L896): a `Y-m-d H:i:s` datetime, `None` where
     /// WordPress returns `false`.

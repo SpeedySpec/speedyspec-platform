@@ -306,7 +306,7 @@ fn bytes_cases(q: &dyn MetaQueries) {
 
     let mut clause = a(vec![("key", b(b"caf\xE9")), ("compare", s("NOT EXISTS"))]);
     let sql = q
-        .get_sql_for_clause(&mut state, &HookValue::Null, &mut clause, &a(vec![]), "")
+        .get_sql_for_clause(&mut state, &HookValue::Null, &mut clause, &a(vec![]), b"")
         .unwrap_or_else(|e| panic!("query check `get_sql_for_clause_latin1_bytes` failed: {e}"));
     let join: &[u8] = b" LEFT JOIN wp_postmeta AS mt1 ON ( wp_posts.ID = mt1.post_id AND mt1.meta_key = 'caf\xE9' )";
     ensure(
@@ -439,7 +439,7 @@ fn clause_cases(q: &dyn MetaQueries) {
         &HookValue::Null,
         &mut clause,
         &a(vec![("relation", s("AND"))]),
-        "7",
+        b"7",
     );
     let sql = sql.unwrap_or_else(|e| panic!("query check `get_sql_for_clause` failed: {e}"));
     ensure(
@@ -1193,7 +1193,7 @@ pub fn date_queries_suite(q: &dyn DateQueries, notices: &dyn Fn() -> Vec<String>
         ("=", s("3abc"), None),
         ("!=", PhpValue::Bool(true), None),
     ] {
-        let actual = q.build_value(compare, &value);
+        let actual = q.build_value(compare.as_bytes(), &value);
         ensure("date_build_value", actual == expected, || {
             format!("{compare} {value:?}: {actual:?}, expected {expected:?}")
         });

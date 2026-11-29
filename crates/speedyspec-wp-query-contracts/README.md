@@ -17,8 +17,9 @@ Part of the [SpeedySpec platform](https://github.com/SpeedySpec/speedyspec-platf
 - `MetaTables` (`_get_meta_table()`), the port the meta query reads its tables through.
 - `ObjectStrings` (`(string) $object`, an object's `__toString()`), the port both queries convert an object through
   where WordPress interpolates it or passes it to a `string` parameter.
-- SQL text as bytes (`ClauseSql`, `build_time_query()`, the `get_sql()` arguments), as PHP's strings are: a value
-  that is not UTF-8 reaches the SQL unchanged.
+- SQL text as bytes (`ClauseSql`, `build_time_query()`, the `get_sql()` arguments, clause keys and compares), as
+  PHP's strings are: a value that is not UTF-8 reaches the SQL unchanged. Dates, time zones, escaped HTML and
+  `_doing_it_wrong()` messages are bytes too.
 - `META_QUERIES` and `DATE_QUERIES`, the container keys the implementations bind under.
 - `QueryError`, and a `conformance` suite for `MetaQueries` and for `DateQueries`.
 
