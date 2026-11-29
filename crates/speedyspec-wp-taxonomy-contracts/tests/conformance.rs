@@ -16,6 +16,20 @@ impl Taxonomies for List {
         Ok(self.0.clone())
     }
 
+    fn exists(&self, name: &[u8]) -> Result<bool, TaxonomyError> {
+        Ok(self.0.iter().any(|t| t.name.as_bytes() == name))
+    }
+
+    fn field(&self, name: &[u8], field: &str) -> Result<Option<PhpValue>, TaxonomyError> {
+        Ok(self
+            .0
+            .iter()
+            .find(|t| t.name.as_bytes() == name)
+            .and_then(|t| t.state.get(field.as_bytes()))
+            .filter(|v| **v != PhpValue::Null)
+            .cloned())
+    }
+
     fn fields(&self, fields: &[&str]) -> Result<Vec<FieldRow>, TaxonomyError> {
         Ok(self
             .0

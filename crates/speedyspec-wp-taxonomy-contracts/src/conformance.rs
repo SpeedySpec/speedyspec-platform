@@ -109,6 +109,53 @@ pub fn taxonomies_suite(make: &dyn Fn(Vec<TaxonomyObject>) -> Box<dyn Taxonomies
         || format!("{rows:?}"),
     );
 
+    ensure(
+        "exists: registered",
+        source.exists(b"genre").expect("exists()"),
+        || "genre".into(),
+    );
+    ensure(
+        "exists: decimal name",
+        source.exists(b"123").expect("exists()"),
+        || "123".into(),
+    );
+    ensure(
+        "exists: case-sensitive",
+        !source.exists(b"Genre").expect("exists()"),
+        || "Genre".into(),
+    );
+    ensure(
+        "exists: missing",
+        !source.exists(b"nope").expect("exists()"),
+        || "nope".into(),
+    );
+    let field = |name: &[u8], f: &str| source.field(name, f).expect("field()");
+    ensure(
+        "field: a set property",
+        field(b"genre", "description") == Some(s(b"Genres")),
+        || format!("{:?}", field(b"genre", "description")),
+    );
+    ensure(
+        "field: false is set",
+        field(b"123", "hierarchical") == Some(PhpValue::Bool(false)),
+        || format!("{:?}", field(b"123", "hierarchical")),
+    );
+    ensure(
+        "field: null is unset",
+        field(b"category", "description").is_none(),
+        || format!("{:?}", field(b"category", "description")),
+    );
+    ensure(
+        "field: an unknown property",
+        field(b"genre", "no_such_property").is_none(),
+        || "set".into(),
+    );
+    ensure(
+        "field: a missing taxonomy",
+        field(b"nope", "description").is_none(),
+        || "set".into(),
+    );
+
     let empty = make(Vec::new());
     ensure(
         "an empty source",

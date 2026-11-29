@@ -21,6 +21,14 @@ pub trait Taxonomies {
     /// Every registered taxonomy, in registration order.
     fn taxonomies(&self) -> Result<Vec<TaxonomyObject>, TaxonomyError>;
 
+    /// `isset( $wp_taxonomies[ $name ] )`: whether `name` is registered, without reading its object (the check
+    /// `taxonomy_exists()` and `get_taxonomy()` make on nearly every taxonomy call).
+    fn exists(&self, name: &[u8]) -> Result<bool, TaxonomyError>;
+
+    /// One property of one registered taxonomy (`$wp_taxonomies[ $name ]->$field`): `Some` where it is set, `None`
+    /// where it is null or missing, or the taxonomy is not registered. Read without the rest of the object.
+    fn field(&self, name: &[u8], field: &str) -> Result<Option<PhpValue>, TaxonomyError>;
+
     /// Each registered taxonomy's named properties only, in registration order: `Some` where
     /// `isset( $taxonomy->$field )` holds, `None` where the property is null or missing. `wp_filter_object_list()`
     /// and `get_object_taxonomies()` read through it, so a source over PHP converts only what they name.
