@@ -212,6 +212,12 @@
       "component": "speedyspec-wp-posts-contracts",
       "changelog-path": "CHANGELOG.md"
     },
+    "crates/speedyspec-wp-query-contracts": {
+      "component": "speedyspec-wp-query-contracts",
+      "changelog-path": "CHANGELOG.md",
+      "initial-version": "0.1.0",
+      "release-as": "0.1.0"
+    },
     "crates/speedyspec-wp-shortcode-contracts": {
       "component": "speedyspec-wp-shortcode-contracts",
       "changelog-path": "CHANGELOG.md"
