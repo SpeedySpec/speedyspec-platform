@@ -2,7 +2,7 @@
 //! seam. Each has a PHP adapter that calls WordPress's function when it is declared and gives a neutral answer
 //! otherwise.
 
-use speedyspec_php_serialize::PhpValue;
+use speedyspec_php_serialize::{PhpKey, PhpValue};
 use speedyspec_wp_hooks_contracts::HookValue;
 
 use crate::TaxonomyError;
@@ -14,8 +14,13 @@ pub trait Translator {
     fn translate(&self, text: &str, context: Option<&str>) -> String;
 }
 
-/// The formatting functions the registry uses (formatting.php).
+/// The formatting and argument functions the registry uses (formatting.php, functions.php).
 pub trait Formatting {
+    /// `wp_parse_args( $value )` with no defaults: an array as it is, an object's `get_object_vars()`, anything
+    /// else as PHP's `parse_str()` reads its string (`true` is `"1"`, so `array( 1 => '' )`). `set_props()` parses
+    /// its args and a `rewrite` that is not `false` through it (class-wp-taxonomy.php L313, L393).
+    fn parse_args(&self, value: &PhpValue) -> Result<Vec<(PhpKey, PhpValue)>, TaxonomyError>;
+
     /// `sanitize_title_with_dashes( $title )`, for a string `query_var` and the default rewrite slug
     /// (class-wp-taxonomy.php L381-L404). Bytes in, bytes out.
     fn sanitize_title_with_dashes(&self, title: &[u8]) -> Vec<u8>;
