@@ -1,6 +1,6 @@
 //! The ports the query implementations call out through.
 
-use speedyspec_php_serialize::PhpValue;
+use speedyspec_php_serialize::{PhpKey, PhpValue};
 use speedyspec_wp_hooks_contracts::HookValue;
 
 use crate::QueryError;
@@ -31,10 +31,39 @@ pub trait Escaper {
     fn esc_html(&self, text: &PhpValue) -> Result<Vec<u8>, QueryError>;
 }
 
-/// The notice channel: `_doing_it_wrong()`, which both query classes call for a malformed query.
+/// The notice channel: `_doing_it_wrong()`, which both query classes call for a malformed query, and the
+/// deprecation notices `get_posts()` and the lazy-load methods raise.
 pub trait Notices {
     /// `_doing_it_wrong( $function, $message, $version )`; `message` is bytes, as the escaped values in it are.
     fn doing_it_wrong(&self, function: &str, message: &[u8], version: &str);
+
+    /// `_deprecated_argument( $function, $version, $message )`, as `get_posts()` raises it for `caller_get_posts`
+    /// (class-wp-query.php L1987); `message` is bytes, the translated text as `__()` gave it. Fallible: the
+    /// `deprecated_argument_run` action fires. Provided, so an implementation written before it still compiles.
+    /// Neutral: nothing.
+    fn deprecated_argument(
+        &self,
+        function: &str,
+        version: &str,
+        message: &[u8],
+    ) -> Result<(), QueryError> {
+        let _ = (function, version, message);
+        Ok(())
+    }
+
+    /// `_deprecated_function( $function, $version, $replacement )`, as `lazyload_term_meta()` and
+    /// `lazyload_comment_meta()` raise it (L5173, L5188); `replacement` is bytes. Fallible: the
+    /// `deprecated_function_run` action fires. Provided, so an implementation written before it still compiles.
+    /// Neutral: nothing.
+    fn deprecated_function(
+        &self,
+        function: &str,
+        version: &str,
+        replacement: &[u8],
+    ) -> Result<(), QueryError> {
+        let _ = (function, version, replacement);
+        Ok(())
+    }
 }
 
 /// The metadata tables `_get_meta_table()` (meta.php L1353) knows: `$wpdb->{$type}meta` when it is set.
@@ -74,6 +103,64 @@ pub trait PostObjects {
 
     /// `get_post_type_object( $post_type )` (L1020, L4078). Neutral: null.
     fn post_type_object(&self, post_type: &PhpValue) -> Result<PhpValue, QueryError>;
+
+    /// `array_map( 'get_post', $posts )` (L3335, L3476, L3673): the `WP_Post` objects as PHP builds them, one per
+    /// entry, in order (posts-contracts' `Posts::get` answers the raw row instead). Provided, so an
+    /// implementation written before it still compiles. Neutral: [`PostObjects::get_post`] of each entry.
+    fn posts_from(&self, posts: &[PhpValue]) -> Result<Vec<PhpValue>, QueryError> {
+        posts.iter().map(|post| self.get_post(post)).collect()
+    }
+
+    /// `get_post_status( $post )` (L3507), given the object as `get_posts()` holds it (a `posts_pre_query` answer
+    /// need not be in the table): the `get_post_status` filter's answer, untouched (posts-contracts'
+    /// `Posts::status` takes an id and answers a typed name). Provided, so an implementation written before it
+    /// still compiles. Neutral: `false`.
+    fn post_status(&self, post: &PhpValue) -> Result<PhpValue, QueryError> {
+        let _ = post;
+        Ok(PhpValue::Bool(false))
+    }
+
+    /// `_prime_post_caches( $ids, $update_term_cache, $update_meta_cache )` (L3333, L3463, L3680). The ids are passed
+    /// as PHP holds them, because `_validate_cache_id()` raises `_doing_it_wrong` for one that is not an integer
+    /// (posts-contracts' `Posts::prime_caches` takes `PostId`s); both flags are only tested for truth. Provided, so
+    /// an implementation written before it still compiles. Neutral: nothing.
+    fn prime_post_caches(
+        &self,
+        ids: &[PhpValue],
+        terms: bool,
+        meta: bool,
+    ) -> Result<(), QueryError> {
+        let _ = (ids, terms, meta);
+        Ok(())
+    }
+
+    /// `_prime_post_parent_id_caches( $ids )` (L3308), the ids as PHP holds them for the same `_validate_cache_id()`
+    /// reason. Provided, so an implementation written before it still compiles. Neutral: nothing.
+    fn prime_parent_id_caches(&self, ids: &[PhpValue]) -> Result<(), QueryError> {
+        let _ = ids;
+        Ok(())
+    }
+
+    /// `update_post_caches( $posts, $post_type, $update_term_cache, $update_meta_cache )` (L3677), which no posts
+    /// contract carries (`Posts::update_cache` is `update_post_cache()`). Provided, so an implementation written
+    /// before it still compiles. Neutral: nothing.
+    fn update_post_caches(
+        &self,
+        posts: &PhpValue,
+        post_type: &PhpValue,
+        terms: bool,
+        meta: bool,
+    ) -> Result<(), QueryError> {
+        let _ = (posts, post_type, terms, meta);
+        Ok(())
+    }
+
+    /// `wp_queue_posts_for_term_meta_lazyload( $posts )` (L3696), which no contract carries. Provided, so an
+    /// implementation written before it still compiles. Neutral: nothing.
+    fn queue_term_meta_lazyload(&self, posts: &PhpValue) -> Result<(), QueryError> {
+        let _ = posts;
+        Ok(())
+    }
 }
 
 /// The request around the query: `is_admin()` (load.php L1361), `wp_is_serving_rest_request()` (functions.php
@@ -90,6 +177,13 @@ pub trait Request {
 
     /// `$GLOBALS['wp_the_query'] === $query`, `WP_Query::is_main_query()`'s body (L4877). Neutral: `false`.
     fn is_main_query(&self, query: &HookValue) -> bool;
+
+    /// `wp_using_ext_object_cache()` (load.php), as `get_posts()` decides whether to split the query (L3404). The
+    /// object-cache contract's `is_persistent` does not see the PHP global `wp_using_ext_object_cache( true )`
+    /// sets. Provided, so an implementation written before it still compiles. Neutral: `false`.
+    fn using_ext_object_cache(&self) -> Result<bool, QueryError> {
+        Ok(false)
+    }
 }
 
 /// The functions.php and formatting.php helpers `parse_query()` calls.
@@ -179,4 +273,99 @@ pub trait ObjectValues {
         let _ = value;
         Ok(PhpValue::Array(Vec::new()))
     }
+
+    /// `$object->$name = $value`, in place, as `get_posts()` writes the `id=>parent` rows' `ID` and `post_parent`
+    /// (L3374–3375); `name` is bytes.
+    ///
+    /// Provided, so an implementation written before it still compiles. The default writes a plain
+    /// [`PhpValue::Object`]'s property in place (replacing it where it is set, else appending it); fails with PHP's
+    /// `Error` (`Attempt to assign property "ID" on null`) as [`QueryError::Thrown`] for null, a scalar or an array;
+    /// and fails with [`QueryError::Type`] for a live object (the phase-1 marker) or any other value only PHP holds,
+    /// whose properties only the PHP adapter can write.
+    fn set_property(
+        &self,
+        object: &mut PhpValue,
+        name: &[u8],
+        value: PhpValue,
+    ) -> Result<(), QueryError> {
+        match object {
+            PhpValue::Object { properties, .. } => {
+                match properties
+                    .iter_mut()
+                    .find(|(k, _)| matches!(k, PhpKey::Str(key) if key.as_slice() == name))
+                {
+                    Some(slot) => slot.1 = value,
+                    None => properties.push((PhpKey::Str(name.to_vec()), value)),
+                }
+                Ok(())
+            }
+            PhpValue::Null
+            | PhpValue::Bool(_)
+            | PhpValue::Int(_)
+            | PhpValue::Float(_)
+            | PhpValue::Str(_)
+            | PhpValue::Array(_) => Err(QueryError::Thrown {
+                class: "Error".into(),
+                message: format!(
+                    "Attempt to assign property \"{}\" on {}",
+                    String::from_utf8_lossy(name),
+                    php_type_name(object)
+                ),
+            }),
+            _ => Err(QueryError::Type(format!(
+                "property \"{}\" of a live object can only be written by PHP",
+                String::from_utf8_lossy(name)
+            ))),
+        }
+    }
+}
+
+/// A null, scalar or array as PHP's engine errors name it (`zend_zval_value_name()`: `true` and `false` by value).
+fn php_type_name(value: &PhpValue) -> &'static str {
+    match value {
+        PhpValue::Null => "null",
+        PhpValue::Bool(true) => "true",
+        PhpValue::Bool(false) => "false",
+        PhpValue::Int(_) => "int",
+        PhpValue::Float(_) => "float",
+        PhpValue::Str(_) => "string",
+        _ => "array",
+    }
+}
+
+/// `wp_post_mime_type_where( $post_mime_types, $table_alias )` (post.php L3953), which no contract carries (the
+/// posts seam's), as `get_posts()` builds its MIME type clause (class-wp-query.php L2494). The post types and
+/// statuses `get_posts()` reads come from posts-contracts' `PostTypes` and `PostStatuses` instead.
+pub trait PostMimeTypes {
+    /// The `AND (…)` clause, bytes; `types` is the query var as PHP holds it and `table_alias` the posts table.
+    /// Neutral: `''`.
+    fn mime_type_where(&self, types: &PhpValue, table_alias: &[u8]) -> Result<Vec<u8>, QueryError>;
+}
+
+/// The wpdb text helpers the wpdb contract doesn't carry.
+pub trait SqlText {
+    /// `$wpdb->placeholder_escape()` (class-wp-query.php L5119), bytes; it runs no PHP. Neutral: none (an empty
+    /// string).
+    fn placeholder_escape(&self) -> Vec<u8>;
+
+    /// `$wpdb->remove_placeholder_escape( $text )` (L5132, L5140), bytes. Neutral: `text` unchanged.
+    fn remove_placeholder_escape(&self, text: &[u8]) -> Result<Vec<u8>, QueryError>;
+
+    /// `esc_sql( $data )` (L2632, L2637), arrays included (each entry escaped, keys kept). Neutral: `addslashes()`,
+    /// wpdb's own answer without a connection.
+    fn esc_sql(&self, data: &PhpValue) -> Result<PhpValue, QueryError>;
+}
+
+/// `microtime()`, the query cache's `last_changed` value (`wp_cache_get_last_changed()`, L3281), which
+/// posts-contracts' `Clock` lacks. `current_time( 'mysql' )` (L3531) comes from that `Clock`'s `now_local`.
+pub trait QueryClock {
+    /// `microtime()`'s string, `"0.12345600 1764460800"`: the fraction of the second to eight places, a space, then
+    /// the Unix seconds. It runs no PHP. Neutral: the system clock in PHP's format.
+    fn microtime(&self) -> Vec<u8>;
+}
+
+/// plugin.php's registry calls the hooks contract lacks.
+pub trait HookRegistry {
+    /// `remove_all_filters( $hook )` (plugin.php; class-wp-query.php L1960), `hook` bytes. Neutral: nothing.
+    fn remove_all_filters(&self, hook: &[u8]) -> Result<(), QueryError>;
 }

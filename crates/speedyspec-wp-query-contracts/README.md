@@ -4,7 +4,8 @@
 [![docs.rs](https://docs.rs/speedyspec-wp-query-contracts/badge.svg)](https://docs.rs/speedyspec-wp-query-contracts)
 ![MIT](https://img.shields.io/badge/license-MIT-blue.svg)
 
-WordPress's query classes contracts: the meta query, date query and `WP_Query` parse states, their ports and errors.
+WordPress's query classes contracts: the meta query, date query and `WP_Query` parse states, `WP_Query`'s run side,
+their ports and errors.
 
 Part of the [SpeedySpec platform](https://github.com/SpeedySpec/speedyspec-platform).
 **Role:** contracts. **Seam:** [`query`](https://github.com/SpeedySpec/speedyspec-guide/tree/main/seams/query).
@@ -21,9 +22,12 @@ Part of the [SpeedySpec platform](https://github.com/SpeedySpec/speedyspec-platf
   PHP's strings are: a value that is not UTF-8 reaches the SQL unchanged. Dates, time zones, escaped HTML and
   `_doing_it_wrong()` messages are bytes too.
 - `QueryState`, `QueryFlags` and `QueryParser`: `WP_Query`'s parse side (see "Parsing the query" below).
-- `META_QUERIES`, `DATE_QUERIES` and `QUERY_PARSER`, the container keys the implementations bind under, and
-  `TAX_QUERY`, `TERMS` and `USERS`, the keys the taxonomy port binds its own implementations under.
-- `QueryError`, and a `conformance` suite for `MetaQueries`, for `DateQueries` and for `QueryParser`.
+- `QueryRunner` and `Clauses`: `WP_Query`'s run side (see "Running the query" below).
+- `META_QUERIES`, `DATE_QUERIES`, `QUERY_PARSER` and `QUERY_RUNNER`, the container keys the implementations bind
+  under; `TAX_QUERY`, `TERMS` and `USERS`, the keys the taxonomy port binds its own implementations under; and
+  `COMMENTS`, the key a comments port binds its own `Comments` under.
+- `QueryError`, and a `conformance` suite for `MetaQueries`, for `DateQueries`, for `QueryParser` and for
+  `QueryRunner`.
 
 ## Parsing the query
 
@@ -52,6 +56,36 @@ declared:
 | `TaxQuery` | `get_taxonomies()`, `new WP_Tax_Query()`, its `get_sql()` | none, `None`, empty `join` and `where` |
 | `Terms` | `get_term()`, `get_term_by()`, the slug sanitizer, `_make_cat_compat()`, the object taxonomies | null, `false`, the input, `array()` |
 | `Users` | `is_user_logged_in()`, `get_current_user_id()`, `current_user_can()`, `get_user_by()`, `get_userdata()` | `false`, `0` |
+
+## Running the query
+
+`QueryRunner` is the run-side methods over the same `QueryState`: `query()`, `get_posts()`, `set_found_posts()`
+(private in PHP, so it always runs `WP_Query`'s own body), `generate_cache_key()` (it writes `query_cache_key`) and
+the deprecated `lazyload_term_meta()` and `lazyload_comment_meta()`. Every method is fallible, and takes an `owner`
+where WordPress passes `$this` to a hook. `Clauses` holds the seven pieces `get_posts()` builds (`where`, `groupby`,
+`join`, `orderby`, `distinct`, `fields`, `limits`), each as the filters left it, a `PhpValue`; `compact()` is the
+array `posts_clauses` receives and `extract()` reads its answer back with `?? ''`.
+
+`get_posts()` reads post types, statuses, `current_time( 'mysql' )`, the stickies' nested `get_posts()` and `__()`
+through the posts and i18n contracts. It reaches the rest through these ports and provided methods, each with a
+neutral answer (a provided method's default is its neutral answer, so a port written for 0.2.0 still compiles):
+
+| Port | Reaches | Neutral answer |
+| --- | --- | --- |
+| `PostObjects` (provided) | `array_map( 'get_post' )`, `get_post_status()`, `_prime_post_caches()`, `_prime_post_parent_id_caches()`, `update_post_caches()`, `wp_queue_posts_for_term_meta_lazyload()` | `get_post()` of each; `false`; nothing |
+| `ObjectValues` (provided) | `$object->$name = $value` | in place on a plain object; `Type` for a live one |
+| `Notices` (provided) | `_deprecated_argument()`, `_deprecated_function()` | nothing |
+| `Request` (provided) | `wp_using_ext_object_cache()` | `false` |
+| `PostMimeTypes` | `wp_post_mime_type_where()` | `''` |
+| `SqlText` | `$wpdb->placeholder_escape()`, `remove_placeholder_escape()`, `esc_sql()` | `''`; the text; `addslashes()` |
+| `QueryClock` | `microtime()` | the system clock in PHP's format |
+| `HookRegistry` | `remove_all_filters()` | nothing |
+| `Comments` | `_prime_comment_caches()` and `get_comment()` for the comment feed | no comments |
+| `MenuItems` | `update_menu_item_cache()` | nothing |
+
+`query_runner_suite` takes a factory: each case passes the statements it expects with their scripted `wpdb`
+answers (`Reply`), and the factory builds a runner over the neutral ports and a `wpdb` double that answers them in
+order and asserts every one was run.
 
 ## Install
 
@@ -83,8 +117,9 @@ assert_eq!(state.compare, text("="));
 Implementations live in speedyspec-server and are bound in the service container (`speedyspec-container`). Bind
 your own by implementing a port and binding it in its place.
 
-**Ports:** `DateParser`, `DateQueries`, `Escaper`, `Formatting`, `MetaQueries`, `MetaTables`, `Notices`,
-`ObjectStrings`, `ObjectValues`, `PostObjects`, `QueryParser`, `Request`, `TaxQuery`, `Terms`, `Translator`, `Users`.
+**Ports:** `Comments`, `DateParser`, `DateQueries`, `Escaper`, `Formatting`, `HookRegistry`, `MenuItems`,
+`MetaQueries`, `MetaTables`, `Notices`, `ObjectStrings`, `ObjectValues`, `PostMimeTypes`, `PostObjects`,
+`QueryClock`, `QueryParser`, `QueryRunner`, `Request`, `SqlText`, `TaxQuery`, `Terms`, `Translator`, `Users`.
 
 ## Versioning
 

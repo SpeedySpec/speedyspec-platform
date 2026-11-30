@@ -4,7 +4,8 @@
 //! compat/meta-query recording). The `WP_Date_Query` cases are its answers from the compat/date-query recording,
 //! for a site as WordPress installs it: single site, nothing hooked, `wp_` tables, `start_of_week` and the time
 //! zone unset (UTC). The `WP_Query` parse-side cases are its answers from the compat/query recordings, for a parser
-//! over the ports' neutral answers.
+//! over the ports' neutral answers. The `WP_Query` run-side cases are its statements and answers for a runner over
+//! the same neutral answers and a scripted `$wpdb`.
 
 use speedyspec_php_serialize::semantics::is_integer_key;
 use speedyspec_php_serialize::{PhpKey, PhpValue};
@@ -13,8 +14,10 @@ use speedyspec_wp_hooks_contracts::HookValue;
 use crate::{DateQueries, DateQueryState, MetaQueries, MetaQueryState, QueryError};
 
 mod parser;
+mod runner;
 
 pub use parser::query_parser_suite;
+pub use runner::{Reply, query_runner_suite};
 
 fn ensure(check: &str, ok: bool, detail: impl FnOnce() -> String) {
     assert!(ok, "query check `{check}` failed: {}", detail());

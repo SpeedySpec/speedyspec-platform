@@ -1,11 +1,13 @@
 //! The public surface: defaults that match WordPress and traits that can be bound as objects.
 
 use speedyspec_php_serialize::{PhpKey, PhpValue};
+use speedyspec_wp_hooks_contracts::HookValue;
 use speedyspec_wp_query_contracts::{
-    ClauseSql, DateParser, DateQueries, DateQueryState, Escaper, Formatting, MetaQueries,
-    MetaQueryState, MetaTables, Notices, ObjectStrings, ObjectValues, PostObjects, QUERY_PARSER,
-    QueryError, QueryParser, QueryState, Request, TAX_QUERY, TERMS, TaxQuery, Terms, Translator,
-    USERS, Users,
+    COMMENTS, ClauseSql, Clauses, Comments, DateParser, DateQueries, DateQueryState, Escaper,
+    Formatting, HookRegistry, MenuItems, MetaQueries, MetaQueryState, MetaTables, Notices,
+    ObjectStrings, ObjectValues, PostMimeTypes, PostObjects, QUERY_PARSER, QUERY_RUNNER,
+    QueryClock, QueryError, QueryParser, QueryRunner, QueryState, Request, SqlText, TAX_QUERY,
+    TERMS, TaxQuery, Terms, Translator, USERS, Users,
 };
 
 #[test]
@@ -202,6 +204,13 @@ fn new_traits_are_object_safe() {
     fn _f(_: &dyn Formatting) {}
     fn _l(_: &dyn Translator) {}
     fn _v(_: &dyn ObjectValues) {}
+    fn _qr(_: &dyn QueryRunner) {}
+    fn _cm(_: &dyn Comments) {}
+    fn _mi(_: &dyn MenuItems) {}
+    fn _mt(_: &dyn PostMimeTypes) {}
+    fn _sq(_: &dyn SqlText) {}
+    fn _qc(_: &dyn QueryClock) {}
+    fn _hr(_: &dyn HookRegistry) {}
 }
 
 #[test]
@@ -241,4 +250,217 @@ fn live_object_walks_are_provided() {
         Required.array_cast(&live).unwrap(),
         PhpValue::Array(Vec::new())
     );
+}
+
+fn text(s: &str) -> PhpValue {
+    PhpValue::Str(s.as_bytes().to_vec())
+}
+
+fn key(s: &str) -> PhpKey {
+    PhpKey::Str(s.as_bytes().to_vec())
+}
+
+#[test]
+fn clauses_compact_extract_round_trip() {
+    assert_eq!(
+        Clauses::PIECES,
+        [
+            "where", "groupby", "join", "orderby", "distinct", "fields", "limits"
+        ]
+    );
+    let clauses = Clauses {
+        r#where: text(" AND wp_posts.ID = 5"),
+        groupby: text(""),
+        join: text(""),
+        orderby: text("wp_posts.post_date DESC"),
+        distinct: text(""),
+        fields: text("wp_posts.*"),
+        limits: text("LIMIT 0, 10"),
+    };
+    let compact = clauses.compact();
+    let PhpValue::Array(items) = &compact else {
+        panic!("compact() is an array");
+    };
+    let names: Vec<&PhpKey> = items.iter().map(|(k, _)| k).collect();
+    let pieces: Vec<PhpKey> = Clauses::PIECES.iter().map(|p| key(p)).collect();
+    assert_eq!(names, pieces.iter().collect::<Vec<_>>());
+    assert_eq!(Clauses::extract(&compact), clauses);
+
+    // `$clauses['limits'] ?? ''`: a missing piece is '', a null one too; a non-string piece is kept as given.
+    let filtered = PhpValue::Array(vec![
+        (
+            key("where"),
+            PhpValue::Array(vec![(PhpKey::Int(0), text("x"))]),
+        ),
+        (key("join"), PhpValue::Int(7)),
+        (key("orderby"), PhpValue::Null),
+        (PhpKey::Int(0), text("ignored")),
+    ]);
+    let extracted = Clauses::extract(&filtered);
+    assert_eq!(
+        extracted.r#where,
+        PhpValue::Array(vec![(PhpKey::Int(0), text("x"))])
+    );
+    assert_eq!(extracted.join, PhpValue::Int(7));
+    assert_eq!(extracted.orderby, text(""));
+    assert_eq!(extracted.limits, text(""));
+    assert_eq!(extracted.groupby, text(""));
+    assert_eq!(Clauses::extract(&PhpValue::Null).limits, text(""));
+}
+
+#[test]
+fn the_run_keys_are_wordpress_namespaced() {
+    assert_eq!(QUERY_RUNNER, "SpeedySpec\\WpQuery\\QueryRunner");
+    assert_eq!(COMMENTS, "SpeedySpec\\WpQuery\\Comments");
+}
+
+/// Phase 2's ports, each written with only the methods 0.2.0 required.
+struct Phase2;
+
+impl PostObjects for Phase2 {
+    fn page_by_path(&self, _: &PhpValue, _: &[u8]) -> Result<PhpValue, QueryError> {
+        Ok(PhpValue::Null)
+    }
+    fn get_post(&self, post: &PhpValue) -> Result<PhpValue, QueryError> {
+        Ok(match post {
+            PhpValue::Int(id) => PhpValue::Object {
+                class: "WP_Post".into(),
+                properties: vec![(key("ID"), PhpValue::Int(*id))],
+            },
+            _ => PhpValue::Null,
+        })
+    }
+    fn post_type_object(&self, _: &PhpValue) -> Result<PhpValue, QueryError> {
+        Ok(PhpValue::Null)
+    }
+}
+
+impl ObjectValues for Phase2 {
+    fn property(&self, _: &PhpValue, _: &[u8]) -> Result<Option<PhpValue>, QueryError> {
+        Ok(None)
+    }
+    fn instance_of(&self, _: &PhpValue, _: &str) -> bool {
+        false
+    }
+    fn serialize(&self, _: &PhpValue) -> Result<Vec<u8>, QueryError> {
+        Ok(Vec::new())
+    }
+}
+
+impl Notices for Phase2 {
+    fn doing_it_wrong(&self, _: &str, _: &[u8], _: &str) {}
+}
+
+impl Request for Phase2 {
+    fn is_admin(&self) -> Result<bool, QueryError> {
+        Ok(false)
+    }
+    fn is_serving_rest_request(&self) -> Result<bool, QueryError> {
+        Ok(false)
+    }
+    fn get_param_is_empty(&self, _: &[u8]) -> bool {
+        true
+    }
+    fn is_main_query(&self, _: &HookValue) -> bool {
+        false
+    }
+}
+
+/// A port written against 0.2.0, with none of 0.2.1's provided methods, compiles and runs.
+#[test]
+fn phase_2_implementors_still_compile() {
+    let posts: Box<dyn PostObjects> = Box::new(Phase2);
+    assert_eq!(
+        posts.get_post(&PhpValue::Str(Vec::new())).unwrap(),
+        PhpValue::Null
+    );
+    let objects: Box<dyn ObjectValues> = Box::new(Phase2);
+    assert!(!objects.instance_of(&PhpValue::Null, "WP_Post"));
+    let notices: Box<dyn Notices> = Box::new(Phase2);
+    notices.doing_it_wrong("WP_Query", b"", "6.0.0");
+    let request: Box<dyn Request> = Box::new(Phase2);
+    assert!(request.get_param_is_empty(b"preview"));
+    assert!(!request.is_main_query(&HookValue::Null));
+}
+
+#[test]
+fn provided_methods_answer_neutral() {
+    let posts = [PhpValue::Int(3), text("x")];
+    assert_eq!(
+        Phase2.posts_from(&posts).unwrap(),
+        vec![
+            PhpValue::Object {
+                class: "WP_Post".into(),
+                properties: vec![(key("ID"), PhpValue::Int(3))],
+            },
+            PhpValue::Null,
+        ],
+        "posts_from() maps get_post()"
+    );
+    assert_eq!(
+        Phase2.post_status(&posts[0]).unwrap(),
+        PhpValue::Bool(false)
+    );
+    Phase2.prime_post_caches(&posts, true, true).unwrap();
+    Phase2.prime_parent_id_caches(&posts).unwrap();
+    Phase2
+        .update_post_caches(&PhpValue::Array(Vec::new()), &text("post"), true, false)
+        .unwrap();
+    Phase2
+        .queue_term_meta_lazyload(&PhpValue::Array(Vec::new()))
+        .unwrap();
+    Phase2
+        .deprecated_argument("WP_Query", "3.1.0", b"caller_get_posts")
+        .unwrap();
+    Phase2
+        .deprecated_function("WP_Query::lazyload_term_meta", "4.5.0", b"")
+        .unwrap();
+    assert!(!Phase2.using_ext_object_cache().unwrap());
+
+    // set_property() writes a plain object in place: an existing property where it is, a new one at the end.
+    let mut row = PhpValue::Object {
+        class: "stdClass".into(),
+        properties: vec![(key("ID"), text("3")), (key("post_parent"), text("0"))],
+    };
+    Phase2
+        .set_property(&mut row, b"ID", PhpValue::Int(3))
+        .unwrap();
+    Phase2
+        .set_property(&mut row, b"filter", text("raw"))
+        .unwrap();
+    assert_eq!(
+        row,
+        PhpValue::Object {
+            class: "stdClass".into(),
+            properties: vec![
+                (key("ID"), PhpValue::Int(3)),
+                (key("post_parent"), text("0")),
+                (key("filter"), text("raw")),
+            ],
+        }
+    );
+    // A live object only PHP can write; a non-object is PHP's own Error.
+    let mut live = PhpValue::Custom {
+        class: "WP_Post".into(),
+        data: b"\0live".to_vec(),
+    };
+    assert!(matches!(
+        Phase2.set_property(&mut live, b"ID", PhpValue::Int(1)),
+        Err(QueryError::Type(_))
+    ));
+    let mut null = PhpValue::Null;
+    match Phase2.set_property(&mut null, b"ID", PhpValue::Int(1)) {
+        Err(QueryError::Thrown { class, message }) => {
+            assert_eq!(class, "Error");
+            assert_eq!(message, "Attempt to assign property \"ID\" on null");
+        }
+        other => panic!("PHP's Error, not {other:?}"),
+    }
+    let mut no = PhpValue::Bool(false);
+    match Phase2.set_property(&mut no, b"ID", PhpValue::Int(1)) {
+        Err(QueryError::Thrown { message, .. }) => {
+            assert_eq!(message, "Attempt to assign property \"ID\" on false");
+        }
+        other => panic!("PHP's Error, not {other:?}"),
+    }
 }
