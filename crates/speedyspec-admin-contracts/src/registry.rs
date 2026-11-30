@@ -1,0 +1,37 @@
+//! The registries plugins and core register pages and routes in.
+
+use crate::{
+    AdminError, AdminPage, AdminPath, AdminRoute, ComponentReplacement, HelpContext, HelpTab,
+    RouteName, SlotModule,
+};
+
+/// The admin pages, their help, component replacements and slot modules (`register_admin_page()` and friends).
+pub trait PageRegistry {
+    /// Registers `page`; a page at the same path is replaced.
+    fn register(&self, page: AdminPage) -> Result<(), AdminError>;
+    fn unregister(&self, path: &AdminPath) -> bool;
+    fn get(&self, path: &AdminPath) -> Option<AdminPage>;
+    /// In registration order.
+    fn pages(&self) -> Vec<AdminPage>;
+    /// Adds `tab`; a tab with the same id and context is replaced.
+    fn add_help_tab(&self, path: &AdminPath, tab: HelpTab);
+    fn remove_help_tab(&self, path: &AdminPath, id: &str, context: HelpContext) -> bool;
+    /// By priority, then registration order.
+    fn help_tabs(&self, path: &AdminPath, context: HelpContext) -> Vec<HelpTab>;
+    fn set_help_sidebar(&self, path: &AdminPath, content: String, context: HelpContext);
+    fn help_sidebar(&self, path: &AdminPath, context: HelpContext) -> Option<String>;
+    fn add_replacement(&self, replacement: ComponentReplacement);
+    fn replacements(&self) -> Vec<ComponentReplacement>;
+    fn add_slot_module(&self, module: SlotModule);
+    fn slot_modules(&self) -> Vec<SlotModule>;
+}
+
+/// The admin routes.
+pub trait RouteRegistry {
+    /// Registers `route`; a route with the same name is replaced. A pattern that does not compile is refused.
+    fn register(&self, route: AdminRoute) -> Result<(), AdminError>;
+    fn unregister(&self, name: &RouteName) -> bool;
+    fn routes(&self) -> Vec<AdminRoute>;
+    /// Changes on every registration change, so compiled route tables know when to rebuild.
+    fn generation(&self) -> u64;
+}

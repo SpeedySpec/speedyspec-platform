@@ -1,5 +1,6 @@
 {
   "crates/speedyspec-abilities-contracts": "0.2.0",
+  "crates/speedyspec-admin-contracts": "0.1.0",
   "crates/speedyspec-cache": "0.3.0",
   "crates/speedyspec-compat": "0.11.0",
   "crates/speedyspec-container": "0.2.0",

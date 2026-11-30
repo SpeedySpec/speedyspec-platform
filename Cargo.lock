@@ -1727,6 +1727,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "speedyspec-admin-contracts"
+version = "0.1.0"
+dependencies = [
+ "speedyspec-operation-contracts",
+ "speedyspec-rest-contracts",
+]
+
+[[package]]
 name = "speedyspec-cache"
 version = "0.3.0"
 
