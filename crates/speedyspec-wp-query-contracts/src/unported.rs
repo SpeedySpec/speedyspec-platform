@@ -1,5 +1,5 @@
-//! The ports `WP_Query` reaches code through that is not ported yet: the taxonomy API, the term functions and
-//! the user functions.
+//! The ports `WP_Query` reaches code through that is not ported yet: the taxonomy API, the term functions, the
+//! user functions, the comment functions and the menu item cache.
 //!
 //! The taxonomy port rebinds these when it lands. Until then the PHP adapters call WordPress's own functions, and
 //! each method's neutral answer is what an adapter gives where its PHP target is not declared (a worker that has
@@ -103,4 +103,19 @@ pub trait Users {
 
     /// `get_userdata( $user_id )` (L4102). Neutral: `false`.
     fn get_userdata(&self, user_id: &PhpValue) -> Result<PhpValue, QueryError>;
+}
+
+/// The comment functions the comment feed reaches (comment.php; the comments port replaces it).
+pub trait Comments {
+    /// `_prime_comment_caches( $ids ); array_map( 'get_comment', $ids )` (L2925–2928, L3595–3599): the objects as
+    /// PHP builds them, one per id in order, nulls included; `ids` are the comment feed's `get_col()` answer as PHP
+    /// holds it. Neutral: none, so the feed is empty, as the design gives "no comments".
+    fn feed_comments(&self, ids: &[PhpValue]) -> Result<Vec<PhpValue>, QueryError>;
+}
+
+/// `update_menu_item_cache( $posts )` (nav-menu.php L779), as `get_posts()` primes the menu items' objects for
+/// `update_menu_item_cache` (L3691–3692).
+pub trait MenuItems {
+    /// `update_menu_item_cache( $posts )`, the posts as `get_posts()` holds them. Neutral: nothing.
+    fn update_menu_item_cache(&self, posts: &PhpValue) -> Result<(), QueryError>;
 }
