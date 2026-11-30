@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.2](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-php-v0.8.1...speedyspec-php-v0.8.2) (2026-11-30)
+
+
+### Bug Fixes
+
+* **build:** pin static-php-cli to its 2.8.5 release tarballs ([#38](https://github.com/SpeedySpec/speedyspec-platform/issues/38)) ([90820d4](https://github.com/SpeedySpec/speedyspec-platform/commit/90820d4633774d5da4626a18f788fbad353d7910))
+
 ## [0.8.1](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-php-v0.8.0...speedyspec-php-v0.8.1) (2026-11-27)
 
 

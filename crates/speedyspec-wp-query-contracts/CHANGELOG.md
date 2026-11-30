@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.2.1](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-wp-query-contracts-v0.2.0...speedyspec-wp-query-contracts-v0.2.1) (2026-11-30)
+
+
+### Features
+
+* **query-contracts:** WP_Query's run side, the Comments port and the get_posts ports ([fb9beed](https://github.com/SpeedySpec/speedyspec-platform/commit/fb9beed1666fc9f38ba4adac6c66d1b3d98c83fa))
+
+
+### Bug Fixes
+
+* **query-contracts:** ObjectValues counts a live Countable, as get_posts() does ([fb9beed](https://github.com/SpeedySpec/speedyspec-platform/commit/fb9beed1666fc9f38ba4adac6c66d1b3d98c83fa))
+* **query-contracts:** sanitize_title_for_query's neutral answer fails closed: a title passes only as a fixed point of the query-context sanitizer of at most 200 bytes, anything else is '' ([fb9beed](https://github.com/SpeedySpec/speedyspec-platform/commit/fb9beed1666fc9f38ba4adac6c66d1b3d98c83fa))
+
 ## [0.2.0](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-wp-query-contracts-v0.1.1...speedyspec-wp-query-contracts-v0.2.0) (2026-11-29)
 
 
