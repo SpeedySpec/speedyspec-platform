@@ -1,0 +1,24 @@
+[package]
+name = "speedyspec-php-stubs"
+version = "0.1.0"
+description = "PHPStorm stubs for SpeedySpec's native PHP APIs: declarations rendered from Rust, checked against the runtime."
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+readme = "README.md"
+keywords = ["speedyspec", "php", "phpstorm", "stubs", "ide"]
+categories = ["development-tools"]
+# The package ships the library only; the tests run in this repository.
+exclude = ["tests/"]
+
+[package.metadata.docs.rs]
+targets = ["x86_64-unknown-linux-gnu"]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]
+
+[package.metadata.speedyspec]
+seam = "php"
+role = "platform"
+
+[dependencies]

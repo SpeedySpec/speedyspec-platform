@@ -56,6 +56,10 @@
       "component": "speedyspec-abilities-contracts",
       "changelog-path": "CHANGELOG.md"
     },
+    "crates/speedyspec-admin-contracts": {
+      "component": "speedyspec-admin-contracts",
+      "changelog-path": "CHANGELOG.md"
+    },
     "crates/speedyspec-cache": {
       "component": "speedyspec-cache",
       "changelog-path": "CHANGELOG.md"
@@ -114,6 +118,10 @@
     },
     "crates/speedyspec-php-port-macros": {
       "component": "speedyspec-php-port-macros",
+      "changelog-path": "CHANGELOG.md"
+    },
+    "crates/speedyspec-php-stubs": {
+      "component": "speedyspec-php-stubs",
       "changelog-path": "CHANGELOG.md"
     },
     "crates/speedyspec-php-serialize": {

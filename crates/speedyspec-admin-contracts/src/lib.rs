@@ -1,0 +1,30 @@
+#![doc = include_str!("../README.md")]
+//!
+//! ## In detail
+//!
+//! The SpeedySpec admin API's contracts: admin pages, menus, admin routes and their registries.
+//!
+//! Patterns: Ports and Adapters (every trait here is a port; implementations live in speedyspec-server); Registry
+//! ([`PageRegistry`], [`RouteRegistry`]); Composite ([`MenuTree`] of [`MenuEntry`]).
+
+mod error;
+mod ids;
+mod menu;
+mod page;
+mod registry;
+mod route;
+mod unavailable;
+
+pub use error::AdminError;
+pub use ids::{AdminPath, ContractId, RouteName};
+pub use menu::{MenuEntry, MenuSource, MenuTree};
+pub use page::{
+    AdminPage, ComponentReplacement, HelpContext, HelpTab, MenuPlacement, PageCapabilityFilter,
+    PageData, PageDataSource, SlotModule,
+};
+pub use registry::{PageRegistry, RouteRegistry};
+pub use route::{AdminCall, AdminReply, AdminRoute, PlainRouteHandler, RouteHandler};
+pub use unavailable::{UNAVAILABLE_CODE, UNAVAILABLE_MESSAGE, unavailable_reply, with_unavailable};
+
+/// The admin API's REST namespace.
+pub const NAMESPACE: &str = "ss-admin-api/v1";
