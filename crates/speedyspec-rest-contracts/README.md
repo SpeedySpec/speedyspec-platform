@@ -14,6 +14,8 @@ Part of the [SpeedySpec platform](https://github.com/SpeedySpec/speedyspec-platf
 - `RestBinding` and `RestMethod`: where an operation is served, as a WordPress route pattern.
 - `RestRequest`, `RestResponse` and `RestLink`: the REST request and response.
 - `RestHooks` and `RestOutcome`: the REST API's filters and actions, as a port.
+- `NativeRoutes`: Rust routes the REST server asks before operation routing (the admin API's plain routes), as a port.
+- `REST`: the REST transport's name.
 
 ## Install
 
@@ -47,7 +49,7 @@ assert_eq!(RestBinding::from_value(&binding.to_value()).unwrap(), binding);
 The REST transport in speedyspec-server implements these, over `speedyspec-operation-contracts` and
 `speedyspec-transport-contracts`. See the guide's rest-api seam.
 
-**Ports:** `RestHooks`.
+**Ports:** `RestHooks`, `NativeRoutes`.
 
 ## Versioning
 
