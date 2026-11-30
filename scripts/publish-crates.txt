@@ -51,3 +51,4 @@ speedyspec-php-ext
 speedyspec-container-php
 speedyspec-wp-hooks-memory
 speedyspec-wp-hooks-php
+speedyspec-php-stubs

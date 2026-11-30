@@ -120,6 +120,10 @@
       "component": "speedyspec-php-port-macros",
       "changelog-path": "CHANGELOG.md"
     },
+    "crates/speedyspec-php-stubs": {
+      "component": "speedyspec-php-stubs",
+      "changelog-path": "CHANGELOG.md"
+    },
     "crates/speedyspec-php-serialize": {
       "component": "speedyspec-php-serialize",
       "changelog-path": "CHANGELOG.md"
