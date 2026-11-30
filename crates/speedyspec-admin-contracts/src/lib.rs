@@ -19,7 +19,7 @@ pub use error::AdminError;
 pub use ids::{AdminPath, ContractId, RouteName};
 pub use menu::{MenuEntry, MenuSource, MenuTree};
 pub use page::{
-    AdminPage, ComponentReplacement, HelpContext, HelpTab, MenuPlacement, PageCapabilityCheck,
+    AdminPage, ComponentReplacement, HelpContext, HelpTab, MenuPlacement, PageCapabilityFilter,
     PageData, PageDataSource, SlotModule,
 };
 pub use registry::{PageRegistry, RouteRegistry};

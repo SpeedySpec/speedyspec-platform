@@ -2,7 +2,7 @@
 //! detached admin reads, and every port stays object-safe.
 
 use speedyspec_admin_contracts::{
-    AdminPath, ContractId, MenuEntry, MenuSource, MenuTree, PageCapabilityCheck, PageDataSource,
+    AdminPath, ContractId, MenuEntry, MenuSource, MenuTree, PageCapabilityFilter, PageDataSource,
     PageRegistry, PlainRouteHandler, RouteName, RouteRegistry, unavailable_reply, with_unavailable,
 };
 use speedyspec_operation_contracts::Value;
@@ -105,5 +105,5 @@ fn ports_are_object_safe() {
     fn _menu(_: &dyn MenuSource) {}
     fn _plain(_: &dyn PlainRouteHandler) {}
     fn _data(_: &dyn PageDataSource) {}
-    fn _cap(_: &dyn PageCapabilityCheck) {}
+    fn _cap(_: &dyn PageCapabilityFilter) {}
 }

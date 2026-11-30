@@ -36,9 +36,9 @@ pub struct MenuPlacement {
     pub current: Option<AdminPath>,
 }
 
-/// A page's own access decision, beyond its capability (`capability_callback`).
-pub trait PageCapabilityCheck {
-    fn allows(&self, user: Option<u64>, page: &AdminPath) -> bool;
+/// A page's capability filter (`capability_callback`): given the registered capability, the one to check.
+pub trait PageCapabilityFilter {
+    fn capability(&self, capability: &str) -> String;
 }
 
 /// A page's data from something other than an admin route (a plugin's `data_callback`).
@@ -70,7 +70,7 @@ pub struct AdminPage {
     pub path: AdminPath,
     pub title: String,
     pub capability: String,
-    pub capability_check: Option<Rc<dyn PageCapabilityCheck>>,
+    pub capability_filter: Option<Rc<dyn PageCapabilityFilter>>,
     pub component: ContractId,
     /// The script module that implements `component`; `None` for `core/…` components.
     pub module: Option<String>,

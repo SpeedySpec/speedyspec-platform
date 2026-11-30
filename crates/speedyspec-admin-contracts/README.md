@@ -48,7 +48,7 @@ Implementations live in speedyspec-server and are bound in the service container
 your own by implementing a port and binding it in their place; a PHP implementation replaces it through the
 seam's PHP twin.
 
-**Ports:** `MenuSource`, `PageCapabilityCheck`, `PageDataSource`, `PageRegistry`, `PlainRouteHandler`,
+**Ports:** `MenuSource`, `PageCapabilityFilter`, `PageDataSource`, `PageRegistry`, `PlainRouteHandler`,
 `RouteRegistry`.
 
 ## Versioning

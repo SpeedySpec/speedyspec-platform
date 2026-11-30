@@ -9,12 +9,16 @@ use crate::{
 pub trait PageRegistry {
     /// Registers `page`; a page at the same path is replaced.
     fn register(&self, page: AdminPage) -> Result<(), AdminError>;
+    /// Removes the page at `path`; remembered even when no page is there yet, so a page core registers later is
+    /// skipped (see [`PageRegistry::was_unregistered`]).
     fn unregister(&self, path: &AdminPath) -> bool;
+    /// Whether `path` was unregistered and not registered again since.
+    fn was_unregistered(&self, path: &AdminPath) -> bool;
     fn get(&self, path: &AdminPath) -> Option<AdminPage>;
     /// In registration order.
     fn pages(&self) -> Vec<AdminPage>;
-    /// Adds `tab`; a tab with the same id and context is replaced.
-    fn add_help_tab(&self, path: &AdminPath, tab: HelpTab);
+    /// Adds `tab`; `false` (nothing changes) when the page already has a tab with that id in that context.
+    fn add_help_tab(&self, path: &AdminPath, tab: HelpTab) -> bool;
     fn remove_help_tab(&self, path: &AdminPath, id: &str, context: HelpContext) -> bool;
     /// By priority, then registration order.
     fn help_tabs(&self, path: &AdminPath, context: HelpContext) -> Vec<HelpTab>;
