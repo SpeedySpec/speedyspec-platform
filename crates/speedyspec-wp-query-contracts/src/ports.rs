@@ -100,8 +100,16 @@ pub trait Formatting {
     /// `wp_parse_args()` does; every SpeedySpec worker declares `wp_parse_str()` natively.
     fn parse_args(&self, args: &PhpValue) -> Result<PhpValue, QueryError>;
 
-    /// `sanitize_title_for_query( $title )` (L1414), the `sanitize_title` filter included. Neutral: `title`
-    /// unchanged.
+    /// `sanitize_title_for_query( $title )` (L1414), the `sanitize_title` filter included.
+    ///
+    /// `get_posts()` puts the answer between quotes in its SQL (`name`, `attachment` and `post_name__in`,
+    /// L2195–2249), so the neutral answer fails closed. Neutral: `title` when it is already a fixed point of
+    /// `sanitize_title_with_dashes( $title, '', 'query' )`, that is a string of at most 200 bytes matching
+    /// `^(?:[a-z0-9_]|%[a-f0-9]{2})+(?:-(?:[a-z0-9_]|%[a-f0-9]{2})+)*$` (`utf8_uri_encode( $title, 200 )` cuts longer
+    /// input, so a longer title is not a fixed point); otherwise `''`, `sanitize_title()`'s own answer for an empty
+    /// result, a non-string included. WordPress's default filter gives the same answer for every fixed point, so the
+    /// neutral differs from WordPress only for a title WordPress would rewrite, and it never yields a quote, a
+    /// backslash or a space. Before 0.2.1 the neutral answer was `title` unchanged.
     fn sanitize_title_for_query(&self, title: &PhpValue) -> Result<PhpValue, QueryError>;
 
     /// `wp_basename( $path )` (L1228). Neutral: `path` unchanged.

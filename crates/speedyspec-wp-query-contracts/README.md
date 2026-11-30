@@ -46,7 +46,7 @@ declared:
 | --- | --- | --- |
 | `PostObjects` | `get_page_by_path()`, `get_post()`, `get_post_type_object()` | null |
 | `Request` | `is_admin()`, `wp_is_serving_rest_request()`, `empty( $_GET[…] )`, the main query | `false`; `true` for the `$_GET` test |
-| `Formatting` | `wp_parse_args()`, `sanitize_title_for_query()`, `wp_basename()`, the search lowercasing | an array as is, an object's properties, else the input (a PHP adapter may parse a string with a declared `wp_parse_str()`); ASCII lowercased |
+| `Formatting` | `wp_parse_args()`, `sanitize_title_for_query()`, `wp_basename()`, the search lowercasing | an array as is, an object's properties, else the input (a PHP adapter may parse a string with a declared `wp_parse_str()`); a title already a fixed point of `sanitize_title_with_dashes()` (at most 200 bytes), else `''`; the path; ASCII lowercased |
 | `Translator` | `_x()` | the text |
 | `ObjectValues` | an object's property, `instanceof`, `serialize()`; a live object's `foreach` pairs, `reset()` and `(array)` cast | `None`, `false`, php-serialize's bytes; no pairs, `false`, `array()` |
 | `TaxQuery` | `get_taxonomies()`, `new WP_Tax_Query()`, its `get_sql()` | none, `None`, empty `join` and `where` |
