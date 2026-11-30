@@ -1,5 +1,6 @@
 //! `scripts/build-php.sh`'s pinned downloads (`scripts/lib/pinned-downloads.sh`), run against `file://` fixtures: the
-//! checksum check before anything is used, and the check that spc built from the pinned libsodium.
+//! checksum check before anything is used, the check of the spc binary unpacked from its pinned release tarball, and
+//! the check that spc built from the pinned libsodium.
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
@@ -141,4 +142,82 @@ fn spc_building_from_the_pinned_libsodium_passes() {
         &[dir.path().to_str().unwrap(), &sha256(&tarball)],
     );
     assert!(output.status.success(), "{output:?}");
+}
+
+/// A tarball at `dir/name` holding one file, `member`, with `bytes`.
+fn tarball(dir: &Path, name: &str, member: &str, bytes: &[u8]) -> PathBuf {
+    let staged = dir.join("staged");
+    std::fs::create_dir_all(&staged).unwrap();
+    std::fs::write(staged.join(member), bytes).unwrap();
+    let path = dir.join(name);
+    let status = Command::new("tar")
+        .arg("-czf")
+        .arg(&path)
+        .arg("-C")
+        .arg(&staged)
+        .arg(member)
+        .status()
+        .unwrap();
+    assert!(status.success());
+    path
+}
+
+fn unpack(tarball: &Path, sha256: &str, dest: &Path) -> Output {
+    run(
+        "unpack_pinned \"$1\" spc \"$2\" \"$3\" spc-linux-x86_64",
+        &[tarball.to_str().unwrap(), sha256, dest.to_str().unwrap()],
+    )
+}
+
+#[test]
+fn an_unpacked_spc_with_the_pinned_checksum_is_kept_and_executable() {
+    let dir = tempfile::tempdir().unwrap();
+    let spc = dir.path().join("expected-spc");
+    std::fs::write(&spc, b"pinned spc").unwrap();
+    let pinned = sha256(&spc);
+    let tar = tarball(dir.path(), "spc.tar.gz", "spc", b"pinned spc");
+    let dest = dir.path().join("build/spc");
+    let output = unpack(&tar, &pinned, &dest);
+    assert!(output.status.success(), "{output:?}");
+    assert_eq!(std::fs::read(&dest).unwrap(), b"pinned spc");
+    use std::os::unix::fs::PermissionsExt;
+    let mode = std::fs::metadata(&dest).unwrap().permissions().mode();
+    assert_ne!(mode & 0o111, 0, "spc must be executable");
+}
+
+#[test]
+fn an_unpacked_spc_with_another_checksum_is_refused_and_nothing_is_kept() {
+    let dir = tempfile::tempdir().unwrap();
+    let tar = tarball(dir.path(), "spc.tar.gz", "spc", b"another spc");
+    let dest = dir.path().join("build/spc");
+    let pinned = "0".repeat(64);
+    let output = unpack(&tar, &pinned, &dest);
+    assert_eq!(output.status.code(), Some(1), "{output:?}");
+    let err = stderr(&output);
+    assert!(
+        err.contains("checksum mismatch for spc in spc-linux-x86_64"),
+        "{err}"
+    );
+    assert!(err.contains(&format!("expected {pinned}")), "{err}");
+    assert!(!dest.exists(), "a refused binary must not be kept");
+    assert!(
+        !dest.with_extension("unpack").exists(),
+        "the unpacking directory must be removed"
+    );
+}
+
+#[test]
+fn a_tarball_without_spc_is_refused() {
+    let dir = tempfile::tempdir().unwrap();
+    let tar = tarball(dir.path(), "spc.tar.gz", "other", b"not spc");
+    let dest = dir.path().join("build/spc");
+    let output = unpack(&tar, &"0".repeat(64), &dest);
+    assert_eq!(output.status.code(), Some(1), "{output:?}");
+    assert!(
+        stderr(&output).contains("spc-linux-x86_64 holds no spc"),
+        "{}",
+        stderr(&output)
+    );
+    assert!(!dest.exists());
+    assert!(!dest.with_extension("unpack").exists());
 }
