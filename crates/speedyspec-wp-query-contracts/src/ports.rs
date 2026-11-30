@@ -1,6 +1,6 @@
 //! The ports the query implementations call out through.
 
-use speedyspec_php_serialize::semantics::to_array_key;
+use speedyspec_php_serialize::semantics::{to_array_key, to_php_string};
 use speedyspec_php_serialize::{PhpKey, PhpValue};
 use speedyspec_wp_hooks_contracts::HookValue;
 
@@ -380,9 +380,19 @@ pub trait ObjectValues {
     ///   truncated, a bool `0` or `1`, null `""`), or null where there is none (PHP warns); an array, object or enum
     ///   key is PHP's `TypeError` as [`QueryError::Type`] (`Cannot access offset of type array on array`);
     /// - null, a bool, an int or a float: null (PHP warns);
-    /// - a plain [`PhpValue::Object`] (no interface is known for one): PHP's `Error` as [`QueryError::Thrown`]
-    ///   (`Cannot use object of type stdClass as array`);
-    /// - a string (its offsets are PHP's), a live object or any other value only PHP holds: [`QueryError::Type`].
+    /// - a string: the one byte at the offset, counted from the end when negative (`"abc"[0]` is `"a"`,
+    ///   `"abc"[-1]` is `"c"`), or `""` outside the string (PHP warns `Uninitialized string offset`). The offset is an
+    ///   int, a float truncated, a bool or null as `0` or `1` (PHP warns `String offset cast occurred`), or a numeric
+    ///   string holding an integer, whitespace and sign allowed (`" 1"`, `"-1"`, `"01"`); a string with an integer
+    ///   prefix (`"1x"`) uses the prefix (PHP warns `Illegal string offset`). Any other string (`"x"`, `"1.5"`,
+    ///   `"1e0"`, one out of the int range) is PHP's `TypeError` as [`QueryError::Type`] (`Cannot access offset of
+    ///   type string on string`), and so is an array, object or enum key (`… of type array on string`);
+    /// - a plain [`PhpValue::Object`]: PHP's `Error` as [`QueryError::Thrown`] (`Cannot use object of type stdClass
+    ///   as array`). A plain value is taken to implement no `ArrayAccess`, since an `ArrayAccess` object crosses as a
+    ///   live marker;
+    /// - a live object or any other value only PHP holds: [`QueryError::Type`].
+    ///
+    /// The string answers are PHP 8.5's, checked against its CLI.
     fn offset_get(&self, object: &PhpValue, key: &PhpValue) -> Result<PhpValue, QueryError> {
         match object {
             PhpValue::Array(items) => {
@@ -396,6 +406,18 @@ pub trait ObjectValues {
             PhpValue::Null | PhpValue::Bool(_) | PhpValue::Int(_) | PhpValue::Float(_) => {
                 Ok(PhpValue::Null)
             }
+            PhpValue::Str(text) => {
+                let offset = match string_offset(key) {
+                    StringOffset::Exact(n) | StringOffset::Prefix(n) => n,
+                    StringOffset::Invalid(ty) => return Err(string_offset_error(&ty)),
+                };
+                Ok(PhpValue::Str(
+                    within(offset, text.len())
+                        .filter(|&at| at < text.len())
+                        .map(|at| vec![text[at]])
+                        .unwrap_or_default(),
+                ))
+            }
             _ => Err(offset_unsupported(object)),
         }
     }
@@ -406,8 +428,11 @@ pub trait ObjectValues {
     /// - an array: whether the entry at `key` (made an array key as PHP makes it) is set and not null; an array,
     ///   object or enum key is PHP's `TypeError` (`Cannot access offset of type array in isset or empty`);
     /// - null, a bool, an int or a float: `false`;
+    /// - a string: whether the offset is inside the string, the offset made as [`ObjectValues::offset_get`] makes
+    ///   it, except that only a whole integer string counts (`isset( "abc"["1x"] )` is `false`) and any key PHP
+    ///   rejects is `false`, not an error;
     /// - a plain [`PhpValue::Object`]: PHP's `Error` (`Cannot use object of type stdClass as array`);
-    /// - a string, a live object or any other value only PHP holds: [`QueryError::Type`].
+    /// - a live object or any other value only PHP holds: [`QueryError::Type`].
     fn offset_exists(&self, object: &PhpValue, key: &PhpValue) -> Result<bool, QueryError> {
         match object {
             PhpValue::Array(items) => {
@@ -417,6 +442,10 @@ pub trait ObjectValues {
                     .any(|(k, v)| *k == key && !matches!(v, PhpValue::Null)))
             }
             PhpValue::Null | PhpValue::Bool(_) | PhpValue::Int(_) | PhpValue::Float(_) => Ok(false),
+            PhpValue::Str(text) => Ok(match string_offset(key) {
+                StringOffset::Exact(n) => within(n, text.len()).is_some_and(|at| at < text.len()),
+                StringOffset::Prefix(_) | StringOffset::Invalid(_) => false,
+            }),
             _ => Err(offset_unsupported(object)),
         }
     }
@@ -428,8 +457,16 @@ pub trait ObjectValues {
     ///   an array, object or enum key is PHP's `TypeError` (`Cannot access offset of type array on array`);
     /// - null, or `false` (PHP deprecates that): it becomes the array holding the one entry;
     /// - `true`, an int or a float: PHP's `Error` (`Cannot use a scalar value as an array`);
+    /// - a string: the byte at the offset (made as [`ObjectValues::offset_get`] makes it, with the same
+    ///   `TypeError`s) replaced by the first byte of `(string) $value` (PHP warns when there are more). An offset
+    ///   past the end pads the string with spaces first; a negative one before the start leaves it unchanged (PHP
+    ///   warns `Illegal string offset`). A value whose string is empty (`''`, `false`, null) is PHP's `Error`
+    ///   (`Cannot assign an empty string to a string offset`), and a plain object or enum value PHP's `Error`
+    ///   (`Object of class stdClass could not be converted to string`); a live object value is
+    ///   [`QueryError::Type`], since only PHP can run its `__toString()`. A pad past 2^31 bytes, which PHP's memory
+    ///   limit refuses, is [`QueryError::Type`] rather than an allocation;
     /// - a plain [`PhpValue::Object`]: PHP's `Error` (`Cannot use object of type stdClass as array`);
-    /// - a string, a live object or any other value only PHP holds: [`QueryError::Type`].
+    /// - a live object or any other value only PHP holds: [`QueryError::Type`].
     fn offset_set(
         &self,
         object: &mut PhpValue,
@@ -456,6 +493,49 @@ pub trait ObjectValues {
                     message: "Cannot use a scalar value as an array".into(),
                 })
             }
+            PhpValue::Str(text) => {
+                let offset = match string_offset(key) {
+                    StringOffset::Exact(n) | StringOffset::Prefix(n) => n,
+                    StringOffset::Invalid(ty) => return Err(string_offset_error(&ty)),
+                };
+                let Some(at) = within(offset, text.len()) else {
+                    return Ok(());
+                };
+                let byte = match &value {
+                    PhpValue::Object { class, .. } | PhpValue::Enum { class, .. } => {
+                        return Err(QueryError::Thrown {
+                            class: "Error".into(),
+                            message: format!(
+                                "Object of class {class} could not be converted to string"
+                            ),
+                        });
+                    }
+                    PhpValue::Custom { .. } | PhpValue::Ref(_) | PhpValue::ObjectRef(_) => {
+                        return Err(QueryError::Type(
+                            "a live object's string can only be made by PHP".into(),
+                        ));
+                    }
+                    other => to_php_string(other).first().copied(),
+                };
+                let Some(byte) = byte else {
+                    return Err(QueryError::Thrown {
+                        class: "Error".into(),
+                        message: "Cannot assign an empty string to a string offset".into(),
+                    });
+                };
+                if at >= text.len() {
+                    if at >= STRING_OFFSET_PAD_LIMIT {
+                        return Err(QueryError::Type(format!(
+                            "string offset {at} needs more memory than PHP allows"
+                        )));
+                    }
+                    text.resize(at, b' ');
+                    text.push(byte);
+                } else {
+                    text[at] = byte;
+                }
+                Ok(())
+            }
             _ => Err(offset_unsupported(object)),
         }
     }
@@ -476,19 +556,114 @@ fn array_offset(key: &PhpValue, place: &str) -> Result<PhpKey, QueryError> {
 }
 
 /// Why the default offset operations cannot address `value`: PHP's `Error` for a plain object, which implements
-/// no `ArrayAccess` as far as a plain value knows; [`QueryError::Type`] for a string, whose offsets are PHP's, and for
-/// a live object or anything else only PHP holds.
+/// no `ArrayAccess` as far as a plain value knows, and [`QueryError::Type`] for a live object or anything else only
+/// PHP holds.
 fn offset_unsupported(value: &PhpValue) -> QueryError {
     match value {
         PhpValue::Object { class, .. } => QueryError::Thrown {
             class: "Error".into(),
             message: format!("Cannot use object of type {class} as array"),
         },
-        PhpValue::Str(_) => {
-            QueryError::Type("a string's offsets can only be addressed by PHP".into())
-        }
         _ => QueryError::Type("a live object's offsets can only be addressed by PHP".into()),
     }
+}
+
+/// The largest string a default string-offset write pads to: 2^31 bytes, past PHP's default 128M memory limit.
+const STRING_OFFSET_PAD_LIMIT: usize = 1 << 31;
+
+/// A string offset's key as PHP 8.5 reads it (`zend_check_dimension_interned()` over `is_numeric_string_ex()`).
+enum StringOffset {
+    /// An int, a float truncated, a bool or null as `0` or `1`, or a whole integer string.
+    Exact(i64),
+    /// A string with an integer prefix and something else after it (`"1x"`): the prefix, with PHP's warning.
+    Prefix(i64),
+    /// A key PHP refuses with a `TypeError`, by the type name its message gives.
+    Invalid(String),
+}
+
+/// `key` as a string offset.
+fn string_offset(key: &PhpValue) -> StringOffset {
+    match key {
+        PhpValue::Int(n) => StringOffset::Exact(*n),
+        PhpValue::Bool(b) => StringOffset::Exact(i64::from(*b)),
+        PhpValue::Null => StringOffset::Exact(0),
+        PhpValue::Float(_) => match to_array_key(key) {
+            Some(PhpKey::Int(n)) => StringOffset::Exact(n),
+            _ => StringOffset::Exact(0),
+        },
+        PhpValue::Str(text) => integer_string(text),
+        PhpValue::Object { class, .. }
+        | PhpValue::Custom { class, .. }
+        | PhpValue::Enum { class, .. } => StringOffset::Invalid(class.clone()),
+        _ => StringOffset::Invalid("array".into()),
+    }
+}
+
+/// A string key read as `is_numeric_string_ex()` reads it, errors allowed: leading whitespace, a sign and digits
+/// make an integer, whole when only whitespace follows, a prefix when anything else does. A fraction, an exponent,
+/// an int out of range or no digits make it a float or not numeric: PHP's `TypeError`.
+fn integer_string(text: &[u8]) -> StringOffset {
+    const SPACE: &[u8] = b" \t\n\r\x0b\x0c";
+    let invalid = || StringOffset::Invalid("string".into());
+    let mut at = text.iter().take_while(|b| SPACE.contains(b)).count();
+    let negative = text.get(at) == Some(&b'-');
+    if matches!(text.get(at), Some(b'+' | b'-')) {
+        at += 1;
+    }
+    let digits = text[at..].iter().take_while(|b| b.is_ascii_digit()).count();
+    if digits == 0 {
+        return invalid();
+    }
+    let number = &text[at..at + digits];
+    at += digits;
+    match text.get(at) {
+        Some(b'.') => return invalid(),
+        Some(b'e' | b'E') => {
+            let mut exponent = at + 1;
+            if matches!(text.get(exponent), Some(b'+' | b'-')) {
+                exponent += 1;
+            }
+            if text.get(exponent).is_some_and(u8::is_ascii_digit) {
+                return invalid();
+            }
+        }
+        _ => {}
+    }
+    let significant: &[u8] = {
+        let zeros = number.iter().take_while(|&&b| b == b'0').count();
+        &number[zeros..]
+    };
+    if significant.len() > 19 {
+        return invalid();
+    }
+    let magnitude = significant
+        .iter()
+        .fold(0i128, |n, b| n * 10 + i128::from(b - b'0'));
+    let Ok(value) = i64::try_from(if negative { -magnitude } else { magnitude }) else {
+        return invalid();
+    };
+    if text[at..].iter().all(|b| SPACE.contains(b)) {
+        StringOffset::Exact(value)
+    } else {
+        StringOffset::Prefix(value)
+    }
+}
+
+/// PHP's `TypeError` for a string offset of type `ty`.
+fn string_offset_error(ty: &str) -> QueryError {
+    QueryError::Type(format!("Cannot access offset of type {ty} on string"))
+}
+
+/// `offset` counted from the start of a string `len` bytes long (a negative one from its end), or `None` before
+/// its start.
+fn within(offset: i64, len: usize) -> Option<usize> {
+    let len = i64::try_from(len).ok()?;
+    let from_start = if offset < 0 {
+        offset.checked_add(len)?
+    } else {
+        offset
+    };
+    usize::try_from(from_start).ok()
 }
 
 /// A null, scalar or array as PHP's engine errors name it (`zend_zval_value_name()`: `true` and `false` by value).
@@ -573,14 +748,15 @@ pub trait HookRegistry {
 /// it. A live object (the phase-1 marker) is held as the PHP adapter gives it. Fallible: a `$GLOBALS` write can
 /// run a destructor. Neutral: an in-memory map, every name unset to begin with.
 pub trait Globals {
-    /// `$GLOBALS[ $name ]`: `None` where it is not set. Neutral: the map's entry.
-    fn get(&self, name: &str) -> Result<Option<PhpValue>, QueryError>;
+    /// `$GLOBALS[ $name ]`: `None` where it is not set. Neutral: the map's entry. Named apart from
+    /// [`QueryParser::get`](crate::QueryParser::get), which a `$wp_query` proxy may implement beside it.
+    fn read_global(&self, name: &str) -> Result<Option<PhpValue>, QueryError>;
 
     /// `$GLOBALS[ $name ] = $value`. Neutral: the map's entry replaced.
-    fn set(&self, name: &str, value: PhpValue) -> Result<(), QueryError>;
+    fn write_global(&self, name: &str, value: PhpValue) -> Result<(), QueryError>;
 
     /// `unset( $GLOBALS[ $name ] )`. Neutral: the map's entry removed.
-    fn unset(&self, name: &str) -> Result<(), QueryError>;
+    fn unset_global(&self, name: &str) -> Result<(), QueryError>;
 }
 
 /// `$wp_rewrite`'s methods and `flush_rewrite_rules()` (the route seam's, not ported yet), as
@@ -616,12 +792,12 @@ pub trait Responses {
 /// The random numbers the random-content functions draw: `wp_rand()` (pluggable.php L3020, a plugin may replace
 /// it) for the sample ids (query.php L1468), and PHP's `shuffle()` for the pool (L1667).
 ///
-/// Neutral: deterministic, so two runs agree: a seeded xorshift for `rand()`, and a Fisher-Yates shuffle drawing
+/// Neutral: deterministic, so two runs agree: a seeded xorshift for `random_between()`, and a Fisher-Yates shuffle drawing
 /// from the same generator.
 pub trait Random {
     /// `wp_rand( $min, $max )`: an int in `min..=max`. Fallible: a pluggable `wp_rand()` runs PHP. Neutral: the
-    /// seeded xorshift's next draw in that range.
-    fn rand(&self, min: i64, max: i64) -> Result<i64, QueryError>;
+    /// seeded xorshift's next draw in that range. Named apart from the text and password contracts' `rand()`.
+    fn random_between(&self, min: i64, max: i64) -> Result<i64, QueryError>;
 
     /// `shuffle( $values )`: the same values, reordered (keys renumbered, as `shuffle()` does). It runs no PHP.
     /// Neutral: a Fisher-Yates shuffle over the seeded xorshift.

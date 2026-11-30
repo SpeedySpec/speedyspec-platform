@@ -18,6 +18,10 @@ pub struct LoopWorld {
     pub options: Vec<(&'static str, PhpValue)>,
     /// `array_keys( $wp_taxonomies )` ([`Terms::taxonomy_names`](crate::Terms::taxonomy_names)); none by default.
     pub taxonomies: Vec<PhpValue>,
+    /// `get_page_by_path( $path, OBJECT, $post_type )`'s answers
+    /// ([`PostObjects::page_by_path`](crate::PostObjects::page_by_path)), as `(path, post_type, post)`; null for any
+    /// other path or post type. None by default.
+    pub pages: Vec<(&'static str, &'static str, PhpValue)>,
 }
 
 /// The loop a factory built for one case, and what the case reads back from it.
@@ -123,7 +127,7 @@ fn postdata(id: i64, pages: &[&str], page: PhpValue, more: i64) -> PostData {
 
 /// `$GLOBALS[ $name ]`, or the check fails.
 fn global(check: &str, under: &LoopUnderTest, name: &str) -> Option<PhpValue> {
-    ok(check, under.globals.get(name))
+    ok(check, under.globals.read_global(name))
 }
 
 /// The actions drained, keeping only the loop's own.
@@ -151,7 +155,8 @@ fn names(list: &[&str]) -> Vec<String> {
 /// Each case calls `make` with the [`LoopWorld`] it needs; the factory builds a [`LoopUnderTest`] over the ports'
 /// neutral answers and in-memory [`Globals`]:
 /// - nothing hooked but what records `actions`; no options but the world's; the world's taxonomies;
-/// - `get_post()`, `get_page_by_path()` and `get_post_type_object()` null; `get_userdata()` `false`;
+/// - `get_page_by_path()` answering the world's `pages`, else null; `get_post()` and `get_post_type_object()`
+///   null; `get_userdata()` `false`;
 ///   `_prime_post_caches()` and `update_post_author_caches()` nothing; `get_default_feed()` `'rss2'`;
 /// - objects as plain values: a [`PhpValue::Object`]'s class matched by name (so a `WP_Post` is one) and its
 ///   properties read as they are;
@@ -484,7 +489,7 @@ fn postdata_cases(make: &Factory<'_>) {
         post: Some(post(4, "Four")),
         ..QueryState::default()
     };
-    ok(check, under.globals.set("post", post(8, "Eight")));
+    ok(check, under.globals.write_global("post", post(8, "Eight")));
     ok(check, under.query_loop.reset_postdata(&mut state, &owner));
     same(
         check,
@@ -494,8 +499,8 @@ fn postdata_cases(make: &Factory<'_>) {
     same(check, &global(check, &under, "id"), &Some(PhpValue::Int(4)));
     same(check, &fired(&under), &names(&["the_post"]));
     let mut empty = QueryState::default();
-    ok(check, under.globals.set("post", post(8, "Eight")));
-    ok(check, under.globals.set("id", PhpValue::Int(8)));
+    ok(check, under.globals.write_global("post", post(8, "Eight")));
+    ok(check, under.globals.write_global("id", PhpValue::Int(8)));
     ok(check, under.query_loop.reset_postdata(&mut empty, &owner));
     same(
         check,
@@ -545,15 +550,74 @@ fn conditional_cases(make: &Factory<'_>) {
     let mut nothing = paged(PhpValue::Bool(false));
     same(check, &ok(check, q.is_page(&mut nothing, &i(5))), &false);
 
-    // A path is looked up only where strpos( $path, '/' ) is truthy: a slash at 0 is skipped (L4633–4643).
+    // A path is looked up only where strpos( $path, '/' ) is truthy: a slash at 0 is skipped, even where
+    // get_page_by_path() would find the page. A found page must be the queried one, strictly by ID (L4633–4643).
     let check = "is_page_ignores_leading_slash_path";
-    for path in ["/about", "parent/about"] {
+    let other = post_with(6, "x", "2026-11-30 10:20:30", "Other", "other", "page");
+    let routed = make(&LoopWorld {
+        pages: vec![
+            ("/about", "page", about.clone()),
+            ("parent/about", "page", about.clone()),
+            ("parent/other", "page", other),
+        ],
+        ..LoopWorld::default()
+    });
+    for (page, expected) in [
+        (s("/about"), false),
+        (s("parent/about"), true),
+        (s("parent/other"), false),
+        (s("parent/missing"), false),
+        (list(vec![s("/about"), s("parent/about")]), true),
+    ] {
         same(
-            &format!("{check} ({path})"),
-            &ok(check, q.is_page(&mut state, &s(path))),
-            &false,
+            &format!("{check} ({page:?})"),
+            &ok(check, routed.conditionals.is_page(&mut state, &page)),
+            &expected,
         );
     }
+
+    // is_single(): as is_page(), with get_page_by_path() given the queried post's post_type (L4745–4781).
+    let check = "is_single_matches_id_title_name_and_typed_path";
+    let hello = post_with(9, "x", "2026-11-30 10:20:30", "Hello", "hello", "post");
+    let routed = make(&LoopWorld {
+        pages: vec![
+            ("2026/hello", "post", hello.clone()),
+            ("/hello", "post", hello.clone()),
+            ("2026/page-typed", "page", hello.clone()),
+        ],
+        ..LoopWorld::default()
+    });
+    let mut single = QueryState {
+        queried_object: Some(hello.clone()),
+        ..QueryState::default()
+    };
+    single.flags.is_single = Some(PhpValue::Bool(true));
+    for (post, expected) in [
+        (s(""), true),
+        (i(9), true),
+        (s("Hello"), true),
+        (s("hello"), true),
+        (s("nope"), false),
+        (s("/hello"), false),
+        (s("2026/hello"), true),
+        (s("2026/page-typed"), false),
+        (s("2026/missing"), false),
+    ] {
+        same(
+            &format!("{check} ({post:?})"),
+            &ok(check, routed.conditionals.is_single(&mut single, &post)),
+            &expected,
+        );
+    }
+    let mut off = QueryState {
+        queried_object: Some(hello),
+        ..QueryState::default()
+    };
+    same(
+        check,
+        &ok(check, routed.conditionals.is_single(&mut off, &i(9))),
+        &false,
+    );
 
     // is_tax(): the taxonomy must be registered (array_intersect with array_keys( $wp_taxonomies )), then the term
     // by id, name or slug, compared as strings (L4409–4441).

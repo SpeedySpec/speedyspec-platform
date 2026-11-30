@@ -778,3 +778,178 @@ fn offset_provided_methods_answer_for_plain_arrays() {
         Err(QueryError::Type(_))
     ));
 }
+
+/// The string offsets, as PHP 8.5.12's CLI gives them for `"abc"` (and `""` where noted).
+#[test]
+fn offset_provided_methods_follow_php_string_offsets() {
+    let abc = text("abc");
+    let f = PhpValue::Float;
+    // Reads: "" outside the string; Ok for the keys PHP takes (some with a warning), Type for the rest.
+    for (key, read) in [
+        (PhpValue::Int(0), "a"),
+        (PhpValue::Int(2), "c"),
+        (PhpValue::Int(3), ""),
+        (PhpValue::Int(-1), "c"),
+        (PhpValue::Int(-3), "a"),
+        (PhpValue::Int(-4), ""),
+        (PhpValue::Int(i64::MIN), ""),
+        (text("1"), "b"),
+        (text("-1"), "c"),
+        (text(" 1"), "b"),
+        (text("1 "), "b"),
+        (text("\n1"), "b"),
+        (text("01"), "b"),
+        (text("+1"), "b"),
+        (text("-0"), "a"),
+        (text("00000000000000000000001"), "b"),
+        (text("1x"), "b"),
+        (text("0x1"), "a"),
+        (text("1 2"), "b"),
+        (text("1e"), "b"),
+        (text("9223372036854775807"), ""),
+        (f(1.7), "b"),
+        (f(-1.5), "c"),
+        (f(f64::NAN), "a"),
+        (f(1e20), ""),
+        (PhpValue::Bool(true), "b"),
+        (PhpValue::Bool(false), "a"),
+        (PhpValue::Null, "a"),
+    ] {
+        assert_eq!(
+            Phase3.offset_get(&abc, &key).unwrap(),
+            text(read),
+            "{key:?}"
+        );
+    }
+    assert_eq!(
+        Phase3.offset_get(&text(""), &PhpValue::Int(0)).unwrap(),
+        text("")
+    );
+    for key in [
+        "x",
+        "",
+        " ",
+        "1.5",
+        "1.",
+        ".5",
+        "1e0",
+        "1e5x",
+        "1.5x",
+        "-",
+        "--1",
+        "99999999999999999999",
+        "9223372036854775808",
+    ] {
+        match Phase3.offset_get(&abc, &text(key)) {
+            Err(QueryError::Type(message)) => {
+                assert_eq!(
+                    message, "Cannot access offset of type string on string",
+                    "{key:?}"
+                )
+            }
+            other => panic!("PHP's TypeError for {key:?}, not {other:?}"),
+        }
+    }
+    let object = PhpValue::Object {
+        class: "stdClass".into(),
+        properties: vec![],
+    };
+    for (key, ty) in [(list(vec![]), "array"), (object.clone(), "stdClass")] {
+        match Phase3.offset_get(&abc, &key) {
+            Err(QueryError::Type(message)) => {
+                assert_eq!(
+                    message,
+                    format!("Cannot access offset of type {ty} on string")
+                )
+            }
+            other => panic!("PHP's TypeError, not {other:?}"),
+        }
+    }
+
+    // isset(): inside the string, for a whole integer string only; never an error.
+    for (key, set) in [
+        (PhpValue::Int(0), true),
+        (PhpValue::Int(3), false),
+        (PhpValue::Int(-3), true),
+        (PhpValue::Int(-4), false),
+        (text("1"), true),
+        (text(" -1"), true),
+        (text("1\u{b}"), true),
+        (text("01"), true),
+        (text("1x"), false),
+        (text("1 x"), false),
+        (text("x"), false),
+        (text("1.5"), false),
+        (text("9223372036854775807"), false),
+        (f(1.7), true),
+        (f(f64::NAN), true),
+        (f(1e20), false),
+        (PhpValue::Bool(false), true),
+        (PhpValue::Null, true),
+        (list(vec![]), false),
+        (object.clone(), false),
+    ] {
+        assert_eq!(Phase3.offset_exists(&abc, &key).unwrap(), set, "{key:?}");
+    }
+    assert!(!Phase3.offset_exists(&text(""), &PhpValue::Int(0)).unwrap());
+
+    // Writes: the first byte of (string) $value; spaces pad past the end; before the start nothing changes.
+    let write = |target: &str, key: PhpValue, value: PhpValue| {
+        let mut target = text(target);
+        Phase3.offset_set(&mut target, &key, value).map(|()| target)
+    };
+    for (target, key, value, written) in [
+        ("abc", PhpValue::Int(0), text("z"), "zbc"),
+        ("abc", PhpValue::Int(3), text("z"), "abcz"),
+        ("abc", PhpValue::Int(5), text("z"), "abc  z"),
+        ("abc", PhpValue::Int(-1), text("z"), "abz"),
+        ("abc", PhpValue::Int(-4), text("z"), "abc"),
+        ("abc", text("1x"), text("z"), "azc"),
+        ("abc", text(" 1"), text("z"), "azc"),
+        ("abc", f(1.7), text("z"), "azc"),
+        ("abc", PhpValue::Null, text("z"), "zbc"),
+        ("", PhpValue::Int(0), text("z"), "z"),
+        ("", PhpValue::Int(2), text("z"), "  z"),
+        ("abc", PhpValue::Int(1), text("yz"), "ayc"),
+        ("abc", PhpValue::Int(1), PhpValue::Int(5), "a5c"),
+        ("abc", PhpValue::Int(1), f(1.5), "a1c"),
+        ("abc", PhpValue::Int(1), PhpValue::Bool(true), "a1c"),
+        ("abc", PhpValue::Int(1), list(vec![]), "aAc"),
+    ] {
+        assert_eq!(
+            write(target, key.clone(), value.clone()).unwrap(),
+            text(written),
+            "{key:?} {value:?}"
+        );
+    }
+    for value in [text(""), PhpValue::Bool(false), PhpValue::Null] {
+        match write("abc", PhpValue::Int(1), value) {
+            Err(QueryError::Thrown { class, message }) => {
+                assert_eq!(class, "Error");
+                assert_eq!(message, "Cannot assign an empty string to a string offset");
+            }
+            other => panic!("PHP's Error, not {other:?}"),
+        }
+    }
+    match write("abc", PhpValue::Int(1), object.clone()) {
+        Err(QueryError::Thrown { class, message }) => {
+            assert_eq!(class, "Error");
+            assert_eq!(
+                message,
+                "Object of class stdClass could not be converted to string"
+            );
+        }
+        other => panic!("PHP's Error, not {other:?}"),
+    }
+    for key in [text("x"), text("1.5"), list(vec![])] {
+        assert!(matches!(
+            write("abc", key, text("z")),
+            Err(QueryError::Type(_))
+        ));
+    }
+    // A pad PHP's memory limit refuses is an error, not an allocation.
+    assert!(matches!(
+        write("abc", PhpValue::Int(i64::MAX), text("z")),
+        Err(QueryError::Type(_))
+    ));
+}

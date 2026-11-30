@@ -79,6 +79,10 @@ impl PostData {
 /// `$this->generate_postdata()`, `$this->get()`, `$this->is_page()`, `$this->is_single()` and `$this->is_feed()`. A
 /// Rust-only caller passes the hooks contract's null value.
 ///
+/// The comment loop's methods take no `owner`: no hook is given `$this`. Where RC2 calls `$this->next_comment()`
+/// or `$this->rewind_comments()`, a subclass's override runs through the implementation's own `$this` dispatch (the
+/// server's `QueryThis`), not through this trait.
+///
 /// The PHP globals the methods read and write (`$post`, `$id`, `$authordata`, `$currentday`, `$currentmonth`,
 /// `$page`, `$pages`, `$multipage`, `$more`, `$numpages`, `$comment`, and `$wp_query` for the global
 /// `get_queried_object_id()`) go through the [`Globals`](crate::Globals) port. Every method is fallible: each can

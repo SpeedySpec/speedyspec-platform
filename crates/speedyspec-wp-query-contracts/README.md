@@ -114,7 +114,7 @@ The loop writes the PHP globals (`$post`, `$id`, the postdata globals, `$comment
 | `Request` (provided) | `$_SERVER['REQUEST_METHOD']`, `get_default_feed()` | none; `'rss2'` |
 | `HookRegistry` (provided) | `current_filter()` and `current_action()`, as `query_current_filter()` and `query_current_action()` | `false` |
 | `Terms` (provided) | `array_keys( $wp_taxonomies )` | none |
-| `ObjectValues` (provided) | `$object[ $key ]`: read, `isset()`, write | a plain array as PHP's `[]` does; PHP's `Error` for a plain object; `Type` for a string or a live object |
+| `ObjectValues` (provided) | `$object[ $key ]`: read, `isset()`, write | a plain array or a string as PHP's `[]` does; PHP's `Error` for a plain object; `Type` for a live object |
 
 `query_loop_suite` takes a factory: each case passes the `LoopWorld` it needs (options and registered taxonomies),
 and the factory builds a `LoopUnderTest` over the neutral ports, with its globals and drains for the actions fired
