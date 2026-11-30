@@ -74,10 +74,10 @@ neutral answer (a provided method's default is its neutral answer, so a port wri
 | --- | --- | --- |
 | `PostObjects` (provided) | `array_map( 'get_post' )`, `get_post_status()`, `_prime_post_caches()`, `_prime_post_parent_id_caches()`, `update_post_caches()`, `wp_queue_posts_for_term_meta_lazyload()` | `get_post()` of each; `false`; nothing |
 | `ObjectValues` (provided) | `$object->$name = $value` | in place on a plain object; `Type` for a live one |
-| `Notices` (provided) | `_deprecated_argument()`, `_deprecated_function()` | nothing |
+| `Notices` (provided) | `_deprecated_argument()` and `_deprecated_function()`, as `query_deprecated_argument()` and `query_deprecated_function()` | nothing |
 | `Request` (provided) | `wp_using_ext_object_cache()` | `false` |
 | `PostMimeTypes` | `wp_post_mime_type_where()` | `''` |
-| `SqlText` | `$wpdb->placeholder_escape()`, `remove_placeholder_escape()`, `esc_sql()` | `''`; the text; `addslashes()` |
+| `SqlText` | `$wpdb->placeholder_escape()`, `remove_placeholder_escape()`, `esc_sql()` | `''`; the text; `addslashes()` per scalar leaf, `''` for any other leaf |
 | `QueryClock` | `microtime()` | the system clock in PHP's format |
 | `HookRegistry` | `remove_all_filters()` | nothing |
 | `Comments` | `_prime_comment_caches()` and `get_comment()` for the comment feed | no comments |

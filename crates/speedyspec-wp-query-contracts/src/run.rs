@@ -126,6 +126,10 @@ pub trait QueryRunner {
 
     /// `generate_cache_key( $args, $sql )` (L5055): `wp_query:` and the md5 of the sorted, placeholder-free
     /// arguments' `serialize()` and the SQL. Writes `state.query_cache_key` and returns it.
+    ///
+    /// Every string leaf whose text contains `$wpdb->placeholder_escape()` goes through
+    /// `remove_placeholder_escape()` (L5120–5135). An empty escape (the neutral [`SqlText`](crate::SqlText)) is
+    /// contained in every string, so every string leaf goes through it; an implementation keeps that, as PHP does.
     fn generate_cache_key(
         &self,
         state: &mut QueryState,

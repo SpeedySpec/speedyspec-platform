@@ -41,7 +41,7 @@ pub trait Notices {
     /// (class-wp-query.php L1987); `message` is bytes, the translated text as `__()` gave it. Fallible: the
     /// `deprecated_argument_run` action fires. Provided, so an implementation written before it still compiles.
     /// Neutral: nothing.
-    fn deprecated_argument(
+    fn query_deprecated_argument(
         &self,
         function: &str,
         version: &str,
@@ -55,7 +55,7 @@ pub trait Notices {
     /// `lazyload_comment_meta()` raise it (L5173, L5188); `replacement` is bytes. Fallible: the
     /// `deprecated_function_run` action fires. Provided, so an implementation written before it still compiles.
     /// Neutral: nothing.
-    fn deprecated_function(
+    fn query_deprecated_function(
         &self,
         function: &str,
         version: &str,
@@ -346,13 +346,22 @@ pub trait PostMimeTypes {
 pub trait SqlText {
     /// `$wpdb->placeholder_escape()` (class-wp-query.php L5119), bytes; it runs no PHP. Neutral: none (an empty
     /// string).
+    ///
+    /// With the empty neutral, `generate_cache_key()`'s `str_contains( $value, $placeholder )` (L5131) is true for
+    /// every string leaf, as PHP 8's `str_contains()` is for `''`, so it calls
+    /// [`SqlText::remove_placeholder_escape`] on each of them. The contract expects an implementation to keep those
+    /// calls (not to skip them for an empty escape): the neutral `remove_placeholder_escape` is the identity, so the
+    /// key is unchanged, and an adapter that pairs an empty escape with another removal still sees every leaf.
     fn placeholder_escape(&self) -> Vec<u8>;
 
     /// `$wpdb->remove_placeholder_escape( $text )` (L5132, L5140), bytes. Neutral: `text` unchanged.
     fn remove_placeholder_escape(&self, text: &[u8]) -> Result<Vec<u8>, QueryError>;
 
-    /// `esc_sql( $data )` (L2632, L2637), arrays included (each entry escaped, keys kept). Neutral: `addslashes()`,
-    /// wpdb's own answer without a connection.
+    /// `esc_sql( $data )` (L2632, L2637), arrays included: `$wpdb->_escape()`, which escapes each leaf with
+    /// `_real_escape()` and keeps the keys. Neutral: what RC2's `_real_escape()` gives without a connection, leaf by
+    /// leaf: `''` for a leaf that is not scalar (null, an object), else `addslashes()` of its string form (`true` is
+    /// `1`, `false` is `''`), then `add_placeholder_escape()`, which is the identity while the neutral
+    /// [`SqlText::placeholder_escape`] is empty.
     fn esc_sql(&self, data: &PhpValue) -> Result<PhpValue, QueryError>;
 }
 

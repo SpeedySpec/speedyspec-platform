@@ -410,10 +410,10 @@ fn provided_methods_answer_neutral() {
         .queue_term_meta_lazyload(&PhpValue::Array(Vec::new()))
         .unwrap();
     Phase2
-        .deprecated_argument("WP_Query", "3.1.0", b"caller_get_posts")
+        .query_deprecated_argument("WP_Query", "3.1.0", b"caller_get_posts")
         .unwrap();
     Phase2
-        .deprecated_function("WP_Query::lazyload_term_meta", "4.5.0", b"")
+        .query_deprecated_function("WP_Query::lazyload_term_meta", "4.5.0", b"")
         .unwrap();
     assert!(!Phase2.using_ext_object_cache().unwrap());
 
