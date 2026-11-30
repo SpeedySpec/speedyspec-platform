@@ -494,40 +494,56 @@ pub fn query_runner_suite(make: &dyn Fn(&[(&str, Reply)]) -> Box<dyn QueryRunner
         assoc(vec![ppp(2), ("orderby", s("rand"))]),
     );
 
-    // cache_results false: both runs query, and no key is generated. With it on (the default), the second run is
-    // answered from the query cache.
+    // cache_results false: both runs query, and no key is generated.
     twice(
         make,
         "cache_results_false_runs_sql_each_time",
         &ids_request,
         assoc(vec![ppp(2), ("cache_results", PhpValue::Bool(false))]),
     );
+    // cache_results on (the default): the first run queries and stores the ids, found_posts and max_num_pages
+    // under its key (L3349–3356); the second is answered from the query cache (L3292–3306), so the factory's
+    // double, given the statements once, sees them once.
     let runner = make(&home);
     let mut state = QueryState::default();
     let args = assoc(vec![ppp(2), ("fields", s("ids"))]);
     for _ in 0..2 {
         let posts = runner.query(&mut state, &HookValue::Null, &args);
         ensure(
-            "cache_results_false_runs_sql_each_time",
+            "cache_results_answers_second_run_from_cache",
             posts.is_ok(),
             || format!("query() failed: {posts:?}"),
         );
         same(
-            "cache_results_false_runs_sql_each_time",
+            "cache_results_answers_second_run_from_cache",
             &posts.unwrap_or(PhpValue::Null),
             &ids,
         );
         same(
-            "cache_results_false_runs_sql_each_time",
+            "cache_results_answers_second_run_from_cache",
             &state.found_posts,
             &Some(PhpValue::Int(7)),
         );
         same(
-            "cache_results_false_runs_sql_each_time",
+            "cache_results_answers_second_run_from_cache",
             &state.max_num_pages,
             &Some(PhpValue::Int(4)),
         );
     }
+    let key = match &state.query_cache_key {
+        Some(PhpValue::Str(key)) => key.clone(),
+        _ => Vec::new(),
+    };
+    ensure(
+        "cache_results_answers_second_run_from_cache",
+        key.starts_with(b"wp_query:") && key.len() == 41,
+        || {
+            format!(
+                "a wp_query: md5 key, not {:?}",
+                String::from_utf8_lossy(&key)
+            )
+        },
+    );
     drop(runner);
 
     // The deprecated lazy-load methods answer $check (L5172, L5187).
