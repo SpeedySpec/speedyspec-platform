@@ -274,6 +274,19 @@ pub trait ObjectValues {
         Ok(PhpValue::Array(Vec::new()))
     }
 
+    /// `count( $value )` of a live PHP object (the phase-1 live marker): `Some` with what its `count()` answers
+    /// where it is `Countable` (an `ArrayObject` its storage's length), `None` where it is not, so the caller raises
+    /// the `TypeError` PHP raises at its own call site. A `count()` that throws is [`QueryError::Thrown`].
+    ///
+    /// The query rules ask this only for a live object, which a filter answering `$this->posts` may give:
+    /// `get_posts()`'s `$this->post_count = count( $this->posts );` after `the_posts` (class-wp-query.php L3670),
+    /// and the counts of the `id=>parent` mode and of the sticky posts (L3365, L3606). Provided, so an implementation
+    /// written before it still compiles. Neutral: `None`, PHP's answer for an object that is not `Countable`.
+    fn count_of(&self, value: &PhpValue) -> Result<Option<i64>, QueryError> {
+        let _ = value;
+        Ok(None)
+    }
+
     /// `$object->$name = $value`, in place, as `get_posts()` writes the `id=>parent` rows' `ID` and `post_parent`
     /// (L3374–3375); `name` is bytes.
     ///
