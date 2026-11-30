@@ -69,6 +69,11 @@ pub struct AdminRoute {
     pub route: String,
     pub methods: Vec<RestMethod>,
     pub handler: RouteHandler,
+    /// The capability a plain route's caller needs, checked before the handler runs (WordPress's
+    /// `permission_callback` with `current_user_can()`); `None` serves everyone. A caller without it gets
+    /// `rest_forbidden`: 401 when signed out, 403 otherwise. An operation route's own permission is the
+    /// operation's.
+    pub capability: Option<String>,
     /// The WordPress hooks the route fires, as its reference does.
     pub hooks: Vec<String>,
 }
