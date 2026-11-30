@@ -1,5 +1,6 @@
 //! The ports the query implementations call out through.
 
+use speedyspec_php_serialize::semantics::to_array_key;
 use speedyspec_php_serialize::{PhpKey, PhpValue};
 use speedyspec_wp_hooks_contracts::HookValue;
 
@@ -161,6 +162,30 @@ pub trait PostObjects {
         let _ = posts;
         Ok(())
     }
+
+    /// `update_post_author_caches( $posts )` (post.php L8288), as `the_post()` primes the authors before the loop
+    /// (class-wp-query.php L3821); `posts` as `the_post()` holds them. Provided, so an implementation written before
+    /// it still compiles. Neutral: nothing.
+    fn update_post_author_caches(&self, posts: &PhpValue) -> Result<(), QueryError> {
+        let _ = posts;
+        Ok(())
+    }
+
+    /// `get_page_children( $page_id, $pages )` (post.php L6608), as `get_pages()` walks `child_of` (L6919, L6925):
+    /// the descendants as it answers them, both arguments as PHP holds them. Provided, so an implementation written
+    /// before it still compiles. Neutral: `array()`.
+    fn page_children(&self, page_id: &PhpValue, pages: &PhpValue) -> Result<PhpValue, QueryError> {
+        let _ = (page_id, pages);
+        Ok(PhpValue::Array(Vec::new()))
+    }
+
+    /// `update_post_cache( $posts )` (post.php L8152), as `get_children()` caches its children (L1040); `posts` as
+    /// PHP holds them (posts-contracts' `Posts::update_cache` takes typed rows). Provided, so an implementation
+    /// written before it still compiles. Neutral: nothing.
+    fn update_post_cache(&self, posts: &PhpValue) -> Result<(), QueryError> {
+        let _ = posts;
+        Ok(())
+    }
 }
 
 /// The request around the query: `is_admin()` (load.php L1361), `wp_is_serving_rest_request()` (functions.php
@@ -183,6 +208,20 @@ pub trait Request {
     /// sets. Provided, so an implementation written before it still compiles. Neutral: `false`.
     fn using_ext_object_cache(&self) -> Result<bool, QueryError> {
         Ok(false)
+    }
+
+    /// `$_SERVER['REQUEST_METHOD']` where it is set and a string, its bytes as they are; `None` otherwise. The
+    /// random-content check upper-cases it itself (query.php L1318). It runs no PHP. Provided, so an implementation
+    /// written before it still compiles. Neutral: `None`, a request without a method (the CLI).
+    fn request_method(&self) -> Option<Vec<u8>> {
+        None
+    }
+
+    /// `get_default_feed()` (feed.php L80), as `is_feed()` reads the `feed` var `'feed'` (class-wp-query.php L4495):
+    /// the `default_feed` filter's answer as it gave it. Fallible: the filter runs PHP. Provided, so an
+    /// implementation written before it still compiles. Neutral: `'rss2'`.
+    fn default_feed(&self) -> Result<PhpValue, QueryError> {
+        Ok(PhpValue::Str(b"rss2".to_vec()))
     }
 }
 
@@ -331,6 +370,125 @@ pub trait ObjectValues {
             ))),
         }
     }
+
+    /// `$object[ $key ]`, a read, as PHP gives it; `key` as the caller holds it.
+    ///
+    /// The query rules read plain arrays themselves; they ask this for a live `ArrayAccess` object (the phase-1
+    /// marker), whose `offsetGet()` only PHP can run: the query vars and `$this->posts` a filter answered with one.
+    /// Provided, so an implementation written before it still compiles. The default:
+    /// - an array: the entry at `key` made an array key as PHP makes it (an integer-like string is the int, a float
+    ///   truncated, a bool `0` or `1`, null `""`), or null where there is none (PHP warns); an array, object or enum
+    ///   key is PHP's `TypeError` as [`QueryError::Type`] (`Cannot access offset of type array on array`);
+    /// - null, a bool, an int or a float: null (PHP warns);
+    /// - a plain [`PhpValue::Object`] (no interface is known for one): PHP's `Error` as [`QueryError::Thrown`]
+    ///   (`Cannot use object of type stdClass as array`);
+    /// - a string (its offsets are PHP's), a live object or any other value only PHP holds: [`QueryError::Type`].
+    fn offset_get(&self, object: &PhpValue, key: &PhpValue) -> Result<PhpValue, QueryError> {
+        match object {
+            PhpValue::Array(items) => {
+                let key = array_offset(key, "on array")?;
+                Ok(items
+                    .iter()
+                    .find(|(k, _)| *k == key)
+                    .map(|(_, v)| v.clone())
+                    .unwrap_or(PhpValue::Null))
+            }
+            PhpValue::Null | PhpValue::Bool(_) | PhpValue::Int(_) | PhpValue::Float(_) => {
+                Ok(PhpValue::Null)
+            }
+            _ => Err(offset_unsupported(object)),
+        }
+    }
+
+    /// `isset( $object[ $key ] )`, as PHP answers it; `key` as the caller holds it. Asked for a live `ArrayAccess`
+    /// object, as [`ObjectValues::offset_get`] is, whose `offsetExists()` only PHP can run. Provided, so an
+    /// implementation written before it still compiles. The default:
+    /// - an array: whether the entry at `key` (made an array key as PHP makes it) is set and not null; an array,
+    ///   object or enum key is PHP's `TypeError` (`Cannot access offset of type array in isset or empty`);
+    /// - null, a bool, an int or a float: `false`;
+    /// - a plain [`PhpValue::Object`]: PHP's `Error` (`Cannot use object of type stdClass as array`);
+    /// - a string, a live object or any other value only PHP holds: [`QueryError::Type`].
+    fn offset_exists(&self, object: &PhpValue, key: &PhpValue) -> Result<bool, QueryError> {
+        match object {
+            PhpValue::Array(items) => {
+                let key = array_offset(key, "in isset or empty")?;
+                Ok(items
+                    .iter()
+                    .any(|(k, v)| *k == key && !matches!(v, PhpValue::Null)))
+            }
+            PhpValue::Null | PhpValue::Bool(_) | PhpValue::Int(_) | PhpValue::Float(_) => Ok(false),
+            _ => Err(offset_unsupported(object)),
+        }
+    }
+
+    /// `$object[ $key ] = $value`, in place; `key` as the caller holds it. Asked for a live `ArrayAccess` object, as
+    /// [`ObjectValues::offset_get`] is, whose `offsetSet()` only PHP can run. Provided, so an implementation written
+    /// before it still compiles. The default:
+    /// - an array: the entry at `key` (made an array key as PHP makes it) replaced where it is set, else appended;
+    ///   an array, object or enum key is PHP's `TypeError` (`Cannot access offset of type array on array`);
+    /// - null, or `false` (PHP deprecates that): it becomes the array holding the one entry;
+    /// - `true`, an int or a float: PHP's `Error` (`Cannot use a scalar value as an array`);
+    /// - a plain [`PhpValue::Object`]: PHP's `Error` (`Cannot use object of type stdClass as array`);
+    /// - a string, a live object or any other value only PHP holds: [`QueryError::Type`].
+    fn offset_set(
+        &self,
+        object: &mut PhpValue,
+        key: &PhpValue,
+        value: PhpValue,
+    ) -> Result<(), QueryError> {
+        match object {
+            PhpValue::Array(items) => {
+                let key = array_offset(key, "on array")?;
+                match items.iter_mut().find(|(k, _)| *k == key) {
+                    Some(slot) => slot.1 = value,
+                    None => items.push((key, value)),
+                }
+                Ok(())
+            }
+            PhpValue::Null | PhpValue::Bool(false) => {
+                let key = array_offset(key, "on array")?;
+                *object = PhpValue::Array(vec![(key, value)]);
+                Ok(())
+            }
+            PhpValue::Bool(true) | PhpValue::Int(_) | PhpValue::Float(_) => {
+                Err(QueryError::Thrown {
+                    class: "Error".into(),
+                    message: "Cannot use a scalar value as an array".into(),
+                })
+            }
+            _ => Err(offset_unsupported(object)),
+        }
+    }
+}
+
+/// `key` made an array key as PHP makes it, or PHP's `TypeError` for a key no array takes (`place` ends its
+/// message: `on array`, or `in isset or empty`).
+fn array_offset(key: &PhpValue, place: &str) -> Result<PhpKey, QueryError> {
+    to_array_key(key).ok_or_else(|| {
+        let ty = match key {
+            PhpValue::Object { class, .. }
+            | PhpValue::Custom { class, .. }
+            | PhpValue::Enum { class, .. } => class.as_str(),
+            _ => "array",
+        };
+        QueryError::Type(format!("Cannot access offset of type {ty} {place}"))
+    })
+}
+
+/// Why the default offset operations cannot address `value`: PHP's `Error` for a plain object, which implements
+/// no `ArrayAccess` as far as a plain value knows; [`QueryError::Type`] for a string, whose offsets are PHP's, and for
+/// a live object or anything else only PHP holds.
+fn offset_unsupported(value: &PhpValue) -> QueryError {
+    match value {
+        PhpValue::Object { class, .. } => QueryError::Thrown {
+            class: "Error".into(),
+            message: format!("Cannot use object of type {class} as array"),
+        },
+        PhpValue::Str(_) => {
+            QueryError::Type("a string's offsets can only be addressed by PHP".into())
+        }
+        _ => QueryError::Type("a live object's offsets can only be addressed by PHP".into()),
+    }
 }
 
 /// A null, scalar or array as PHP's engine errors name it (`zend_zval_value_name()`: `true` and `false` by value).
@@ -390,4 +548,82 @@ pub trait QueryClock {
 pub trait HookRegistry {
     /// `remove_all_filters( $hook )` (plugin.php; class-wp-query.php L1960), `hook` bytes. Neutral: nothing.
     fn remove_all_filters(&self, hook: &[u8]) -> Result<(), QueryError>;
+
+    /// `current_filter()` (plugin.php L374): the hook running now, `end( $wp_current_filter )`, as PHP holds it (a
+    /// string, or `false` when none runs). `is_main_query()` asks it inside `pre_get_posts` (query.php L955). It
+    /// runs no PHP. Named apart from the hooks contract's methods. Provided, so an implementation written before it
+    /// still compiles. Neutral: `false`.
+    fn query_current_filter(&self) -> PhpValue {
+        PhpValue::Bool(false)
+    }
+
+    /// `current_action()` (plugin.php L662), the same as [`HookRegistry::query_current_filter`], as
+    /// `wp_random_content_flush_rewrite_rules_for_post()` reads it (query.php L1899). Provided, so an implementation
+    /// written before it still compiles. Neutral: `false`.
+    fn query_current_action(&self) -> PhpValue {
+        PhpValue::Bool(false)
+    }
+}
+
+/// The PHP globals the loop and query.php read and write: `$post`, `$id`, `$authordata`, `$currentday`,
+/// `$currentmonth`, `$page`, `$pages`, `$multipage`, `$more`, `$numpages`, `$comment`, `$wp_query` and
+/// `$wp_the_query`, by name without the `$`.
+///
+/// They stay PHP globals: a PHP adapter reads and writes `$GLOBALS`, so a theme sees each write as WordPress makes
+/// it. A live object (the phase-1 marker) is held as the PHP adapter gives it. Fallible: a `$GLOBALS` write can
+/// run a destructor. Neutral: an in-memory map, every name unset to begin with.
+pub trait Globals {
+    /// `$GLOBALS[ $name ]`: `None` where it is not set. Neutral: the map's entry.
+    fn get(&self, name: &str) -> Result<Option<PhpValue>, QueryError>;
+
+    /// `$GLOBALS[ $name ] = $value`. Neutral: the map's entry replaced.
+    fn set(&self, name: &str, value: PhpValue) -> Result<(), QueryError>;
+
+    /// `unset( $GLOBALS[ $name ] )`. Neutral: the map's entry removed.
+    fn unset(&self, name: &str) -> Result<(), QueryError>;
+}
+
+/// `$wp_rewrite`'s methods and `flush_rewrite_rules()` (the route seam's, not ported yet), as
+/// `wp_random_content_flush_rewrite_rules_for_post()` reads them (query.php L1916–1928). Neutral: a site without
+/// permalinks.
+pub trait RewriteRules {
+    /// `$wp_rewrite->using_permalinks()` (class-wp-rewrite.php L365). Neutral: `false`.
+    fn using_permalinks(&self) -> Result<bool, QueryError>;
+
+    /// `$wp_rewrite->get_random_base()` (L2223), bytes. Neutral: `''`.
+    fn random_base(&self) -> Result<Vec<u8>, QueryError>;
+
+    /// `$wp_rewrite->post_permalinks_share_random_base()` (L2260). Neutral: `false`.
+    fn post_permalinks_share_random_base(&self) -> Result<bool, QueryError>;
+
+    /// `flush_rewrite_rules( $hard )` (rewrite.php L282). Neutral: nothing.
+    fn flush_rewrite_rules(&self, hard: bool) -> Result<(), QueryError>;
+}
+
+/// The response headers `wp_random_content_redirect()` sends (query.php L1834–1837). Neutral: a response whose
+/// headers have gone, so nothing is sent.
+pub trait Responses {
+    /// `nocache_headers()` (functions.php L1573), its `nocache_headers` filter included. Neutral: nothing.
+    fn nocache_headers(&self) -> Result<(), QueryError>;
+
+    /// `headers_sent()`. It runs no PHP. Neutral: `true`.
+    fn headers_sent(&self) -> bool;
+
+    /// `header( $line )`, `line` bytes. Neutral: nothing.
+    fn header(&self, line: &[u8]) -> Result<(), QueryError>;
+}
+
+/// The random numbers the random-content functions draw: `wp_rand()` (pluggable.php L3020, a plugin may replace
+/// it) for the sample ids (query.php L1468), and PHP's `shuffle()` for the pool (L1667).
+///
+/// Neutral: deterministic, so two runs agree: a seeded xorshift for `rand()`, and a Fisher-Yates shuffle drawing
+/// from the same generator.
+pub trait Random {
+    /// `wp_rand( $min, $max )`: an int in `min..=max`. Fallible: a pluggable `wp_rand()` runs PHP. Neutral: the
+    /// seeded xorshift's next draw in that range.
+    fn rand(&self, min: i64, max: i64) -> Result<i64, QueryError>;
+
+    /// `shuffle( $values )`: the same values, reordered (keys renumbered, as `shuffle()` does). It runs no PHP.
+    /// Neutral: a Fisher-Yates shuffle over the seeded xorshift.
+    fn shuffle(&self, values: Vec<PhpValue>) -> Vec<PhpValue>;
 }

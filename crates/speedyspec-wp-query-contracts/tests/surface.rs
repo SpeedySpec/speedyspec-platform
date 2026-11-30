@@ -4,10 +4,11 @@ use speedyspec_php_serialize::{PhpKey, PhpValue};
 use speedyspec_wp_hooks_contracts::HookValue;
 use speedyspec_wp_query_contracts::{
     COMMENTS, ClauseSql, Clauses, Comments, DateParser, DateQueries, DateQueryState, Escaper,
-    Formatting, HookRegistry, MenuItems, MetaQueries, MetaQueryState, MetaTables, Notices,
-    ObjectStrings, ObjectValues, PostMimeTypes, PostObjects, QUERY_PARSER, QUERY_RUNNER,
-    QueryClock, QueryError, QueryParser, QueryRunner, QueryState, Request, SqlText, TAX_QUERY,
-    TERMS, TaxQuery, Terms, Translator, USERS, Users,
+    Formatting, Globals, HookRegistry, LINKS, Links, MenuItems, MetaQueries, MetaQueryState,
+    MetaTables, Notices, ObjectStrings, ObjectValues, PostData, PostMimeTypes, PostObjects,
+    QUERY_CONDITIONALS, QUERY_LOOP, QUERY_PARSER, QUERY_RUNNER, QueryClock, QueryConditionals,
+    QueryError, QueryLoop, QueryParser, QueryRunner, QueryState, Random, Request, Responses,
+    RewriteRules, SqlText, TAX_QUERY, TERMS, TaxQuery, Terms, Translator, USERS, Users,
 };
 
 #[test]
@@ -211,6 +212,13 @@ fn new_traits_are_object_safe() {
     fn _sq(_: &dyn SqlText) {}
     fn _qc(_: &dyn QueryClock) {}
     fn _hr(_: &dyn HookRegistry) {}
+    fn _ql(_: &dyn QueryLoop) {}
+    fn _qn(_: &dyn QueryConditionals) {}
+    fn _gl(_: &dyn Globals) {}
+    fn _lk(_: &dyn Links) {}
+    fn _rw(_: &dyn RewriteRules) {}
+    fn _rs(_: &dyn Responses) {}
+    fn _rn(_: &dyn Random) {}
 }
 
 #[test]
@@ -463,4 +471,310 @@ fn provided_methods_answer_neutral() {
         }
         other => panic!("PHP's Error, not {other:?}"),
     }
+}
+
+#[test]
+fn the_loop_keys_are_wordpress_namespaced() {
+    assert_eq!(QUERY_LOOP, "SpeedySpec\\WpQuery\\QueryLoop");
+    assert_eq!(QUERY_CONDITIONALS, "SpeedySpec\\WpQuery\\QueryConditionals");
+    assert_eq!(LINKS, "SpeedySpec\\WpQuery\\Links");
+}
+
+/// `generate_postdata()`'s `compact()` (class-wp-query.php L5039): its nine names in RC2's order, each value as
+/// the field holds it.
+#[test]
+fn postdata_compact_key_order() {
+    assert_eq!(
+        PostData::KEYS,
+        [
+            "id",
+            "authordata",
+            "currentday",
+            "currentmonth",
+            "page",
+            "pages",
+            "multipage",
+            "more",
+            "numpages"
+        ]
+    );
+    let pages = PhpValue::Array(vec![
+        (PhpKey::Int(0), text("A")),
+        (PhpKey::Int(1), text("B")),
+    ]);
+    let data = PostData {
+        id: 5,
+        authordata: PhpValue::Bool(false),
+        currentday: text("30.11.26"),
+        currentmonth: text("11"),
+        page: PhpValue::Int(2),
+        pages: pages.clone(),
+        multipage: 1,
+        more: 1,
+        numpages: 2,
+    };
+    assert_eq!(
+        data.compact(),
+        PhpValue::Array(vec![
+            (key("id"), PhpValue::Int(5)),
+            (key("authordata"), PhpValue::Bool(false)),
+            (key("currentday"), text("30.11.26")),
+            (key("currentmonth"), text("11")),
+            (key("page"), PhpValue::Int(2)),
+            (key("pages"), pages),
+            (key("multipage"), PhpValue::Int(1)),
+            (key("more"), PhpValue::Int(1)),
+            (key("numpages"), PhpValue::Int(2)),
+        ])
+    );
+}
+
+/// Phase 3's ports, each written with only the methods 0.2.1 had (required ones, as 0.2.1 required them).
+struct Phase3;
+
+impl PostObjects for Phase3 {
+    fn page_by_path(&self, _: &PhpValue, _: &[u8]) -> Result<PhpValue, QueryError> {
+        Ok(PhpValue::Null)
+    }
+    fn get_post(&self, _: &PhpValue) -> Result<PhpValue, QueryError> {
+        Ok(PhpValue::Null)
+    }
+    fn post_type_object(&self, _: &PhpValue) -> Result<PhpValue, QueryError> {
+        Ok(PhpValue::Null)
+    }
+    fn posts_from(&self, posts: &[PhpValue]) -> Result<Vec<PhpValue>, QueryError> {
+        Ok(posts.to_vec())
+    }
+    fn update_post_caches(
+        &self,
+        _: &PhpValue,
+        _: &PhpValue,
+        _: bool,
+        _: bool,
+    ) -> Result<(), QueryError> {
+        Ok(())
+    }
+}
+
+impl Request for Phase3 {
+    fn is_admin(&self) -> Result<bool, QueryError> {
+        Ok(false)
+    }
+    fn is_serving_rest_request(&self) -> Result<bool, QueryError> {
+        Ok(false)
+    }
+    fn get_param_is_empty(&self, _: &[u8]) -> bool {
+        true
+    }
+    fn is_main_query(&self, _: &HookValue) -> bool {
+        false
+    }
+    fn using_ext_object_cache(&self) -> Result<bool, QueryError> {
+        Ok(false)
+    }
+}
+
+impl HookRegistry for Phase3 {
+    fn remove_all_filters(&self, _: &[u8]) -> Result<(), QueryError> {
+        Ok(())
+    }
+}
+
+impl Terms for Phase3 {
+    fn get_term(&self, _: &PhpValue, _: &[u8]) -> Result<PhpValue, QueryError> {
+        Ok(PhpValue::Null)
+    }
+    fn get_term_by(&self, _: &PhpValue, _: &PhpValue, _: &[u8]) -> Result<PhpValue, QueryError> {
+        Ok(PhpValue::Bool(false))
+    }
+    fn sanitize_term_slug(&self, value: &PhpValue, _: &[u8]) -> Result<PhpValue, QueryError> {
+        Ok(value.clone())
+    }
+    fn make_cat_compat(&self, term: &PhpValue) -> Result<PhpValue, QueryError> {
+        Ok(term.clone())
+    }
+    fn taxonomies_for_attachments(&self) -> Result<PhpValue, QueryError> {
+        Ok(PhpValue::Array(Vec::new()))
+    }
+    fn object_taxonomies(&self, _: &PhpValue) -> Result<PhpValue, QueryError> {
+        Ok(PhpValue::Array(Vec::new()))
+    }
+}
+
+impl ObjectValues for Phase3 {
+    fn property(&self, _: &PhpValue, _: &[u8]) -> Result<Option<PhpValue>, QueryError> {
+        Ok(None)
+    }
+    fn instance_of(&self, _: &PhpValue, _: &str) -> bool {
+        false
+    }
+    fn serialize(&self, _: &PhpValue) -> Result<Vec<u8>, QueryError> {
+        Ok(Vec::new())
+    }
+    fn count_of(&self, _: &PhpValue) -> Result<Option<i64>, QueryError> {
+        Ok(None)
+    }
+}
+
+/// A port written against 0.2.1, with none of 0.2.2's provided methods, compiles and runs.
+#[test]
+fn phase_3_implementors_still_compile() {
+    let posts: Box<dyn PostObjects> = Box::new(Phase3);
+    assert_eq!(
+        posts.posts_from(&[PhpValue::Int(1)]).unwrap(),
+        vec![PhpValue::Int(1)]
+    );
+    let request: Box<dyn Request> = Box::new(Phase3);
+    assert!(!request.using_ext_object_cache().unwrap());
+    let hooks: Box<dyn HookRegistry> = Box::new(Phase3);
+    hooks.remove_all_filters(b"posts_where").unwrap();
+    let terms: Box<dyn Terms> = Box::new(Phase3);
+    assert_eq!(
+        terms.get_term(&PhpValue::Int(1), b"category").unwrap(),
+        PhpValue::Null
+    );
+    let objects: Box<dyn ObjectValues> = Box::new(Phase3);
+    assert_eq!(objects.count_of(&PhpValue::Null).unwrap(), None);
+}
+
+fn list(values: Vec<PhpValue>) -> PhpValue {
+    PhpValue::Array(
+        values
+            .into_iter()
+            .enumerate()
+            .map(|(i, v)| (PhpKey::Int(i as i64), v))
+            .collect(),
+    )
+}
+
+/// 0.2.2's provided methods answer neutral on a port written for 0.2.1.
+#[test]
+fn loop_provided_methods_answer_neutral() {
+    let posts = list(vec![PhpValue::Int(3)]);
+    Phase3.update_post_author_caches(&posts).unwrap();
+    Phase3.update_post_cache(&posts).unwrap();
+    assert_eq!(
+        Phase3.page_children(&PhpValue::Int(3), &posts).unwrap(),
+        PhpValue::Array(Vec::new())
+    );
+    assert_eq!(Phase3.request_method(), None);
+    assert_eq!(Phase3.default_feed().unwrap(), text("rss2"));
+    assert_eq!(Phase3.query_current_filter(), PhpValue::Bool(false));
+    assert_eq!(Phase3.query_current_action(), PhpValue::Bool(false));
+    assert!(Phase3.taxonomy_names().unwrap().is_empty());
+}
+
+/// The offset defaults: a plain array as PHP's `[]` reads, tests and writes it; PHP's own errors for a plain
+/// object or a scalar; `Type` for a live object and a string, which only PHP can address.
+#[test]
+fn offset_provided_methods_answer_for_plain_arrays() {
+    let array = PhpValue::Array(vec![
+        (key("a"), PhpValue::Int(1)),
+        (PhpKey::Int(5), text("five")),
+        (key("n"), PhpValue::Null),
+    ]);
+    // `$a['a']`, `$a['5']` (an integer-like key is the int), `$a[5.7]` (truncated), a missing key and a null entry.
+    assert_eq!(
+        Phase3.offset_get(&array, &text("a")).unwrap(),
+        PhpValue::Int(1)
+    );
+    assert_eq!(Phase3.offset_get(&array, &text("5")).unwrap(), text("five"));
+    assert_eq!(
+        Phase3.offset_get(&array, &PhpValue::Float(5.7)).unwrap(),
+        text("five")
+    );
+    assert_eq!(
+        Phase3.offset_get(&array, &text("x")).unwrap(),
+        PhpValue::Null
+    );
+    assert_eq!(
+        Phase3.offset_get(&array, &text("n")).unwrap(),
+        PhpValue::Null
+    );
+    // isset(): set and not null.
+    assert!(Phase3.offset_exists(&array, &text("a")).unwrap());
+    assert!(Phase3.offset_exists(&array, &PhpValue::Int(5)).unwrap());
+    assert!(!Phase3.offset_exists(&array, &text("n")).unwrap());
+    assert!(!Phase3.offset_exists(&array, &text("x")).unwrap());
+    // `$a[ $k ] = $v`: in place where the key is set, else appended.
+    let mut written = array.clone();
+    Phase3
+        .offset_set(&mut written, &text("a"), PhpValue::Int(2))
+        .unwrap();
+    Phase3
+        .offset_set(&mut written, &PhpValue::Bool(true), text("one"))
+        .unwrap();
+    assert_eq!(
+        written,
+        PhpValue::Array(vec![
+            (key("a"), PhpValue::Int(2)),
+            (PhpKey::Int(5), text("five")),
+            (key("n"), PhpValue::Null),
+            (PhpKey::Int(1), text("one")),
+        ])
+    );
+    // An array key is PHP's TypeError.
+    match Phase3.offset_get(&array, &list(vec![])) {
+        Err(QueryError::Type(message)) => {
+            assert_eq!(message, "Cannot access offset of type array on array")
+        }
+        other => panic!("PHP's TypeError, not {other:?}"),
+    }
+    match Phase3.offset_exists(&array, &list(vec![])) {
+        Err(QueryError::Type(message)) => {
+            assert_eq!(
+                message,
+                "Cannot access offset of type array in isset or empty"
+            )
+        }
+        other => panic!("PHP's TypeError, not {other:?}"),
+    }
+    // null and scalars: reads are null, isset() false; a write to null makes an array, to an int is PHP's Error.
+    assert_eq!(
+        Phase3.offset_get(&PhpValue::Null, &text("a")).unwrap(),
+        PhpValue::Null
+    );
+    assert!(!Phase3.offset_exists(&PhpValue::Int(5), &text("a")).unwrap());
+    let mut null = PhpValue::Null;
+    Phase3
+        .offset_set(&mut null, &text("a"), PhpValue::Int(1))
+        .unwrap();
+    assert_eq!(null, PhpValue::Array(vec![(key("a"), PhpValue::Int(1))]));
+    let mut int = PhpValue::Int(5);
+    match Phase3.offset_set(&mut int, &text("a"), PhpValue::Int(1)) {
+        Err(QueryError::Thrown { class, message }) => {
+            assert_eq!(class, "Error");
+            assert_eq!(message, "Cannot use a scalar value as an array");
+        }
+        other => panic!("PHP's Error, not {other:?}"),
+    }
+    // A plain object implements no ArrayAccess: PHP's Error.
+    let object = PhpValue::Object {
+        class: "stdClass".into(),
+        properties: vec![],
+    };
+    match Phase3.offset_get(&object, &text("a")) {
+        Err(QueryError::Thrown { class, message }) => {
+            assert_eq!(class, "Error");
+            assert_eq!(message, "Cannot use object of type stdClass as array");
+        }
+        other => panic!("PHP's Error, not {other:?}"),
+    }
+    // A live object only PHP can address, as set_property() says.
+    let mut live = PhpValue::Custom {
+        class: "ArrayObject".into(),
+        data: b"\0live".to_vec(),
+    };
+    assert!(matches!(
+        Phase3.offset_get(&live, &text("a")),
+        Err(QueryError::Type(_))
+    ));
+    assert!(matches!(
+        Phase3.offset_exists(&live, &text("a")),
+        Err(QueryError::Type(_))
+    ));
+    assert!(matches!(
+        Phase3.offset_set(&mut live, &text("a"), PhpValue::Int(1)),
+        Err(QueryError::Type(_))
+    ));
 }

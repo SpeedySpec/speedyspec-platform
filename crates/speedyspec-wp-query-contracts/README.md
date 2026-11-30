@@ -5,7 +5,7 @@
 ![MIT](https://img.shields.io/badge/license-MIT-blue.svg)
 
 WordPress's query classes contracts: the meta query, date query and `WP_Query` parse states, `WP_Query`'s run side,
-their ports and errors.
+its loop and conditionals, their ports and errors.
 
 Part of the [SpeedySpec platform](https://github.com/SpeedySpec/speedyspec-platform).
 **Role:** contracts. **Seam:** [`query`](https://github.com/SpeedySpec/speedyspec-guide/tree/main/seams/query).
@@ -23,11 +23,14 @@ Part of the [SpeedySpec platform](https://github.com/SpeedySpec/speedyspec-platf
   `_doing_it_wrong()` messages are bytes too.
 - `QueryState`, `QueryFlags` and `QueryParser`: `WP_Query`'s parse side (see "Parsing the query" below).
 - `QueryRunner` and `Clauses`: `WP_Query`'s run side (see "Running the query" below).
-- `META_QUERIES`, `DATE_QUERIES`, `QUERY_PARSER` and `QUERY_RUNNER`, the container keys the implementations bind
-  under; `TAX_QUERY`, `TERMS` and `USERS`, the keys the taxonomy port binds its own implementations under; and
-  `COMMENTS`, the key a comments port binds its own `Comments` under.
-- `QueryError`, and a `conformance` suite for `MetaQueries`, for `DateQueries`, for `QueryParser` and for
-  `QueryRunner`.
+- `QueryLoop`, `PostData` and `QueryConditionals`: `WP_Query`'s loop, postdata and the conditionals that take
+  arguments (see "The loop and the conditionals" below).
+- `META_QUERIES`, `DATE_QUERIES`, `QUERY_PARSER`, `QUERY_RUNNER`, `QUERY_LOOP` and `QUERY_CONDITIONALS`, the
+  container keys the implementations bind under; `TAX_QUERY`, `TERMS` and `USERS`, the keys the taxonomy port binds
+  its own implementations under; `COMMENTS`, the key a comments port binds its own `Comments` under; and `LINKS`,
+  the key the link-template port binds its own `Links` under.
+- `QueryError`, and a `conformance` suite for `MetaQueries`, for `DateQueries`, for `QueryParser`, for
+  `QueryRunner` and for `QueryLoop` with `QueryConditionals`.
 
 ## Parsing the query
 
@@ -87,6 +90,36 @@ neutral answer (a provided method's default is its neutral answer, so a port wri
 answers (`Reply`), and the factory builds a runner over the neutral ports and a `wpdb` double that answers them in
 order and asserts every one was run.
 
+## The loop and the conditionals
+
+`QueryLoop` is the loop over the same `QueryState`: `next_post()`, `the_post()`, `have_posts()`, `rewind_posts()`,
+the comment loop (`next_comment()`, `the_comment()`, `have_comments()`, `rewind_comments()`), and `setup_postdata()`,
+`generate_postdata()` and `reset_postdata()`. `PostData` is the nine elements `generate_postdata()` gives, in
+`compact()`'s order (`PostData::KEYS`); `None` stands for its `false`. `QueryConditionals` is the 13 `is_*()`
+methods that take arguments or read options; the 18 that read one flag keep WordPress's own bodies. `is_tax()`
+answers a `bool`, as PHP's `&&` does. Every method is fallible, and takes an `owner` where WordPress passes `$this`
+to a hook.
+
+The loop writes the PHP globals (`$post`, `$id`, the postdata globals, `$comment`) and reads `$wp_query` through
+`Globals`. query.php's functions add these ports and provided methods:
+
+| Port | Reaches | Neutral answer |
+| --- | --- | --- |
+| `Globals` | `$GLOBALS[…]`: read, write, `unset()` | an in-memory map |
+| `Links` | `get_permalink()`, `user_trailingslashit()`, `trailingslashit()`, `wp_redirect()` | `''`; the link without trailing slashes; one trailing `/`; `false` |
+| `RewriteRules` | `$wp_rewrite->using_permalinks()`, `get_random_base()`, `post_permalinks_share_random_base()`, `flush_rewrite_rules()` | `false`, `''`, `false`, nothing |
+| `Responses` | `nocache_headers()`, `headers_sent()`, `header()` | nothing, `true`, nothing |
+| `Random` | `wp_rand()`, `shuffle()` | a seeded xorshift; Fisher-Yates over it |
+| `PostObjects` (provided) | `update_post_author_caches()`, `get_page_children()`, `update_post_cache()` | nothing; `array()`; nothing |
+| `Request` (provided) | `$_SERVER['REQUEST_METHOD']`, `get_default_feed()` | none; `'rss2'` |
+| `HookRegistry` (provided) | `current_filter()` and `current_action()`, as `query_current_filter()` and `query_current_action()` | `false` |
+| `Terms` (provided) | `array_keys( $wp_taxonomies )` | none |
+| `ObjectValues` (provided) | `$object[ $key ]`: read, `isset()`, write | a plain array as PHP's `[]` does; PHP's `Error` for a plain object; `Type` for a string or a live object |
+
+`query_loop_suite` takes a factory: each case passes the `LoopWorld` it needs (options and registered taxonomies),
+and the factory builds a `LoopUnderTest` over the neutral ports, with its globals and drains for the actions fired
+and the deprecation notices raised.
+
 ## Install
 
 ```sh
@@ -117,9 +150,10 @@ assert_eq!(state.compare, text("="));
 Implementations live in speedyspec-server and are bound in the service container (`speedyspec-container`). Bind
 your own by implementing a port and binding it in its place.
 
-**Ports:** `Comments`, `DateParser`, `DateQueries`, `Escaper`, `Formatting`, `HookRegistry`, `MenuItems`,
-`MetaQueries`, `MetaTables`, `Notices`, `ObjectStrings`, `ObjectValues`, `PostMimeTypes`, `PostObjects`,
-`QueryClock`, `QueryParser`, `QueryRunner`, `Request`, `SqlText`, `TaxQuery`, `Terms`, `Translator`, `Users`.
+**Ports:** `Comments`, `DateParser`, `DateQueries`, `Escaper`, `Formatting`, `Globals`, `HookRegistry`, `Links`,
+`MenuItems`, `MetaQueries`, `MetaTables`, `Notices`, `ObjectStrings`, `ObjectValues`, `PostMimeTypes`,
+`PostObjects`, `QueryClock`, `QueryConditionals`, `QueryLoop`, `QueryParser`, `QueryRunner`, `Random`, `Request`,
+`Responses`, `RewriteRules`, `SqlText`, `TaxQuery`, `Terms`, `Translator`, `Users`.
 
 ## Versioning
 
