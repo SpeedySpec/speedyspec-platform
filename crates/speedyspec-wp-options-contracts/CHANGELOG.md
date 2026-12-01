@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-wp-options-contracts-v0.1.1...speedyspec-wp-options-contracts-v0.2.0) (2026-12-01)
+
+
+### Features
+
+* **options-contracts:** network options ([#45](https://github.com/SpeedySpec/speedyspec-platform/issues/45)) ([a1bb9c7](https://github.com/SpeedySpec/speedyspec-platform/commit/a1bb9c79fed30b068e308a80a22c4ad0125b66e8))
+
 ## [0.1.1](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-wp-options-contracts-v0.1.0...speedyspec-wp-options-contracts-v0.1.1) (2026-11-29)
 
 

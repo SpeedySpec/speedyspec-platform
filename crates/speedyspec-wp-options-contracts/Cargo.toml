@@ -1,6 +1,6 @@
 [package]
 name = "speedyspec-wp-options-contracts"
-version = "0.1.1"
+version = "0.2.0"
 description = "WordPress's options API contracts: the option API other seams call, its errors and the typed reader."
 edition.workspace = true
 rust-version.workspace = true
