@@ -1,6 +1,6 @@
 {
   "crates/speedyspec-abilities-contracts": "0.2.0",
-  "crates/speedyspec-admin-contracts": "0.1.0",
+  "crates/speedyspec-admin-contracts": "0.1.1",
   "crates/speedyspec-cache": "0.3.0",
   "crates/speedyspec-compat": "0.11.1",
   "crates/speedyspec-container": "0.2.0",
@@ -19,7 +19,7 @@
   "crates/speedyspec-php-stubs": "0.1.0",
   "crates/speedyspec-php-serialize": "0.3.0",
   "crates/speedyspec-port-macros": "0.2.0",
-  "crates/speedyspec-rest-contracts": "0.2.0",
+  "crates/speedyspec-rest-contracts": "0.3.0",
   "crates/speedyspec-routing": "0.2.0",
   "crates/speedyspec-runtime-contract": "0.6.0",
   "crates/speedyspec-transport-contracts": "0.2.0",

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-rest-contracts-v0.2.0...speedyspec-rest-contracts-v0.3.0) (2026-12-01)
+
+
+### Features
+
+* **rest-contracts:** the NativeRoutes port and the REST transport name ([#44](https://github.com/SpeedySpec/speedyspec-platform/issues/44)) ([5bb4757](https://github.com/SpeedySpec/speedyspec-platform/commit/5bb475751ac74cfa32ac69d5315b908b34bed766))
+
 ## [0.2.0](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-rest-contracts-v0.1.0...speedyspec-rest-contracts-v0.2.0) (2026-11-26)
 
 

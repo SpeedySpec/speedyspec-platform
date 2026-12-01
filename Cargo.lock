@@ -1728,7 +1728,7 @@ dependencies = [
 
 [[package]]
 name = "speedyspec-admin-contracts"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "speedyspec-operation-contracts",
  "speedyspec-rest-contracts",
@@ -1886,7 +1886,7 @@ dependencies = [
 
 [[package]]
 name = "speedyspec-rest-contracts"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "indexmap",
  "speedyspec-operation-contracts",
