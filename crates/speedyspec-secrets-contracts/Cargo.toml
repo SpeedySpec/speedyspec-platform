@@ -25,5 +25,8 @@ role = "contracts"
 speedyspec-wp-hooks-contracts = { path = "../speedyspec-wp-hooks-contracts", version = "0.2.1" }
 zeroize = "1.9.2"
 
+[dev-dependencies]
+proptest = "1"
+
 [features]
 conformance = []

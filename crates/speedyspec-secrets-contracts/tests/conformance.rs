@@ -2,13 +2,14 @@
 //! adapter's fault.
 #![cfg(feature = "conformance")]
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::BTreeMap;
 use std::rc::Rc;
 
 use speedyspec_secrets_contracts::conformance::{keyring_suite, storage_suite};
 use speedyspec_secrets_contracts::{
     DataKey, Keyring, Scope, SealedRecord, SecretName, SecretStorage, SecretsError, WrappedKey,
+    Zeroizing,
 };
 
 #[derive(Default)]
@@ -33,6 +34,21 @@ impl SecretStorage for Memory {
             .insert((scope.aad_label(), name.clone()), record.clone());
         Ok(())
     }
+    fn store_if(
+        &self,
+        scope: &Scope,
+        name: &SecretName,
+        expected: Option<&SealedRecord>,
+        record: &SealedRecord,
+    ) -> Result<(), SecretsError> {
+        let mut map = self.0.borrow_mut();
+        let key = (scope.aad_label(), name.clone());
+        if map.get(&key) != expected {
+            return Err(SecretsError::Conflict);
+        }
+        map.insert(key, record.clone());
+        Ok(())
+    }
     fn delete(&self, scope: &Scope, name: &SecretName) -> Result<bool, SecretsError> {
         Ok(self
             .0
@@ -52,8 +68,9 @@ impl SecretStorage for Memory {
     }
 }
 
-/// Not cryptography: an XOR pad and an FNV tag, both keyed by the scope, enough to exercise the suite.
-struct Toy;
+/// Not cryptography: a counter nonce, an XOR pad and an FNV tag, keyed by the scope, enough to exercise the suite.
+#[derive(Default)]
+struct Toy(Cell<u64>);
 
 fn fnv(parts: &[&[u8]]) -> u64 {
     let mut h: u64 = 0xcbf2_9ce4_8422_2325;
@@ -66,8 +83,8 @@ fn fnv(parts: &[&[u8]]) -> u64 {
     h
 }
 
-fn pad(scope: &Scope, i: usize) -> u8 {
-    fnv(&[scope.aad_label().as_bytes(), &i.to_be_bytes()]).to_be_bytes()[0] | 1
+fn pad(scope: &Scope, nonce: &[u8], i: usize) -> u8 {
+    fnv(&[scope.aad_label().as_bytes(), nonce, &i.to_be_bytes()]).to_be_bytes()[0] | 1
 }
 
 impl Keyring for Toy {
@@ -75,34 +92,37 @@ impl Keyring for Toy {
         "toy"
     }
     fn wrap(&self, scope: &Scope, key: &DataKey) -> Result<WrappedKey, SecretsError> {
-        let mut bytes: Vec<u8> = key
-            .as_bytes()
-            .iter()
-            .enumerate()
-            .map(|(i, b)| b ^ pad(scope, i))
-            .collect();
+        self.0.set(self.0.get() + 1);
+        let nonce = self.0.get().to_be_bytes();
+        let mut bytes = nonce.to_vec();
+        bytes.extend(
+            key.as_bytes()
+                .iter()
+                .enumerate()
+                .map(|(i, b)| b ^ pad(scope, &nonce, i)),
+        );
         let tag = fnv(&[scope.aad_label().as_bytes(), &bytes]);
         bytes.extend_from_slice(&tag.to_be_bytes());
-        Ok(WrappedKey {
-            keyring: "toy".to_owned(),
-            key_id: "1".to_owned(),
-            bytes,
-        })
+        Ok(WrappedKey::new("toy", "1", bytes))
     }
     fn unwrap(&self, scope: &Scope, wrapped: &WrappedKey) -> Result<DataKey, SecretsError> {
-        if wrapped.key_id != "1" {
+        if wrapped.keyring() != "toy" || wrapped.key_id() != "1" {
             return Err(SecretsError::KeyMismatch);
         }
-        let (body, tag) = wrapped
-            .bytes
-            .split_at_checked(32)
-            .ok_or(SecretsError::Tampered)?;
+        let bytes = wrapped.bytes();
+        if bytes.len() != 48 {
+            return Err(SecretsError::Tampered);
+        }
+        let (body, tag) = bytes.split_at(40);
         if tag != fnv(&[scope.aad_label().as_bytes(), body]).to_be_bytes() {
             return Err(SecretsError::Tampered);
         }
-        Ok(DataKey::from_bytes(core::array::from_fn(|i| {
-            body[i] ^ pad(scope, i)
-        })))
+        let (nonce, sealed) = body.split_at(8);
+        let mut key = Zeroizing::new([0u8; 32]);
+        for (i, b) in key.iter_mut().enumerate() {
+            *b = sealed[i] ^ pad(scope, nonce, i);
+        }
+        Ok(DataKey::from_bytes(key))
     }
     fn rewrap(&self, scope: &Scope, wrapped: &WrappedKey) -> Result<WrappedKey, SecretsError> {
         self.wrap(scope, &self.unwrap(scope, wrapped)?)
@@ -122,7 +142,7 @@ fn memory_storage_passes() {
 
 #[test]
 fn toy_keyring_passes() {
-    keyring_suite(|| Rc::new(Toy));
+    keyring_suite(|| Rc::new(Toy::default()));
 }
 
 #[test]
@@ -136,6 +156,15 @@ fn a_broken_storage_fails() {
         fn store(&self, s: &Scope, n: &SecretName, r: &SealedRecord) -> Result<(), SecretsError> {
             self.0.store(s, n, r)
         }
+        fn store_if(
+            &self,
+            s: &Scope,
+            n: &SecretName,
+            e: Option<&SealedRecord>,
+            r: &SealedRecord,
+        ) -> Result<(), SecretsError> {
+            self.0.store_if(s, n, e, r)
+        }
         fn delete(&self, s: &Scope, n: &SecretName) -> Result<bool, SecretsError> {
             self.0.delete(s, n).map(|_| true)
         }
@@ -144,4 +173,29 @@ fn a_broken_storage_fails() {
         }
     }
     storage_suite(|| Rc::new(AlwaysDeletes(Memory::default())));
+}
+
+#[test]
+#[should_panic(expected = "keyring check `unknown_key_id_refused` failed")]
+fn a_keyring_ignoring_key_ids_fails() {
+    struct Lax(Toy);
+    impl Keyring for Lax {
+        fn id(&self) -> &str {
+            self.0.id()
+        }
+        fn wrap(&self, s: &Scope, k: &DataKey) -> Result<WrappedKey, SecretsError> {
+            self.0.wrap(s, k)
+        }
+        fn unwrap(&self, s: &Scope, w: &WrappedKey) -> Result<DataKey, SecretsError> {
+            self.0
+                .unwrap(s, &WrappedKey::new(w.keyring(), "1", w.bytes().to_vec()))
+        }
+        fn rewrap(&self, s: &Scope, w: &WrappedKey) -> Result<WrappedKey, SecretsError> {
+            self.0.rewrap(s, w)
+        }
+        fn fingerprint(&self, s: &Scope, v: &[u8]) -> Result<String, SecretsError> {
+            self.0.fingerprint(s, v)
+        }
+    }
+    keyring_suite(|| Rc::new(Lax(Toy::default())));
 }

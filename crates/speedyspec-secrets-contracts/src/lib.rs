@@ -27,7 +27,9 @@ mod secret;
 
 pub use error::SecretsError;
 pub use name::{MAX_NAME_LEN, SecretName};
-pub use ports::{Cipher, Keyring, SecretStorage};
+pub use ports::{Cipher, KeyDerivation, Keyring, SecretStorage};
 pub use scope::Scope;
 pub use sealed::{RECORD_FORMAT, SealedRecord, SealedSecret, WrappedKey};
 pub use secret::{DATA_KEY_LEN, DataKey, Secret, SecretVersion};
+/// The zeroizing wrapper [`Cipher::open`] and [`Secret::new`] use, re-exported so callers name the same version.
+pub use zeroize::Zeroizing;

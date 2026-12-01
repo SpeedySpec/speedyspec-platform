@@ -2,7 +2,9 @@
 
 use std::fmt;
 
-use zeroize::{Zeroize, Zeroizing};
+use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
+
+use crate::SecretsError;
 
 /// Which of a secret's two versions to read: the one set last, or the one it replaced.
 ///
@@ -27,18 +29,10 @@ pub struct Secret {
 }
 
 impl Secret {
-    /// Takes ownership of the plaintext. The fingerprint is empty until [`Secret::with_fingerprint`] sets it.
-    pub fn from_bytes(value: Vec<u8>) -> Secret {
-        Secret {
-            value: Zeroizing::new(value),
-            fingerprint: String::new(),
-        }
-    }
-
-    /// Sets the fingerprint stored with the sealed value (16 hex characters, from the keyring at write time).
-    pub fn with_fingerprint(mut self, fingerprint: impl Into<String>) -> Secret {
-        self.fingerprint = fingerprint.into();
-        self
+    /// The plaintext, with the fingerprint stored beside it when it was sealed (16 hex characters, from the
+    /// keyring at write time). A secret always carries its fingerprint.
+    pub fn new(value: Zeroizing<Vec<u8>>, fingerprint: String) -> Secret {
+        Secret { value, fingerprint }
     }
 
     /// The plaintext.
@@ -62,12 +56,30 @@ impl fmt::Debug for Secret {
 pub const DATA_KEY_LEN: usize = 32;
 
 /// A 32-byte symmetric key: a data key that seals one value, a master key, or a subkey derived from one.
-/// Zeroized on drop; `Debug` never shows the bytes. A SpeedySpec type with no counterpart in the proposal.
-pub struct DataKey([u8; DATA_KEY_LEN]);
+///
+/// It lives in one heap box that is zeroized on drop, and never hands out a copy: [`DataKey::as_bytes`] lends the
+/// bytes, and there is no `Clone` or `Copy`. `Debug` never shows them. A SpeedySpec type with no counterpart in the
+/// proposal.
+pub struct DataKey(Box<[u8; DATA_KEY_LEN]>);
 
 impl DataKey {
-    pub fn from_bytes(bytes: [u8; DATA_KEY_LEN]) -> DataKey {
-        DataKey(bytes)
+    /// Moves `bytes` into the key's box; the argument is zeroized when it drops.
+    pub fn from_bytes(bytes: Zeroizing<[u8; DATA_KEY_LEN]>) -> DataKey {
+        let mut key = Box::new([0u8; DATA_KEY_LEN]);
+        key.copy_from_slice(bytes.as_ref());
+        DataKey(key)
+    }
+
+    /// Copies `bytes` into the key's box. [`SecretsError::Invalid`] unless it is exactly [`DATA_KEY_LEN`] bytes.
+    pub fn from_slice(bytes: &[u8]) -> Result<DataKey, SecretsError> {
+        if bytes.len() != DATA_KEY_LEN {
+            return Err(SecretsError::Invalid(format!(
+                "a key is {DATA_KEY_LEN} bytes"
+            )));
+        }
+        let mut key = Box::new([0u8; DATA_KEY_LEN]);
+        key.copy_from_slice(bytes);
+        Ok(DataKey(key))
     }
 
     pub fn as_bytes(&self) -> &[u8; DATA_KEY_LEN] {
@@ -77,9 +89,11 @@ impl DataKey {
 
 impl Drop for DataKey {
     fn drop(&mut self) {
-        self.0.zeroize();
+        self.0.as_mut().zeroize();
     }
 }
+
+impl ZeroizeOnDrop for DataKey {}
 
 impl fmt::Debug for DataKey {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {

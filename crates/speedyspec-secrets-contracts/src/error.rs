@@ -13,6 +13,7 @@ use speedyspec_wp_hooks_contracts::HookError;
 /// No variant ever carries a secret's plaintext, a data key or a master key. The strings name what failed (a
 /// backend, a field, a rule), never a value.
 #[derive(Debug, Clone)]
+#[non_exhaustive]
 pub enum SecretsError {
     /// No secret has that name in that scope.
     NotFound,
@@ -24,6 +25,8 @@ pub enum SecretsError {
     KeyMismatch,
     /// The caller may not do this.
     Denied,
+    /// A compare-and-swap write found another record than the one it expected (a concurrent writer won).
+    Conflict,
     /// A bad name, value or encoding; the message names the rule, never the value.
     Invalid(String),
     /// The storage failed (a database or KV write).
@@ -42,6 +45,9 @@ impl fmt::Display for SecretsError {
                 f.write_str("the secret was sealed under a master key this keyring does not hold")
             }
             SecretsError::Denied => f.write_str("not allowed to manage secrets"),
+            SecretsError::Conflict => {
+                f.write_str("the secret changed since it was read; another writer won")
+            }
             SecretsError::Invalid(e) => write!(f, "invalid secret: {e}"),
             SecretsError::Storage(e) => write!(f, "the secret storage failed: {e}"),
             SecretsError::Hook(e) => write!(f, "a hook failed: {e}"),
