@@ -2081,7 +2081,7 @@ dependencies = [
 
 [[package]]
 name = "speedyspec-wp-query-contracts"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "speedyspec-php-serialize",
  "speedyspec-wp-hooks-contracts",

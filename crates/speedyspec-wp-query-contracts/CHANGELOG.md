@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.2](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-wp-query-contracts-v0.2.1...speedyspec-wp-query-contracts-v0.2.2) (2026-12-01)
+
+
+### Features
+
+* **query-contracts:** the loop, the conditionals, and the ports they read (WP_Query phase 4) ([#49](https://github.com/SpeedySpec/speedyspec-platform/issues/49)) ([6ac0782](https://github.com/SpeedySpec/speedyspec-platform/commit/6ac0782f7f16e1b14bdcc64870f80f098db93c75))
+
 ## [0.2.1](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-wp-query-contracts-v0.2.0...speedyspec-wp-query-contracts-v0.2.1) (2026-11-30)
 
 

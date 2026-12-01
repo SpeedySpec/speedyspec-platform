@@ -1,6 +1,6 @@
 [package]
 name = "speedyspec-wp-query-contracts"
-version = "0.2.1"
+version = "0.2.2"
 description = "WordPress's query classes contracts: the meta query, date query and WP_Query parse states, their ports and errors."
 edition.workspace = true
 rust-version.workspace = true
