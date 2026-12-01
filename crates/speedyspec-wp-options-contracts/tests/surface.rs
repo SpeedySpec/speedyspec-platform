@@ -8,8 +8,8 @@ use std::rc::Rc;
 use speedyspec_wp_hooks_contracts::{HookError, HookValue};
 use speedyspec_wp_object_cache_contracts::ObjectCacheError;
 use speedyspec_wp_options_contracts::{
-    Autoload, AutoloadRequest, ConditionalOptions, ConditionalWrite, FromOptionValue, Options,
-    OptionsError, TypedOptions, php_empty, php_string,
+    Autoload, AutoloadRequest, ConditionalOptions, ConditionalWrite, FromOptionValue,
+    NetworkOptions, Options, OptionsError, TypedOptions, php_empty, php_string,
 };
 
 /// Options held in memory: enough to drive the facade and the compare-and-swap shape.
@@ -364,4 +364,122 @@ fn autoload_values_round_trip() {
         AutoloadRequest::from_value(&HookValue::Bool(false)),
         AutoloadRequest::Bool(false)
     );
+}
+
+/// Network options held in memory; records the network id of the last call.
+#[derive(Default)]
+struct FakeNetwork {
+    rows: RefCell<Vec<(String, HookValue)>>,
+    last_id: RefCell<Option<Option<u64>>>,
+}
+
+impl NetworkOptions for FakeNetwork {
+    fn get_network_option(
+        &self,
+        network_id: Option<u64>,
+        name: &str,
+        default: Option<HookValue>,
+    ) -> Result<HookValue, OptionsError> {
+        *self.last_id.borrow_mut() = Some(network_id);
+        Ok(self
+            .rows
+            .borrow()
+            .iter()
+            .find(|(n, _)| n == name)
+            .map(|(_, v)| v.clone())
+            .unwrap_or_else(|| default.unwrap_or(HookValue::Bool(false))))
+    }
+
+    fn add_network_option(
+        &self,
+        network_id: Option<u64>,
+        name: &str,
+        value: HookValue,
+    ) -> Result<bool, OptionsError> {
+        *self.last_id.borrow_mut() = Some(network_id);
+        if self.rows.borrow().iter().any(|(n, _)| n == name) {
+            return Ok(false);
+        }
+        self.rows.borrow_mut().push((name.to_string(), value));
+        Ok(true)
+    }
+
+    fn update_network_option(
+        &self,
+        network_id: Option<u64>,
+        name: &str,
+        value: HookValue,
+    ) -> Result<bool, OptionsError> {
+        *self.last_id.borrow_mut() = Some(network_id);
+        let mut rows = self.rows.borrow_mut();
+        match rows.iter_mut().find(|(n, _)| n == name) {
+            Some(slot) if slot.1 == value => Ok(false),
+            Some(slot) => {
+                slot.1 = value;
+                Ok(true)
+            }
+            None => {
+                rows.push((name.to_string(), value));
+                Ok(true)
+            }
+        }
+    }
+
+    fn delete_network_option(
+        &self,
+        network_id: Option<u64>,
+        name: &str,
+    ) -> Result<bool, OptionsError> {
+        *self.last_id.borrow_mut() = Some(network_id);
+        let mut rows = self.rows.borrow_mut();
+        let before = rows.len();
+        rows.retain(|(n, _)| n != name);
+        Ok(rows.len() != before)
+    }
+}
+
+#[test]
+fn network_options_is_object_safe() {
+    let options: Rc<dyn NetworkOptions> = Rc::new(FakeNetwork::default());
+    assert_eq!(
+        options.get_network_option(Some(2), "k", None).unwrap(),
+        HookValue::Bool(false)
+    );
+    assert!(
+        options
+            .add_network_option(Some(2), "k", HookValue::Int(1))
+            .unwrap()
+    );
+    assert!(
+        !options
+            .add_network_option(Some(2), "k", HookValue::Int(2))
+            .unwrap()
+    );
+    assert!(
+        options
+            .update_network_option(Some(2), "k", HookValue::Int(3))
+            .unwrap()
+    );
+    assert_eq!(
+        options
+            .get_network_option(Some(2), "k", Some(HookValue::Int(9)))
+            .unwrap(),
+        HookValue::Int(3)
+    );
+    assert!(options.delete_network_option(Some(2), "k").unwrap());
+    assert!(!options.delete_network_option(Some(2), "k").unwrap());
+}
+
+#[test]
+fn network_none_means_current() {
+    let fake = Rc::new(FakeNetwork::default());
+    let options: Rc<dyn NetworkOptions> = fake.clone();
+    options.get_network_option(None, "k", None).unwrap();
+    assert_eq!(*fake.last_id.borrow(), Some(None));
+    options.delete_network_option(Some(5), "k").unwrap();
+    assert_eq!(*fake.last_id.borrow(), Some(Some(5)));
+    options
+        .update_network_option(None, "k", HookValue::Null)
+        .unwrap();
+    assert_eq!(*fake.last_id.borrow(), Some(None));
 }
