@@ -2055,7 +2055,7 @@ dependencies = [
 
 [[package]]
 name = "speedyspec-wp-options-contracts"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "speedyspec-data",
  "speedyspec-wp-hooks-contracts",
