@@ -1,5 +1,6 @@
-//! [`Options`]: the option API other seams call, and [`ConditionalOptions`], its compare-and-swap extension (the
-//! ports; the options seam's `OptionsApi` implements both).
+//! [`Options`]: the option API other seams call, [`ConditionalOptions`], its compare-and-swap extension, and
+//! [`NetworkOptions`], the network-scoped option functions (the ports; the options seam's `OptionsApi` implements
+//! all three).
 
 use speedyspec_wp_hooks_contracts::HookValue;
 
@@ -62,4 +63,44 @@ pub trait ConditionalOptions: Options {
 
     /// The bytes `update_option` would store for `value` (`maybe_serialize`).
     fn serialized_form(&self, value: &HookValue) -> Result<Vec<u8>, OptionsError>;
+}
+
+/// WordPress's network option functions, one method per `option.php` function, with every filter and action
+/// WordPress runs (Interface Segregation: callers that need no network scope depend on [`Options`] alone).
+///
+/// A `network_id` of `None` is PHP's `null`: the current network. `get_site_option`, `add_site_option`,
+/// `update_site_option` and `delete_site_option` are wrappers that pass `null`, so they are these methods with
+/// `None`.
+pub trait NetworkOptions {
+    /// `get_network_option( $network_id, $option, $default_value )`; `default` `None` is a call with two arguments
+    /// (the default is `false`).
+    fn get_network_option(
+        &self,
+        network_id: Option<u64>,
+        name: &str,
+        default: Option<HookValue>,
+    ) -> Result<HookValue, OptionsError>;
+
+    /// `add_network_option( $network_id, $option, $value )`: an existing option is not updated; `false` then.
+    fn add_network_option(
+        &self,
+        network_id: Option<u64>,
+        name: &str,
+        value: HookValue,
+    ) -> Result<bool, OptionsError>;
+
+    /// `update_network_option( $network_id, $option, $value )`: adds the option when it does not exist yet.
+    fn update_network_option(
+        &self,
+        network_id: Option<u64>,
+        name: &str,
+        value: HookValue,
+    ) -> Result<bool, OptionsError>;
+
+    /// `delete_network_option( $network_id, $option )`.
+    fn delete_network_option(
+        &self,
+        network_id: Option<u64>,
+        name: &str,
+    ) -> Result<bool, OptionsError>;
 }
