@@ -1909,6 +1909,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "speedyspec-secrets-contracts"
+version = "0.1.0"
+dependencies = [
+ "proptest",
+ "speedyspec-wp-hooks-contracts",
+ "zeroize",
+]
+
+[[package]]
 name = "speedyspec-transport-contracts"
 version = "0.2.0"
 dependencies = [

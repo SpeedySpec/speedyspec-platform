@@ -144,6 +144,12 @@
       "component": "speedyspec-runtime-contract",
       "changelog-path": "CHANGELOG.md"
     },
+    "crates/speedyspec-secrets-contracts": {
+      "component": "speedyspec-secrets-contracts",
+      "changelog-path": "CHANGELOG.md",
+      "initial-version": "0.1.0",
+      "release-as": "0.1.0"
+    },
     "crates/speedyspec-transport-contracts": {
       "component": "speedyspec-transport-contracts",
       "changelog-path": "CHANGELOG.md"
