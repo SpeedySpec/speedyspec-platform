@@ -1,5 +1,5 @@
 //! The ports `WP_Query` reaches code through that is not ported yet: the taxonomy API, the term functions, the
-//! user functions, the comment functions and the menu item cache.
+//! user functions, the comment functions, the menu item cache, and the link templates.
 //!
 //! The taxonomy port rebinds these when it lands. Until then the PHP adapters call WordPress's own functions, and
 //! each method's neutral answer is what an adapter gives where its PHP target is not declared (a worker that has
@@ -81,6 +81,13 @@ pub trait Terms {
 
     /// `get_object_taxonomies( $object_type )` (L2330). Neutral: `array()`.
     fn object_taxonomies(&self, object_type: &PhpValue) -> Result<PhpValue, QueryError>;
+
+    /// `array_keys( $wp_taxonomies )`, as `is_tax()` intersects its argument with the registered taxonomies
+    /// (L4421): each name as PHP holds the key (an all-digit name is an int), in registration order. Provided, so an
+    /// implementation written before it still compiles. Neutral: none, no taxonomy registered.
+    fn taxonomy_names(&self) -> Result<Vec<PhpValue>, QueryError> {
+        Ok(Vec::new())
+    }
 }
 
 /// The user functions `parse_search()` and `get_queried_object()` call, and phase 3's `get_posts()`.
@@ -118,4 +125,29 @@ pub trait Comments {
 pub trait MenuItems {
     /// `update_menu_item_cache( $posts )`, the posts as `get_posts()` holds them. Neutral: nothing.
     fn update_menu_item_cache(&self, posts: &PhpValue) -> Result<(), QueryError>;
+}
+
+/// link-template.php's functions and pluggable.php's `wp_redirect()`, as `wp_old_slug_redirect()` and
+/// `wp_random_content_redirect()` build and send their redirects (query.php L1148–1169, L1840–1842). The
+/// link-template port binds its own implementation at [`LINKS`](crate::LINKS) when it lands.
+///
+/// Neutral: a site without permalinks that redirects nowhere: `''` links, links not slashed, and no redirect.
+pub trait Links {
+    /// `get_permalink( $post )` (link-template.php L174), the `post_link`, `page_link` and other filters included:
+    /// its answer as PHP gives it (a string, or `false`). Neutral: `''`.
+    fn get_permalink(&self, post: &PhpValue) -> Result<PhpValue, QueryError>;
+
+    /// `user_trailingslashit( $link, $type_of_url )` (L47), its `user_trailingslashit` filter included, bytes.
+    /// Neutral: `untrailingslashit( $link )`, the answer without trailing slashes (no permalinks, so
+    /// `use_trailing_slashes` is off): `link` with every trailing `/` and `\` removed.
+    fn user_trailingslashit(&self, link: &[u8], type_of_url: &[u8]) -> Result<Vec<u8>, QueryError>;
+
+    /// `trailingslashit( $text )` (formatting.php L2883), bytes: `text` with its trailing `/` and `\` removed,
+    /// then one `/`. It runs no PHP. Neutral: that, WordPress's own answer.
+    fn trailingslashit(&self, text: &[u8]) -> Vec<u8>;
+
+    /// `wp_redirect( $location, $status )` (pluggable.php L1495), its `wp_redirect` and `wp_redirect_status` filters
+    /// included: its answer, `false` where the filter emptied the location, else `true` once the headers are sent.
+    /// The caller ends the request. Neutral: `false`, no redirect.
+    fn redirect(&self, location: &PhpValue, status: i64) -> Result<bool, QueryError>;
 }

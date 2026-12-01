@@ -25,3 +25,13 @@ pub const USERS: &str = "SpeedySpec\\WpQuery\\Users";
 /// The key the comment functions port ([`Comments`](crate::Comments)) binds under. It lives in the contracts so a
 /// comments port can bind its own implementation here without depending on the query's PHP crate.
 pub const COMMENTS: &str = "SpeedySpec\\WpQuery\\Comments";
+
+/// The key the `WP_Query` loop and postdata implementation ([`QueryLoop`](crate::QueryLoop)) binds under.
+pub const QUERY_LOOP: &str = "SpeedySpec\\WpQuery\\QueryLoop";
+
+/// The key the `WP_Query` conditionals implementation ([`QueryConditionals`](crate::QueryConditionals)) binds under.
+pub const QUERY_CONDITIONALS: &str = "SpeedySpec\\WpQuery\\QueryConditionals";
+
+/// The key the link templates port ([`Links`](crate::Links)) binds under. It lives in the contracts so the
+/// link-template port can bind its own implementation here without depending on the query's PHP crate.
+pub const LINKS: &str = "SpeedySpec\\WpQuery\\Links";

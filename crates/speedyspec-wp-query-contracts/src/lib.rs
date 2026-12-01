@@ -18,6 +18,12 @@
 //!   builds and filters.
 //! - [`PostMimeTypes`], [`SqlText`], [`QueryClock`] and [`HookRegistry`] are the ports `get_posts()` adds;
 //!   [`Comments`] and [`MenuItems`] reach the comment functions and the menu item cache, not ported yet.
+//! - [`QueryLoop`] is `WP_Query`'s loop, comment loop and postdata (`have_posts()`, `the_post()`,
+//!   `setup_postdata()`, `generate_postdata()`, `reset_postdata()` and the rest), with [`PostData`] the nine
+//!   elements `generate_postdata()` gives. [`QueryConditionals`] is the `is_*()` methods that take arguments or read
+//!   options.
+//! - [`Globals`] (the PHP globals the loop writes), [`RewriteRules`], [`Responses`] and [`Random`] are the ports
+//!   query.php's functions add; [`Links`] reaches the link templates and `wp_redirect()`, not ported yet.
 //! - [`ClauseSql`] and the other SQL text the operations take and give are bytes, as PHP's strings are.
 
 #[cfg(feature = "conformance")]
@@ -25,6 +31,7 @@ pub mod conformance;
 mod date;
 mod error;
 mod keys;
+mod loop_;
 mod meta;
 mod ports;
 mod query;
@@ -34,13 +41,18 @@ mod unported;
 pub use date::{DateQueries, DateQueryState};
 pub use error::QueryError;
 pub use keys::{
-    COMMENTS, DATE_QUERIES, META_QUERIES, QUERY_PARSER, QUERY_RUNNER, TAX_QUERY, TERMS, USERS,
+    COMMENTS, DATE_QUERIES, LINKS, META_QUERIES, QUERY_CONDITIONALS, QUERY_LOOP, QUERY_PARSER,
+    QUERY_RUNNER, TAX_QUERY, TERMS, USERS,
 };
+pub use loop_::{PostData, QueryConditionals, QueryLoop};
 pub use meta::{ClauseSql, MetaQueries, MetaQueryState};
 pub use ports::{
-    DateParser, Escaper, Formatting, HookRegistry, MetaTables, Notices, ObjectStrings,
-    ObjectValues, PostMimeTypes, PostObjects, QueryClock, Request, SqlText, Translator,
+    DateParser, Escaper, Formatting, Globals, HookRegistry, MetaTables, Notices, ObjectStrings,
+    ObjectValues, PostMimeTypes, PostObjects, QueryClock, Random, Request, Responses, RewriteRules,
+    SqlText, Translator,
 };
 pub use query::{QueryFlags, QueryParser, QueryState, Slot};
 pub use run::{Clauses, QueryRunner};
-pub use unported::{Comments, MenuItems, ParsedTaxQuery, QueryVarTaxonomy, TaxQuery, Terms, Users};
+pub use unported::{
+    Comments, Links, MenuItems, ParsedTaxQuery, QueryVarTaxonomy, TaxQuery, Terms, Users,
+};
