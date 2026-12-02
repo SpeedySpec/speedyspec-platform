@@ -26,3 +26,19 @@ pub const USER_LOOKUP: &str = "SpeedySpec\\WpUsers\\UserLookup";
 pub const TRANSLATOR: &str = "SpeedySpec\\WpUsers\\Translator";
 /// [`Notices`](crate::Notices).
 pub const NOTICES: &str = "SpeedySpec\\WpUsers\\Notices";
+/// The users table's repository ([`UserRepository`](crate::UserRepository)).
+pub const USER_REPOSITORY: &str = "SpeedySpec\\WpUsers\\UserRepository";
+/// The users read surface ([`Users`](crate::Users)).
+pub const USERS: &str = "SpeedySpec\\WpUsers\\Users";
+/// `get_userdata()` ([`UserById`](crate::UserById)).
+pub const USER_BY_ID: &str = "SpeedySpec\\WpUsers\\UserById";
+/// `get_user_by()` ([`UserByField`](crate::UserByField)).
+pub const USER_BY_FIELD: &str = "SpeedySpec\\WpUsers\\UserByField";
+/// `cache_users()` ([`UserCacheWarmer`](crate::UserCacheWarmer)).
+pub const USER_CACHE_WARMER: &str = "SpeedySpec\\WpUsers\\UserCacheWarmer";
+/// [`Formatting`](crate::Formatting).
+pub const FORMATTING: &str = "SpeedySpec\\WpUsers\\Formatting";
+/// [`Microtime`](crate::Microtime).
+pub const MICROTIME: &str = "SpeedySpec\\WpUsers\\Microtime";
+/// [`CacheCleaners`](crate::CacheCleaners).
+pub const CACHE_CLEANERS: &str = "SpeedySpec\\WpUsers\\CacheCleaners";
