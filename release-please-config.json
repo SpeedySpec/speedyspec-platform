@@ -259,9 +259,7 @@
     },
     "crates/speedyspec-wp-users-contracts": {
       "component": "speedyspec-wp-users-contracts",
-      "changelog-path": "CHANGELOG.md",
-      "initial-version": "0.1.0",
-      "release-as": "0.1.0"
+      "changelog-path": "CHANGELOG.md"
     },
     "crates/speedyspec-wp-utf8": {
       "component": "speedyspec-wp-utf8",
