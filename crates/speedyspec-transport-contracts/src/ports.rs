@@ -19,6 +19,11 @@ pub trait BindingStore {
     /// Sets (or replaces) the binding of `operation` on `transport`.
     fn bind(&self, operation: &str, transport: &str, config: Value);
     fn binding(&self, operation: &str, transport: &str) -> Option<Value>;
+    /// Removes the binding of `operation` on `transport`; others are kept, and an absent one is a no-op. The
+    /// default removes nothing: a store that keeps bindings overrides it.
+    fn unbind(&self, operation: &str, transport: &str) {
+        let _ = (operation, transport);
+    }
     /// Every binding as `(operation, transport, config)`, ordered by operation, then transport.
     fn bindings(&self) -> Vec<(String, String, Value)>;
 }
