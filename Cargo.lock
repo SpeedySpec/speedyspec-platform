@@ -2159,6 +2159,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "speedyspec-wp-users-contracts"
+version = "0.1.0"
+dependencies = [
+ "speedyspec-php-serialize",
+ "speedyspec-wp-hooks-contracts",
+]
+
+[[package]]
 name = "speedyspec-wp-utf8"
 version = "0.6.0"
 dependencies = [
