@@ -17,6 +17,9 @@ fn dependency(handle: &str, deps: &[&str]) -> Dependency {
         before: vec!["a".to_owned()],
         after: vec!["b".to_owned()],
         translations_path: String::new(),
+        conditional: String::new(),
+        rtl_src: (handle == "lib").then(|| "/lib-rtl.css".to_owned()),
+        rtl_replace: false,
     }
 }
 
@@ -77,6 +80,9 @@ fn dependencies_are_object_safe_and_load_dependencies_first() {
     assert_eq!(deps.translations("app").as_deref(), Some("{}"));
     assert_eq!(deps.base_url(), "https://example.test");
     assert_eq!(deps.content_url(), "https://example.test/wp-content");
+    let lib = deps.registered("lib").unwrap();
+    assert_eq!(lib.rtl_src.as_deref(), Some("/lib-rtl.css"));
+    assert!(!lib.rtl_replace && lib.conditional.is_empty());
 }
 
 #[test]

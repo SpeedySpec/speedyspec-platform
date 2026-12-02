@@ -23,6 +23,14 @@ pub struct Dependency {
     pub after: Vec<String>,
     /// The directory its translation files are read from.
     pub translations_path: String,
+    /// A style's conditional comment (`extra['conditional']`, such as `lt IE 9`); empty for none. A style with one is
+    /// not printed (`WP_Styles::do_item()`).
+    pub conditional: String,
+    /// A style's right-to-left stylesheet, as `WP_Styles::do_item()` resolves it when the text direction is
+    /// right-to-left and the style has `rtl` data; `None` otherwise (and for a script).
+    pub rtl_src: Option<String>,
+    /// Whether [`rtl_src`](Self::rtl_src) replaces the stylesheet (`rtl` data `'replace'`) rather than following it.
+    pub rtl_replace: bool,
 }
 
 /// Which registry a [`Dependencies`] reads.

@@ -12,7 +12,8 @@ Part of the [SpeedySpec platform](https://github.com/SpeedySpec/speedyspec-platf
 ## What it gives you
 
 - `Dependencies`: the queue, registrations, load order, URLs and translations of `wp_scripts()` or `wp_styles()`.
-- `Dependency` and `DependencyKind`: a registration and which registry it is in.
+- `Dependency` and `DependencyKind`: a registration (with a style's conditional comment and right-to-left
+  stylesheet) and which registry it is in.
 - `ScriptModules`: script module URLs by id.
 - `keys`: the container keys.
 
