@@ -2088,11 +2088,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "speedyspec-wp-screen-contracts"
+version = "0.1.0"
+
+[[package]]
+name = "speedyspec-wp-scripts-contracts"
+version = "0.1.0"
+
+[[package]]
 name = "speedyspec-wp-shortcode-contracts"
 version = "0.6.0"
 dependencies = [
  "speedyspec-hooks",
 ]
+
+[[package]]
+name = "speedyspec-wp-sites-contracts"
+version = "0.1.0"
 
 [[package]]
 name = "speedyspec-wp-taxonomy-contracts"

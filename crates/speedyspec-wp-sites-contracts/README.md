@@ -1,0 +1,43 @@
+# speedyspec-wp-sites-contracts
+
+[![crates.io](https://img.shields.io/crates/v/speedyspec-wp-sites-contracts.svg)](https://crates.io/crates/speedyspec-wp-sites-contracts)
+[![docs.rs](https://docs.rs/speedyspec-wp-sites-contracts/badge.svg)](https://docs.rs/speedyspec-wp-sites-contracts)
+![MIT](https://img.shields.io/badge/license-MIT-blue.svg)
+
+WordPress's multisite contracts for the admin shell: a user's sites, site URLs and switching.
+
+Part of the [SpeedySpec platform](https://github.com/SpeedySpec/speedyspec-platform).
+**Role:** contracts. **Seam:** [`sites`](https://github.com/SpeedySpec/speedyspec-guide/tree/main/seams/sites).
+
+## What it gives you
+
+- `MySites`: `blogs_of_user`, `site`, `home_url`, `rest_url`, `switch_to` and `restore`.
+- `UserSite`: a site's id and name.
+- `keys::MY_SITES`: the container key.
+
+## Install
+
+```sh
+cargo add speedyspec-wp-sites-contracts
+```
+
+## Requirements
+
+Rust 1.99.
+
+## Example
+
+```rust
+use speedyspec_wp_sites_contracts::UserSite;
+
+let site = UserSite { id: 1, name: "Main".to_owned() };
+assert_eq!(site.clone(), site);
+```
+
+## Versioning
+
+SemVer, 0.x: a minor version may break the API. MSRV is Rust 1.99.
+
+## License
+
+MIT

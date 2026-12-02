@@ -121,3 +121,11 @@ pub trait ScriptSources {
     /// `WP_LANG_DIR`.
     fn lang_dir(&self) -> String;
 }
+
+/// WordPress's `$wp_textdomain_registry` (`WP_Textdomain_Registry`), for plugin and theme text domains.
+pub trait TextDomainDirectories {
+    /// `get( $domain, $locale )`: the directory (with a trailing slash) holding the domain's files for the locale.
+    /// Custom paths from `load_plugin_textdomain()` and `load_theme_textdomain()` come first, then
+    /// `WP_LANG_DIR/plugins` and `WP_LANG_DIR/themes` (a just-in-time lookup). `None` is PHP's `false`.
+    fn directory(&self, domain: &str, locale: &str) -> Result<Option<String>, PortError>;
+}
