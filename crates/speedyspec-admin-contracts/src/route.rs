@@ -5,7 +5,7 @@ use std::fmt;
 use std::rc::Rc;
 
 use speedyspec_operation_contracts::Value;
-use speedyspec_rest_contracts::RestMethod;
+use speedyspec_rest_contracts::{RestMethod, header_key};
 
 use crate::{AdminError, RouteName};
 
@@ -18,6 +18,20 @@ pub struct AdminCall {
     pub query: BTreeMap<String, Value>,
     pub body: Value,
     pub user: Option<u64>,
+    /// The request's headers, names lower-case with `-` written as `_`, as `WP_REST_Request` stores them.
+    pub headers: BTreeMap<String, Vec<String>>,
+    /// The request body as sent (a screen post reads it form-encoded).
+    pub raw_body: Vec<u8>,
+}
+
+impl AdminCall {
+    /// The first value of header `name` (any case, `-` or `_`).
+    pub fn header(&self, name: &str) -> Option<&str> {
+        self.headers
+            .get(&header_key(name))
+            .and_then(|values| values.first())
+            .map(String::as_str)
+    }
 }
 
 /// An admin route's answer.

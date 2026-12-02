@@ -1,11 +1,18 @@
 //! The admin contracts' surface: identifiers validate, the menu and the "not available yet" reply keep the shapes the
 //! detached admin reads, and every port stays object-safe.
 
+use std::collections::BTreeMap;
+use std::rc::Rc;
+
 use speedyspec_admin_contracts::{
-    AdminPath, ContractId, MenuEntry, MenuSource, MenuTree, PageCapabilityFilter, PageDataSource,
-    PageRegistry, PlainRouteHandler, RouteName, RouteRegistry, unavailable_reply, with_unavailable,
+    AdminCall, AdminContext, AdminError, AdminPath, CapturedAsset, CapturedAssets, CapturedOutput,
+    ClassicAdmin, ClassicEnvironment, ContractId, FormPost, Interrupted, MenuEntry, MenuSource,
+    MenuTree, OriginPattern, PageCapabilityFilter, PageDataSource, PageRegistry, PlainRouteHandler,
+    RedirectTarget, Registrar, RouteName, RouteRegistry, ScreenCallback, ScreenEntry, ScreenScope,
+    unavailable_reply, with_unavailable,
 };
 use speedyspec_operation_contracts::Value;
+use speedyspec_rest_contracts::RestMethod;
 
 fn path(p: &str) -> AdminPath {
     AdminPath::new(p).unwrap()
@@ -14,8 +21,9 @@ fn path(p: &str) -> AdminPath {
 #[test]
 fn ids_validate() {
     assert!(AdminPath::new("").is_err());
-    assert!(AdminPath::new("/x.php").is_err());
-    assert!(AdminPath::new("a b").is_err());
+    assert!(AdminPath::new("/x.php").is_ok());
+    assert!(AdminPath::new("a b").is_ok());
+    assert_eq!(AdminPath::new("/x y.php").unwrap().as_str(), "/x y.php");
     assert!(AdminPath::new("admin.php?page=acme").is_ok());
     assert!(ContractId::new("core/settings-general").is_ok());
     assert!(ContractId::new("Core/x").is_err());
@@ -47,7 +55,7 @@ fn menu_tree_shape() {
     let child = Value::map([
         ("path", Value::from("update-core.php")),
         ("label", Value::from("Updates")),
-        ("icon", Value::Null),
+        ("icon", Value::from("")),
         ("count", Value::Int(3)),
         ("children", Value::List(vec![])),
     ]);
@@ -106,4 +114,189 @@ fn ports_are_object_safe() {
     fn _plain(_: &dyn PlainRouteHandler) {}
     fn _data(_: &dyn PageDataSource) {}
     fn _cap(_: &dyn PageCapabilityFilter) {}
+}
+
+struct Fake;
+
+impl ScreenCallback for Fake {
+    fn call(&self) -> Result<(), AdminError> {
+        Ok(())
+    }
+}
+
+struct FakeScope;
+
+impl ScreenScope for FakeScope {
+    fn do_action(&self, hook: &str, _: &[Value]) -> Result<String, Interrupted> {
+        Ok(hook.to_owned())
+    }
+    fn capture_action(&self, _: &str, _: &[Value]) -> Vec<CapturedOutput> {
+        vec![CapturedOutput {
+            html: "x".into(),
+            error: false,
+        }]
+    }
+    fn capture_assets(&self, run: &mut dyn FnMut()) -> CapturedAssets {
+        run();
+        CapturedAssets {
+            scripts: vec![],
+            styles: vec![],
+            ajaxurl: "/ajax".into(),
+        }
+    }
+    fn call_page(&self, _: &str) -> Result<String, Interrupted> {
+        Err(Interrupted::Exited)
+    }
+}
+
+impl ClassicEnvironment for Fake {
+    fn enter_screen(
+        &self,
+        _: &ScreenEntry,
+        _: Option<&FormPost>,
+    ) -> Result<Box<dyn ScreenScope>, AdminError> {
+        Ok(Box::new(FakeScope))
+    }
+}
+
+impl ClassicAdmin for Fake {
+    fn plugin_page_hook(&self, page: &str) -> Option<String> {
+        Some(page.to_owned())
+    }
+    fn user_can_access(&self, _: &AdminPath, user: Option<u64>) -> bool {
+        user.is_some()
+    }
+    fn page_title(&self) -> String {
+        "T".into()
+    }
+    fn page_parent(&self) -> Option<String> {
+        None
+    }
+    fn resolve_legacy(&self, _: &str, _: Option<u64>) -> Option<Value> {
+        None
+    }
+    fn importer_screen(&self, _: &str) -> Option<Value> {
+        None
+    }
+}
+
+#[test]
+fn classic_ports_are_object_safe_and_callable() {
+    let callback: &dyn ScreenCallback = &Fake;
+    assert_eq!(callback.call(), Ok(()));
+
+    let env: &dyn ClassicEnvironment = &Fake;
+    let entry = ScreenEntry {
+        screen_id: "dashboard".into(),
+        query: BTreeMap::new(),
+        pagenow: None,
+        hook_suffix: None,
+        plugin_page: None,
+        title: None,
+        parent_file: None,
+        submenu_file: None,
+        typenow: None,
+    };
+    let scope = env.enter_screen(&entry, None).unwrap();
+    assert_eq!(scope.do_action("admin_head", &[]).unwrap(), "admin_head");
+    assert_eq!(scope.capture_action("admin_notices", &[]).len(), 1);
+    let mut ran = false;
+    let assets = scope.capture_assets(&mut || ran = true);
+    assert!(ran && assets.ajaxurl == "/ajax");
+    assert_eq!(scope.call_page("x"), Err(Interrupted::Exited));
+
+    let admin: &dyn ClassicAdmin = &Fake;
+    assert_eq!(admin.plugin_page_hook("acme").as_deref(), Some("acme"));
+    assert!(admin.user_can_access(&path("index.php"), Some(1)));
+    assert_eq!(admin.page_title(), "T");
+}
+
+#[test]
+fn registrar_is_a_shared_callback() {
+    let registrar: Registrar = Rc::new(|_pages, _routes| {});
+    let _ = registrar.clone();
+}
+
+#[test]
+fn call_headers_are_found_by_any_spelling() {
+    let call = AdminCall {
+        route: RouteName::new("ss-admin-api/router").unwrap(),
+        method: RestMethod::Get,
+        path_params: BTreeMap::new(),
+        query: BTreeMap::new(),
+        body: Value::Null,
+        user: None,
+        headers: BTreeMap::from([("x_ss_admin_base".to_owned(), vec!["https://a/".to_owned()])]),
+        raw_body: Vec::new(),
+    };
+    assert_eq!(call.header("X-SS-Admin-Base"), Some("https://a/"));
+    assert_eq!(call.header("x_ss_admin_base"), Some("https://a/"));
+    assert_eq!(call.header("x-other"), None);
+}
+
+#[test]
+fn redirect_target_shape() {
+    let target = RedirectTarget {
+        redirect: Some("x.php".into()),
+        location: None,
+    };
+    assert_eq!(
+        target.to_value(),
+        Value::map([
+            ("redirect", Value::from("x.php")),
+            ("location", Value::Null)
+        ])
+    );
+}
+
+#[test]
+fn admin_context_round_trips() {
+    assert_eq!(AdminContext::parse("network"), Some(AdminContext::Network));
+    assert_eq!(AdminContext::parse("nope"), None);
+    assert_eq!(AdminContext::default(), AdminContext::Site);
+    for context in [
+        AdminContext::Site,
+        AdminContext::Network,
+        AdminContext::User,
+    ] {
+        assert_eq!(AdminContext::parse(context.as_str()), Some(context));
+    }
+}
+
+#[test]
+fn bad_origin_is_an_invalid_origin_error() {
+    assert!(matches!(
+        OriginPattern::parse("*"),
+        Err(AdminError::InvalidOrigin(_))
+    ));
+}
+
+#[test]
+fn captured_asset_keys_follow_the_reference() {
+    let asset = CapturedAsset {
+        handle: "h".into(),
+        src: "s".into(),
+        same_origin: true,
+        data: "d".into(),
+        before: "b".into(),
+        after: "a".into(),
+        translations: "t".into(),
+        media: "all".into(),
+    };
+    let Value::Map(map) = asset.to_value() else {
+        panic!("a map");
+    };
+    let keys: Vec<&str> = map.keys().map(String::as_str).collect();
+    let want = [
+        "handle",
+        "src",
+        "sameOrigin",
+        "data",
+        "before",
+        "after",
+        "translations",
+        "media",
+    ];
+    assert_eq!(keys, want);
+    assert_eq!(map["sameOrigin"], Value::Bool(true));
 }

@@ -17,7 +17,13 @@ Part of the [SpeedySpec platform](https://github.com/SpeedySpec/speedyspec-platf
 - `MenuEntry`, `MenuTree` and `MenuSource`: the admin menu and where its entries come from.
 - `AdminRoute`, `RouteHandler`, `PlainRouteHandler`, `AdminCall` and `AdminReply`: routes under `ss-admin-api/v1`,
   answered by plain Rust or by an operation.
-- `PageRegistry` and `RouteRegistry`: where pages and routes are registered.
+- `PageRegistry`, `RouteRegistry` and `Registrar`: where pages and routes are registered, and what registers them.
+- `AdminContext`: where a screen runs (`site`, `network` or `user`).
+- `OriginPattern`, `AdminOrigins` and `AdminBase`: the origins a detached admin may be served from, and the base
+  URL a request names.
+- `ClassicEnvironment`, `ScreenScope`, `ClassicAdmin`, `ScreenCallback`, `ScreenEntry`, `FormPost`,
+  `CapturedOutput`, `CapturedAsset(s)`, `Interrupted`, `ScreenRender` and `RedirectTarget`: the classic admin's
+  ports and values.
 - `unavailable_reply` and `with_unavailable`: what a caller sees when a WordPress area a route needs is not
   converted yet.
 
@@ -48,8 +54,8 @@ Implementations live in speedyspec-server and are bound in the service container
 your own by implementing a port and binding it in their place; a PHP implementation replaces it through the
 seam's PHP twin.
 
-**Ports:** `MenuSource`, `PageCapabilityFilter`, `PageDataSource`, `PageRegistry`, `PlainRouteHandler`,
-`RouteRegistry`.
+**Ports:** `ClassicAdmin`, `ClassicEnvironment`, `MenuSource`, `PageCapabilityFilter`, `PageDataSource`,
+`PageRegistry`, `PlainRouteHandler`, `RouteRegistry`, `ScreenCallback`, `ScreenScope`.
 
 ## Versioning
 

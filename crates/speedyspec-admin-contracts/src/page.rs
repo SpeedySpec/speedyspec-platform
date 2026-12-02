@@ -5,12 +5,35 @@ use std::rc::Rc;
 
 use crate::{AdminCall, AdminError, AdminPath, AdminReply, ContractId, RouteName};
 
-/// Where a help tab or help sidebar shows.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum HelpContext {
+/// Where an admin screen runs, and so where a help tab or help sidebar shows: the site admin, the network admin or
+/// the user admin.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum AdminContext {
+    #[default]
     Site,
     Network,
     User,
+}
+
+impl AdminContext {
+    /// The context named `s` (`site`, `network` or `user`), when it is one.
+    pub fn parse(s: &str) -> Option<Self> {
+        match s {
+            "site" => Some(AdminContext::Site),
+            "network" => Some(AdminContext::Network),
+            "user" => Some(AdminContext::User),
+            _ => None,
+        }
+    }
+
+    /// The context's name, as [`AdminContext::parse`] reads it.
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            AdminContext::Site => "site",
+            AdminContext::Network => "network",
+            AdminContext::User => "user",
+        }
+    }
 }
 
 /// One help tab of a page.
@@ -21,7 +44,7 @@ pub struct HelpTab {
     /// HTML.
     pub content: String,
     pub priority: i64,
-    pub context: HelpContext,
+    pub context: AdminContext,
 }
 
 /// Where a page sits in the menu.
@@ -64,6 +87,12 @@ impl fmt::Debug for PageData {
     }
 }
 
+/// A callback a classic screen runs inside a screen scope (a page's `screen_setup` or `screen_scripts`), as the
+/// reference calls it: the scope's globals are set and the screen is current.
+pub trait ScreenCallback {
+    fn call(&self) -> Result<(), AdminError>;
+}
+
 /// A registered admin page.
 #[derive(Clone)]
 pub struct AdminPage {
@@ -82,6 +111,10 @@ pub struct AdminPage {
     pub writes: Vec<RouteName>,
     /// Query keys (with an optional value) that send the page to the classic screen.
     pub legacy_queries: Vec<(String, Option<String>)>,
+    /// Runs when the classic screen for this page is set up, before its hooks.
+    pub screen_setup: Option<Rc<dyn ScreenCallback>>,
+    /// Runs when the classic screen's scripts and styles are collected.
+    pub screen_scripts: Option<Rc<dyn ScreenCallback>>,
 }
 
 impl fmt::Debug for AdminPage {

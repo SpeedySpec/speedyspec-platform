@@ -1,7 +1,9 @@
 //! The registries plugins and core register pages and routes in.
 
+use std::rc::Rc;
+
 use crate::{
-    AdminError, AdminPage, AdminPath, AdminRoute, ComponentReplacement, HelpContext, HelpTab,
+    AdminContext, AdminError, AdminPage, AdminPath, AdminRoute, ComponentReplacement, HelpTab,
     RouteName, SlotModule,
 };
 
@@ -19,11 +21,11 @@ pub trait PageRegistry {
     fn pages(&self) -> Vec<AdminPage>;
     /// Adds `tab`; `false` (nothing changes) when the page already has a tab with that id in that context.
     fn add_help_tab(&self, path: &AdminPath, tab: HelpTab) -> bool;
-    fn remove_help_tab(&self, path: &AdminPath, id: &str, context: HelpContext) -> bool;
+    fn remove_help_tab(&self, path: &AdminPath, id: &str, context: AdminContext) -> bool;
     /// By priority, then registration order.
-    fn help_tabs(&self, path: &AdminPath, context: HelpContext) -> Vec<HelpTab>;
-    fn set_help_sidebar(&self, path: &AdminPath, content: String, context: HelpContext);
-    fn help_sidebar(&self, path: &AdminPath, context: HelpContext) -> Option<String>;
+    fn help_tabs(&self, path: &AdminPath, context: AdminContext) -> Vec<HelpTab>;
+    fn set_help_sidebar(&self, path: &AdminPath, content: String, context: AdminContext);
+    fn help_sidebar(&self, path: &AdminPath, context: AdminContext) -> Option<String>;
     fn add_replacement(&self, replacement: ComponentReplacement);
     fn replacements(&self) -> Vec<ComponentReplacement>;
     fn add_slot_module(&self, module: SlotModule);
@@ -39,3 +41,6 @@ pub trait RouteRegistry {
     /// Changes on every registration change, so compiled route tables know when to rebuild.
     fn generation(&self) -> u64;
 }
+
+/// What registers an area's pages and routes: given both registries, it adds what that area contributes.
+pub type Registrar = Rc<dyn Fn(&dyn PageRegistry, &dyn RouteRegistry)>;
