@@ -69,8 +69,10 @@ pub trait CapabilityPosts {
     /// `isset( $context->post )`, and `$context->name` when `isset( $context->name )`. Anything that isn't an object
     /// has neither.
     fn block_editor_context(&self, context: &HookValue) -> Result<BlockContextFacts, UserError>;
-    /// `get_post_status( $id )`, or `None` when it is `false`.
-    fn post_status(&self, id: i64) -> Result<Option<Vec<u8>>, UserError>;
+    /// `get_post_status( $post )`, or `None` when it is `false`. `post` is what the rule's `get_post()` was given
+    /// (an id or a `WP_Post`), so an object that isn't the stored row (unsaved, changed in memory, from another site)
+    /// is answered from the object itself, as WordPress does.
+    fn post_status(&self, post: &HookValue) -> Result<Option<Vec<u8>>, UserError>;
     /// `get_post_status_object( $name )`, or `None`.
     fn status_object(&self, name: &[u8]) -> Result<Option<StatusFacts>, UserError>;
     /// `get_post_type_object( $name )`, or `None`.
