@@ -91,9 +91,11 @@ fn ids(users: &[User]) -> Vec<i64> {
 
 /// Runs every check against repositories `make` builds, each seeded with the rows given (on a single-site table).
 pub fn user_repository_suite(make: &dyn Fn(&[User]) -> Box<dyn UserRepository>) {
+    // `wp_users` is utf8mb4, and `wpdb` refuses a statement with bytes that aren't valid in it, so the row checks
+    // what the table can hold: four-byte UTF-8, quotes and backslashes.
     let mut binary = sample_user(7, b"bin");
-    binary.display_name = vec![0xff, 0x00, b'x', 0xc3];
-    binary.url = b"https://example.org/~bin".to_vec();
+    binary.display_name = "\u{cb}d \u{1f600} o'brien \\ \"q\"".as_bytes().to_vec();
+    binary.url = b"https://example.org/~bin?a=1&b=%20".to_vec();
     let rows = vec![sample_user(3, b"ed"), sample_user(5, b"au"), binary.clone()];
     let repo = make(&rows);
     for (field, value) in [
@@ -131,7 +133,7 @@ pub fn user_repository_suite(make: &dyn Fn(&[User]) -> Box<dyn UserRepository>) 
         .expect("find_many");
     ensure("find_many_none", none.is_empty(), || format!("{none:?}"));
     let back = repo.find_by(UserField::Id, b"7").expect("find_by");
-    ensure("binary_round_trip", back.as_ref() == Some(&binary), || {
+    ensure("text_round_trip", back.as_ref() == Some(&binary), || {
         format!("{back:?}")
     });
     ensure(
