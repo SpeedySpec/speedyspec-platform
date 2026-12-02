@@ -6,9 +6,10 @@ use std::rc::Rc;
 
 use speedyspec_admin_contracts::{
     AdminCall, AdminContext, AdminError, AdminPath, CapturedAsset, CapturedAssets, CapturedOutput,
-    ClassicAdmin, ClassicEnvironment, ContractId, FormPost, Interrupted, MenuEntry, MenuSource,
-    MenuTree, OriginPattern, PageCapabilityFilter, PageDataSource, PageRegistry, PlainRouteHandler,
-    RedirectTarget, Registrar, RouteName, RouteRegistry, ScreenCallback, ScreenEntry, ScreenScope,
+    ClassicAdmin, ClassicEnvironment, ComponentId, ComponentReplacement, ContractId, FormPost,
+    Interrupted, MenuEntry, MenuPlacement, MenuSource, MenuTree, OriginPattern,
+    PageCapabilityFilter, PageDataSource, PageRegistry, PlainRouteHandler, RedirectTarget,
+    Registrar, RouteName, RouteRegistry, ScreenCallback, ScreenEntry, ScreenScope,
     unavailable_reply, with_unavailable,
 };
 use speedyspec_operation_contracts::Value;
@@ -31,6 +32,56 @@ fn ids_validate() {
     assert!(RouteName::new("ss-admin-api/router").is_ok());
     assert!(RouteName::new("wp/router").is_err());
     assert!(RouteName::new("ss-admin-api/").is_err());
+}
+
+#[test]
+fn component_ids_accept_any_non_empty_string() {
+    assert!(ComponentId::new("").is_err());
+    assert_eq!(ComponentId::new("Acme_Dash").unwrap().as_str(), "Acme_Dash");
+    assert!(ComponentId::new("core").is_ok());
+    // `parts` stay held to the contract id shape.
+    assert!(ContractId::new("core").is_err());
+    let replacement = ComponentReplacement {
+        contract: ComponentId::new("plain").unwrap(),
+        module: "m.js".into(),
+        implements: "1.0".into(),
+        priority: 10,
+    };
+    assert_eq!(replacement.contract.as_str(), "plain");
+}
+
+#[test]
+fn menu_placement_label_is_optional() {
+    let placement = MenuPlacement {
+        parent: None,
+        label: None,
+        icon: None,
+        position: None,
+        current: None,
+    };
+    assert_eq!(placement.label, None);
+}
+
+#[test]
+fn screen_callback_receives_screen_and_query() {
+    struct Echo(std::cell::RefCell<Option<(String, BTreeMap<String, String>)>>);
+    impl ScreenCallback for Echo {
+        fn call(
+            &self,
+            screen_id: &str,
+            query: &BTreeMap<String, String>,
+        ) -> Result<(), AdminError> {
+            *self.0.borrow_mut() = Some((screen_id.to_owned(), query.clone()));
+            Ok(())
+        }
+    }
+    let echo = Echo(Default::default());
+    let query = BTreeMap::from([("page".to_owned(), "acme".to_owned())]);
+    echo.call("toplevel_page_acme", &query).unwrap();
+    assert_eq!(
+        echo.0.borrow().clone(),
+        Some(("toplevel_page_acme".to_owned(), query))
+    );
 }
 
 #[test]
@@ -119,7 +170,7 @@ fn ports_are_object_safe() {
 struct Fake;
 
 impl ScreenCallback for Fake {
-    fn call(&self) -> Result<(), AdminError> {
+    fn call(&self, _screen_id: &str, _query: &BTreeMap<String, String>) -> Result<(), AdminError> {
         Ok(())
     }
 }
@@ -183,7 +234,7 @@ impl ClassicAdmin for Fake {
 #[test]
 fn classic_ports_are_object_safe_and_callable() {
     let callback: &dyn ScreenCallback = &Fake;
-    assert_eq!(callback.call(), Ok(()));
+    assert_eq!(callback.call("dashboard", &BTreeMap::new()), Ok(()));
 
     let env: &dyn ClassicEnvironment = &Fake;
     let entry = ScreenEntry {

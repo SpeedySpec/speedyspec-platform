@@ -24,7 +24,7 @@ pub use classic::{
     ScreenScope,
 };
 pub use error::AdminError;
-pub use ids::{AdminPath, ContractId, RouteName};
+pub use ids::{AdminPath, ComponentId, ContractId, RouteName};
 pub use menu::{MenuEntry, MenuSource, MenuTree};
 pub use origins::{AdminBase, AdminOrigins, OriginPattern};
 pub use page::{

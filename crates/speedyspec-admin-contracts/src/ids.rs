@@ -53,6 +53,15 @@ id!(
 );
 
 id!(
+    /// A page's component id, or the id a plugin's replacement names: any non-empty string, as the reference accepts
+    /// (`core/settings-general`, `acme/dashboard`, or anything a plugin registers). Only `parts` are held to
+    /// [`ContractId`].
+    ComponentId,
+    |id| !id.is_empty(),
+    InvalidComponentId
+);
+
+id!(
     /// An admin route name, `ss-admin-api/<name>`: `ss-admin-api/router`, `ss-admin-api/settings-update`.
     RouteName,
     |name| name.strip_prefix("ss-admin-api/").is_some_and(slug),

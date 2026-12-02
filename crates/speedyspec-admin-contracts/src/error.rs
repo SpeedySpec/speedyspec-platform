@@ -9,6 +9,8 @@ pub enum AdminError {
     InvalidPath(String),
     /// Not a component contract id (`<namespace>/<name>`).
     InvalidContractId(String),
+    /// An empty component id.
+    InvalidComponentId(String),
     /// Not an admin route name (`ss-admin-api/<name>`).
     InvalidRouteName(String),
     /// Not an allowed admin origin (`scheme://host[:port]` or `scheme://*.rest`).
@@ -30,6 +32,7 @@ impl fmt::Display for AdminError {
         match self {
             AdminError::InvalidPath(p) => write!(f, "not an admin page path: {p:?}"),
             AdminError::InvalidContractId(id) => write!(f, "not a component contract id: {id:?}"),
+            AdminError::InvalidComponentId(id) => write!(f, "not a component id: {id:?}"),
             AdminError::InvalidRouteName(name) => write!(f, "not an admin route name: {name:?}"),
             AdminError::InvalidOrigin(origin) => write!(f, "not an admin origin: {origin:?}"),
             AdminError::InvalidRoute(why) => write!(f, "invalid admin route: {why}"),

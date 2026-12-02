@@ -1,9 +1,10 @@
 //! Admin pages: what `register_admin_page()` registers, with help tabs, component replacements and slot modules.
 
+use std::collections::BTreeMap;
 use std::fmt;
 use std::rc::Rc;
 
-use crate::{AdminCall, AdminError, AdminPath, AdminReply, ContractId, RouteName};
+use crate::{AdminCall, AdminError, AdminPath, AdminReply, ComponentId, ContractId, RouteName};
 
 /// Where an admin screen runs, and so where a help tab or help sidebar shows: the site admin, the network admin or
 /// the user admin.
@@ -52,7 +53,8 @@ pub struct HelpTab {
 pub struct MenuPlacement {
     /// `None`: a top-level item.
     pub parent: Option<AdminPath>,
-    pub label: String,
+    /// `None`: unset. An entry already in the menu keeps its own label.
+    pub label: Option<String>,
     pub icon: Option<String>,
     pub position: Option<f64>,
     /// The menu item to mark current instead of this page's own.
@@ -88,9 +90,10 @@ impl fmt::Debug for PageData {
 }
 
 /// A callback a classic screen runs inside a screen scope (a page's `screen_setup` or `screen_scripts`), as the
-/// reference calls it: the scope's globals are set and the screen is current.
+/// reference calls it: the scope's globals are set and the screen is current. It gets the screen id and the
+/// request's query, as the reference passes them.
 pub trait ScreenCallback {
-    fn call(&self) -> Result<(), AdminError>;
+    fn call(&self, screen_id: &str, query: &BTreeMap<String, String>) -> Result<(), AdminError>;
 }
 
 /// A registered admin page.
@@ -100,7 +103,7 @@ pub struct AdminPage {
     pub title: String,
     pub capability: String,
     pub capability_filter: Option<Rc<dyn PageCapabilityFilter>>,
-    pub component: ContractId,
+    pub component: ComponentId,
     /// The script module that implements `component`; `None` for `core/…` components.
     pub module: Option<String>,
     pub menu: Option<MenuPlacement>,
@@ -133,7 +136,7 @@ impl fmt::Debug for AdminPage {
 /// A plugin's module that replaces a component contract.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ComponentReplacement {
-    pub contract: ContractId,
+    pub contract: ComponentId,
     pub module: String,
     /// The contract version the module implements.
     pub implements: String,
