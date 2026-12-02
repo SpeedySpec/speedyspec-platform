@@ -26,3 +26,13 @@ pub const USER_LOOKUP: &str = "SpeedySpec\\WpUsers\\UserLookup";
 pub const TRANSLATOR: &str = "SpeedySpec\\WpUsers\\Translator";
 /// [`Notices`](crate::Notices).
 pub const NOTICES: &str = "SpeedySpec\\WpUsers\\Notices";
+/// [`Users`](crate::Users).
+pub const USERS: &str = "SpeedySpec\\WpUsers\\Users";
+/// [`Authentication`](crate::Authentication).
+pub const AUTHENTICATION: &str = "SpeedySpec\\WpUsers\\Authentication";
+/// [`SessionChanges`](crate::SessionChanges).
+pub const SESSION_CHANGES: &str = "SpeedySpec\\WpUsers\\SessionChanges";
+/// [`SessionTokens`](crate::SessionTokens).
+pub const SESSION_TOKENS: &str = "SpeedySpec\\WpUsers\\SessionTokens";
+/// [`Nonces`](crate::Nonces).
+pub const NONCES: &str = "SpeedySpec\\WpUsers\\Nonces";

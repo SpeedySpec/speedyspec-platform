@@ -1,7 +1,7 @@
 [package]
 name = "speedyspec-wp-users-contracts"
 version = "0.1.0"
-description = "WordPress's users contracts: roles and capabilities, their store, surfaces, ports and errors."
+description = "WordPress's users contracts: roles and capabilities, users, sign-in, sessions and nonces, with their ports and errors."
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
