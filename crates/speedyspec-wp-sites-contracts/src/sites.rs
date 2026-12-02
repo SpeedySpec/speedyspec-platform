@@ -1,5 +1,7 @@
 //! The multisite port the admin shell reads and its plain value.
 
+use speedyspec_wp_users_contracts::UserId;
+
 /// A site as `get_blogs_of_user()` lists it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct UserSite {
@@ -10,9 +12,12 @@ pub struct UserSite {
 }
 
 /// A user's sites and switching between them. Named `MySites` so it never meets the users area's `Sites`.
+///
+/// Whether the user is a super admin, and the current blog, come from the users contracts:
+/// `Capabilities::is_super_admin` and `Sites::current_blog_id`.
 pub trait MySites {
     /// `get_blogs_of_user()`: the user's sites, in key order.
-    fn blogs_of_user(&self, user: u64) -> Vec<UserSite>;
+    fn blogs_of_user(&self, user: UserId) -> Vec<UserSite>;
 
     /// `get_site()`.
     fn site(&self, id: u64) -> Option<UserSite>;

@@ -13,6 +13,9 @@ Part of the [SpeedySpec platform](https://github.com/SpeedySpec/speedyspec-platf
 
 - `MySites`: `blogs_of_user`, `site`, `home_url`, `rest_url`, `switch_to` and `restore`.
 - `UserSite`: a site's id and name.
+
+Users are the users contracts' `UserId`. Whether a user is a super admin, and the current blog, come from
+`speedyspec-wp-users-contracts` (`Capabilities::is_super_admin`, `Sites::current_blog_id`).
 - `keys::MY_SITES`: the container key.
 
 ## Install

@@ -3,6 +3,7 @@
 use std::cell::RefCell;
 
 use speedyspec_wp_sites_contracts::{MySites, UserSite, keys};
+use speedyspec_wp_users_contracts::UserId;
 
 fn site(id: u64) -> UserSite {
     UserSite {
@@ -17,8 +18,8 @@ struct Fake {
 }
 
 impl MySites for Fake {
-    fn blogs_of_user(&self, user: u64) -> Vec<UserSite> {
-        if user == 1 {
+    fn blogs_of_user(&self, user: UserId) -> Vec<UserSite> {
+        if user == UserId(1) {
             vec![site(1), site(2)]
         } else {
             Vec::new()
@@ -44,8 +45,8 @@ impl MySites for Fake {
 #[test]
 fn the_port_is_object_safe() {
     let sites: Box<dyn MySites> = Box::new(Fake::default());
-    assert_eq!(sites.blogs_of_user(1), [site(1), site(2)]);
-    assert!(sites.blogs_of_user(9).is_empty());
+    assert_eq!(sites.blogs_of_user(UserId(1)), [site(1), site(2)]);
+    assert!(sites.blogs_of_user(UserId(9)).is_empty());
     assert_eq!(sites.site(2), Some(site(2)));
     assert_eq!(sites.site(3), None);
     assert_eq!(sites.home_url(2), "https://example.test/2/");

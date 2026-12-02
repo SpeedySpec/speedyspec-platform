@@ -20,3 +20,6 @@ rustdoc-args = ["--cfg", "docsrs"]
 [package.metadata.speedyspec]
 seam = "sites"
 role = "contracts"
+
+[dependencies]
+speedyspec-wp-users-contracts = { path = "../speedyspec-wp-users-contracts", version = "0.1.0" }

@@ -2105,6 +2105,9 @@ dependencies = [
 [[package]]
 name = "speedyspec-wp-sites-contracts"
 version = "0.1.0"
+dependencies = [
+ "speedyspec-wp-users-contracts",
+]
 
 [[package]]
 name = "speedyspec-wp-taxonomy-contracts"
