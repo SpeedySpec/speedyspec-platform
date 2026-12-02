@@ -119,6 +119,13 @@ pub trait Sites {
         name: &[u8],
         default: &PhpValue,
     ) -> Result<PhpValue, UserError>;
+    /// `update_blog_option( $site, $name, $value )`.
+    fn update_blog_option(
+        &self,
+        site: u64,
+        name: &[u8],
+        value: &PhpValue,
+    ) -> Result<bool, UserError>;
 }
 
 /// The users themselves, until the users port reads them natively.

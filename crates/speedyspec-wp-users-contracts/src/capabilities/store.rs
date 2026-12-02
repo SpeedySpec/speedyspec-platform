@@ -14,6 +14,9 @@ pub trait RoleStore {
 
     /// Writes the roles (`update_option( $key, $roles, $autoload )`, L161, L193, L215, L236). `autoload` is `None`
     /// where WordPress passes none.
+    ///
+    /// `site` is where the row is written. `WP_Roles` writes to the current site's options whatever site it was
+    /// built for, so it passes the current site; an implementation writes to `site` as given.
     fn save(
         &self,
         site: SiteId,
