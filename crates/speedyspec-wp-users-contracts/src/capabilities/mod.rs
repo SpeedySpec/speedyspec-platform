@@ -7,8 +7,8 @@ mod store;
 mod surface;
 
 pub use ports::{
-    CapabilityPosts, CapabilityTerms, Comments, Constants, FileMods, Notices, ObjectMeta,
-    PostFacts, PostTypeFacts, Sites, StatusFacts, TermFacts, Translator, UserLookup,
+    BlockContextFacts, CapabilityPosts, CapabilityTerms, Comments, Constants, FileMods, Notices,
+    ObjectMeta, PostFacts, PostTypeFacts, Sites, StatusFacts, TermFacts, Translator, UserLookup,
 };
 pub use roles::{ROLES_PROPERTIES, RoleEntry, RoleSet, RoleState, RolesState};
 pub use store::RoleStore;

@@ -20,9 +20,9 @@ mod keys;
 mod names;
 
 pub use capabilities::{
-    Capabilities, CapabilityPosts, CapabilityTerms, Comments, Constants, FileMods, Notices,
-    ObjectMeta, PostFacts, PostTypeFacts, ROLES_PROPERTIES, RoleEntry, RoleSet, RoleState,
-    RoleStore, Roles, RolesState, Sites, StatusFacts, TermFacts, Translator, UserLookup,
+    BlockContextFacts, Capabilities, CapabilityPosts, CapabilityTerms, Comments, Constants,
+    FileMods, Notices, ObjectMeta, PostFacts, PostTypeFacts, ROLES_PROPERTIES, RoleEntry, RoleSet,
+    RoleState, RoleStore, Roles, RolesState, Sites, StatusFacts, TermFacts, Translator, UserLookup,
 };
 pub use error::UserError;
 pub use keys::{

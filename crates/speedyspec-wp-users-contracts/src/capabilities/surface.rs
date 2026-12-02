@@ -18,13 +18,15 @@ pub trait Roles {
 /// the rest), each with a default body, so a minor release breaks no implementor.
 pub trait Capabilities {
     /// `map_meta_cap( $cap, $user_id, ...$args )`: the primitive capabilities a user needs, after the `map_meta_cap`
-    /// filter, as PHP returns them. `user_id` is kept as given, because WordPress compares it strictly.
+    /// filter, as the filter returned them (usually a list of names, but a callback may return anything). `user_id`
+    /// is kept as given, because WordPress compares it strictly; `args` may hold objects (a `WP_Post`, a block editor
+    /// context).
     fn map_meta_cap(
         &self,
         cap: &PhpValue,
         user_id: &PhpValue,
         args: &[HookValue],
-    ) -> Result<PhpValue, UserError>;
+    ) -> Result<HookValue, UserError>;
 
     /// `is_super_admin( $user_id )`; a falsy `user` means the current user.
     fn is_super_admin(&self, user: &PhpValue) -> Result<bool, UserError>;

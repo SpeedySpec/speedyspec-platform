@@ -51,10 +51,24 @@ pub struct TermFacts {
     pub taxonomy: Vec<u8>,
 }
 
+/// What `edit_block_binding` reads from a `WP_Block_Editor_Context`.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct BlockContextFacts {
+    /// `$context->post->ID`, when `isset( $context->post )`.
+    pub post_id: Option<PhpValue>,
+    /// `$context->name`, when `isset( $context->name )`.
+    pub name: Option<PhpValue>,
+}
+
 /// Posts, post types and post statuses, for `map_meta_cap()`'s post rules (capabilities.php L81-L423, L808-L836).
 pub trait CapabilityPosts {
-    /// `get_post( $id )`, or `None` when it is falsy.
-    fn post(&self, id: &PhpValue) -> Result<Option<PostFacts>, UserError>;
+    /// `get_post( $post )`, or `None` when it is falsy. `post` is what the caller passed: an id, a numeric string or
+    /// a `WP_Post` object (`current_user_can( 'edit_post', $post )`).
+    fn post(&self, post: &HookValue) -> Result<Option<PostFacts>, UserError>;
+    /// What `edit_block_binding` reads from its block editor context (L809-L818): `$context->post->ID` when
+    /// `isset( $context->post )`, and `$context->name` when `isset( $context->name )`. Anything that isn't an object
+    /// has neither.
+    fn block_editor_context(&self, context: &HookValue) -> Result<BlockContextFacts, UserError>;
     /// `get_post_status( $id )`, or `None` when it is `false`.
     fn post_status(&self, id: i64) -> Result<Option<Vec<u8>>, UserError>;
     /// `get_post_status_object( $name )`, or `None`.
