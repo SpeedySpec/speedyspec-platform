@@ -178,6 +178,22 @@ impl ScreenCallback for Fake {
 struct FakeScope;
 
 impl ScreenScope for FakeScope {
+    fn set_screen(&self) -> Result<(), AdminError> {
+        Ok(())
+    }
+    fn capture_action_stopping(
+        &self,
+        _: &str,
+        _: &[Value],
+    ) -> (Vec<CapturedOutput>, Option<Interrupted>) {
+        (
+            Vec::new(),
+            Some(Interrupted::Redirect {
+                location: "x".into(),
+                status: 302,
+            }),
+        )
+    }
     fn do_action(&self, hook: &str, _: &[Value]) -> Result<String, Interrupted> {
         Ok(hook.to_owned())
     }
@@ -204,7 +220,7 @@ impl ScreenScope for FakeScope {
 }
 
 impl ClassicEnvironment for Fake {
-    fn enter_screen(
+    fn enter(
         &self,
         _: &ScreenEntry,
         _: Option<&FormPost>,
@@ -214,7 +230,7 @@ impl ClassicEnvironment for Fake {
 }
 
 impl ClassicAdmin for Fake {
-    fn plugin_page_hook(&self, page: &str) -> Option<String> {
+    fn plugin_page_hook(&self, page: &str, _: &str) -> Option<String> {
         Some(page.to_owned())
     }
     fn user_can_access(&self, _: &AdminPath, user: Option<u64>) -> bool {
@@ -250,8 +266,17 @@ fn classic_ports_are_object_safe_and_callable() {
         parent_file: None,
         submenu_file: None,
         typenow: None,
+        page_hook: None,
     };
     let scope = env.enter_screen(&entry, None).unwrap();
+    assert!(scope.set_screen().is_ok());
+    assert_eq!(
+        scope.capture_action_stopping("admin_notices", &[]).1,
+        Some(Interrupted::Redirect {
+            location: "x".into(),
+            status: 302
+        })
+    );
     assert_eq!(scope.do_action("admin_head", &[]).unwrap(), "admin_head");
     assert_eq!(
         scope
@@ -266,7 +291,7 @@ fn classic_ports_are_object_safe_and_callable() {
     assert_eq!(scope.call_page("x"), Err(Interrupted::Exited));
 
     let admin: &dyn ClassicAdmin = &Fake;
-    assert_eq!(admin.plugin_page_hook("acme").as_deref(), Some("acme"));
+    assert_eq!(admin.plugin_page_hook("acme", "").as_deref(), Some("acme"));
     assert!(admin.user_can_access(&path("index.php"), Some(1)));
     assert_eq!(admin.page_title(), "T");
 }
