@@ -89,7 +89,8 @@ impl fmt::Debug for PageData {
     }
 }
 
-/// A callback a classic screen runs inside a screen scope (a page's `screen_setup` or `screen_scripts`), as the
+/// A callback a classic screen runs inside a screen scope (a page's `screen_setup`, `screen_scripts` or
+/// `screen_render`), as the
 /// reference calls it: the scope's globals are set and the screen is current. It gets the screen id and the
 /// request's query, as the reference passes them.
 pub trait ScreenCallback {
@@ -118,6 +119,9 @@ pub struct AdminPage {
     pub screen_setup: Option<Rc<dyn ScreenCallback>>,
     /// Runs when the classic screen's scripts and styles are collected.
     pub screen_scripts: Option<Rc<dyn ScreenCallback>>,
+    /// Renders the classic screen's markup after `admin_enqueue_scripts` (what it prints is discarded where the screen
+    /// assets are collected, so that the scripts its output queues are listed).
+    pub screen_render: Option<Rc<dyn ScreenCallback>>,
 }
 
 impl fmt::Debug for AdminPage {

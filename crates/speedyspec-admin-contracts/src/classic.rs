@@ -61,12 +61,17 @@ pub trait ClassicEnvironment {
 pub trait ScreenScope {
     /// Runs `hook`, keeping its output.
     fn do_action(&self, hook: &str, args: &[Value]) -> Result<String, Interrupted>;
-    /// `_wp_admin_capture_action()`: runs `hook` and splits what it printed into notices.
-    fn capture_action(&self, hook: &str, args: &[Value]) -> Vec<CapturedOutput>;
+    /// `_wp_admin_capture_action( $hook, $args, $skip )`: runs `hook`, each callback captured on its own, except the
+    /// callbacks `skip` names (`function` or `Class::method`, as `_wp_admin_callback_name()` names them), which do not
+    /// run.
+    fn capture_action(&self, hook: &str, args: &[Value], skip: &[&str]) -> Vec<CapturedOutput>;
     /// `wp_admin_capture_assets()`: the scripts and styles `run` enqueues.
     fn capture_assets(&self, run: &mut dyn FnMut()) -> CapturedAssets;
     /// `do_action( $page_hook )`, buffered.
     fn call_page(&self, hook_suffix: &str) -> Result<String, Interrupted>;
+    /// Whether a callback run in this scope (or a page's screen callback) called `exit`: the request is ending, and
+    /// nothing may call into PHP any more until it has.
+    fn exited(&self) -> bool;
 }
 
 /// The classic admin's menu and page globals, implemented by speedyspec-admin-php.

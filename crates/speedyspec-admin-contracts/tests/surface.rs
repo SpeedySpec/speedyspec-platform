@@ -181,7 +181,7 @@ impl ScreenScope for FakeScope {
     fn do_action(&self, hook: &str, _: &[Value]) -> Result<String, Interrupted> {
         Ok(hook.to_owned())
     }
-    fn capture_action(&self, _: &str, _: &[Value]) -> Vec<CapturedOutput> {
+    fn capture_action(&self, _: &str, _: &[Value], _: &[&str]) -> Vec<CapturedOutput> {
         vec![CapturedOutput {
             html: "x".into(),
             error: false,
@@ -197,6 +197,9 @@ impl ScreenScope for FakeScope {
     }
     fn call_page(&self, _: &str) -> Result<String, Interrupted> {
         Err(Interrupted::Exited)
+    }
+    fn exited(&self) -> bool {
+        true
     }
 }
 
@@ -250,7 +253,13 @@ fn classic_ports_are_object_safe_and_callable() {
     };
     let scope = env.enter_screen(&entry, None).unwrap();
     assert_eq!(scope.do_action("admin_head", &[]).unwrap(), "admin_head");
-    assert_eq!(scope.capture_action("admin_notices", &[]).len(), 1);
+    assert_eq!(
+        scope
+            .capture_action("admin_notices", &[], &["skipped"])
+            .len(),
+        1
+    );
+    assert!(scope.exited());
     let mut ran = false;
     let assets = scope.capture_assets(&mut || ran = true);
     assert!(ran && assets.ajaxurl == "/ajax");
