@@ -107,6 +107,10 @@ pub struct AdminPage {
     /// The script module that implements `component`; `None` for `core/…` components.
     pub module: Option<String>,
     pub menu: Option<MenuPlacement>,
+    /// The menu item to mark current on this page (`menu_current`), whether or not the page has a menu placement of
+    /// its own: an edit screen with no item marks its list's (`comment.php?action=editcomment` marks
+    /// `edit-comments.php`). The router answers it as `menuCurrent` when the page's data names none.
+    pub menu_current: Option<AdminPath>,
     pub text_domains: Vec<String>,
     pub script_translations: Vec<String>,
     pub parts: Vec<ContractId>,
@@ -131,6 +135,7 @@ impl fmt::Debug for AdminPage {
             .field("capability", &self.capability)
             .field("component", &self.component)
             .field("menu", &self.menu)
+            .field("menu_current", &self.menu_current)
             .field("data", &self.data)
             .finish_non_exhaustive()
     }
