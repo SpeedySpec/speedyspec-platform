@@ -23,8 +23,8 @@ Part of the [SpeedySpec platform](https://github.com/SpeedySpec/speedyspec-platf
 - `Users`: a user's display name, locale, avatar URL and `wp_user_settings`.
 - `Authentication`: `wp_signon()` (`Credentials` to `SignedIn` or `AuthFailure`), application-password sessions,
   WordPress's sessions (`WpSession`), `wp_logout()` and the logged-in cookie.
-- `SessionTokens`: the admin shell's JWT session tokens (`SessionClaims`, `SessionMethod`, `TokenRejected`), and
-  `SessionChanges`, the users whose sessions changed since a cursor (`ChangeSet`).
+- `SessionTokens`: the admin shell's JWT session tokens (`SessionClaims`, `SessionMethod`, `TokenIssueError`,
+  `TokenRejected`), and `SessionChanges`, the users whose sessions changed since a cursor (`ChangeSet`).
 - `Nonces`: `wp_create_nonce()` and `wp_verify_nonce()`.
 - One container key per surface and port, `UserError` for failures, and a `conformance` suite for `RoleStore`.
 

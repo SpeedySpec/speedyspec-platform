@@ -14,8 +14,8 @@
 //! - [`Users`] reads a user's display name, locale, avatar and settings.
 //! - [`Authentication`] signs in ([`Credentials`] to [`SignedIn`] or [`AuthFailure`]) and out, and keeps WordPress's
 //!   sessions ([`WpSession`]); [`SessionTokens`] issues and verifies the admin shell's JWT session tokens
-//!   ([`SessionClaims`], [`SessionMethod`], [`TokenRejected`]); [`SessionChanges`] answers which users' sessions
-//!   changed ([`ChangeSet`]).
+//!   ([`SessionClaims`], [`SessionMethod`], [`TokenIssueError`], [`TokenRejected`]); [`SessionChanges`] answers which
+//!   users' sessions changed ([`ChangeSet`]).
 //! - [`Nonces`] creates and verifies WordPress's nonces.
 
 mod auth;
@@ -30,7 +30,7 @@ mod users;
 
 pub use auth::{
     AuthFailure, Authentication, ChangeSet, Credentials, SessionChanges, SessionClaims,
-    SessionMethod, SessionTokens, SignedIn, TokenRejected, WpSession,
+    SessionMethod, SessionTokens, SignedIn, TokenIssueError, TokenRejected, WpSession,
 };
 pub use capabilities::{
     BlockContextFacts, Capabilities, CapabilityPosts, CapabilityTerms, Comments, Constants,

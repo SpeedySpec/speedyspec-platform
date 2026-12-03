@@ -218,10 +218,29 @@ impl fmt::Display for TokenRejected {
 
 impl std::error::Error for TokenRejected {}
 
+/// Why a session token could not be issued. Holds nothing secret.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum TokenIssueError {
+    /// The operating system's random source failed, so no token id could be drawn; the message says why.
+    Random(String),
+}
+
+impl fmt::Display for TokenIssueError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            TokenIssueError::Random(why) => write!(f, "the random source failed: {why}"),
+        }
+    }
+}
+
+impl std::error::Error for TokenIssueError {}
+
 /// The admin shell's session tokens: compact JWS (HS256) over a WordPress session.
 pub trait SessionTokens {
-    /// A compact JWS for the signed-in user's session.
-    fn issue(&self, signed_in: &SignedIn, method: SessionMethod) -> String;
+    /// A compact JWS for the signed-in user's session, or why none could be issued (the caller answers a server
+    /// error and signs no one in).
+    fn issue(&self, signed_in: &SignedIn, method: SessionMethod)
+    -> Result<String, TokenIssueError>;
 
     /// Checks, in order: three parts; a header of exactly `alg` HS256 and `typ` JWT; the signature, in constant
     /// time; `iss`; `aud`; `exp` and `nbf` against the clock; then [`Authentication::session_active`]. Never

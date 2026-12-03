@@ -10,8 +10,8 @@ use speedyspec_wp_users_contracts::{
     ChangeSet, Comments, Constants, Credentials, FileMods, NONCES, Nonces, Notices, ObjectMeta,
     ROLES_PROPERTIES, RoleEntry, RoleName, RoleSet, RoleState, RoleStore, Roles, RolesState,
     SESSION_CHANGES, SESSION_TOKENS, SessionChanges, SessionClaims, SessionMethod, SessionTokens,
-    SignedIn, Sites, TokenRejected, Translator, USERS, UserError, UserId, UserLookup, Users,
-    WpSession,
+    SignedIn, Sites, TokenIssueError, TokenRejected, Translator, USERS, UserError, UserId,
+    UserLookup, Users, WpSession,
 };
 
 fn s(text: &str) -> PhpValue {
@@ -317,8 +317,15 @@ impl Authentication for FakeAuth {
 struct FakeTokens;
 
 impl SessionTokens for FakeTokens {
-    fn issue(&self, signed_in: &SignedIn, _method: SessionMethod) -> String {
-        format!("header.{}.signature", signed_in.user.0)
+    fn issue(
+        &self,
+        signed_in: &SignedIn,
+        _method: SessionMethod,
+    ) -> Result<String, TokenIssueError> {
+        if signed_in.user.0 == 0 {
+            return Err(TokenIssueError::Random("no entropy".to_owned()));
+        }
+        Ok(format!("header.{}.signature", signed_in.user.0))
     }
     fn verify(&self, token: &str) -> Result<SessionClaims, TokenRejected> {
         match token.split('.').count() {
@@ -407,8 +414,23 @@ fn authentication_port_is_object_safe() {
 #[test]
 fn session_tokens_port_is_object_safe() {
     let tokens: Box<dyn SessionTokens> = Box::new(FakeTokens);
-    let token = tokens.issue(&signed_in(), SessionMethod::Password);
+    let token = tokens
+        .issue(&signed_in(), SessionMethod::Password)
+        .expect("issued");
     assert_eq!(tokens.verify(&token), Ok(claims()));
+    let nobody = SignedIn {
+        user: UserId(0),
+        ..signed_in()
+    };
+    let failed = tokens.issue(&nobody, SessionMethod::Password);
+    assert_eq!(
+        failed,
+        Err(TokenIssueError::Random("no entropy".to_owned()))
+    );
+    assert_eq!(
+        failed.unwrap_err().to_string(),
+        "the random source failed: no entropy"
+    );
     assert_eq!(tokens.verify("a.b.forged"), Err(TokenRejected::Signature));
     assert_eq!(tokens.verify("nope"), Err(TokenRejected::Malformed));
 }
@@ -451,6 +473,7 @@ fn auth_values_are_clone_debug_and_equal() {
     ] {
         clone_debug_eq(rejected);
     }
+    clone_debug_eq(TokenIssueError::Random("no entropy".to_owned()));
     clone_debug_eq(AuthFailure {
         code: "invalid_username".to_owned(),
         message: "Unknown username.".to_owned(),
