@@ -21,6 +21,7 @@ use std::rc::Rc;
 use indexmap::IndexMap;
 
 use crate::PriorityOrder;
+use speedyspec_hooks::Assigned;
 use speedyspec_wp_hooks_contracts::{ArrayKey, Callback, HasFilterResult, HookError, HookValue};
 
 /// Which partition of a store a callback belongs to.
@@ -355,6 +356,10 @@ impl WpHook {
 
     /// Runs the callbacks over `value`; `args` is every argument, `value` first. The priorities are walked in the
     /// order they were kept in when callbacks were added; nothing is sorted here.
+    ///
+    /// Before each callback the current value is assigned to `args[0]`, as WordPress does; when `args[0]` is a
+    /// carried reference (`apply_filters_ref_array( $name, array( &$value ) )`), the assignment writes through it,
+    /// so the caller's variable ends up holding the value the last callback was given.
     pub fn apply_filters(
         &self,
         mut value: HookValue,
@@ -386,7 +391,18 @@ impl WpHook {
                     if args.is_empty() {
                         args.push(value.clone());
                     } else {
-                        args[0] = value.clone();
+                        // `$args[0] = $value`: through a reference (`array( &$value )`), the caller's variable
+                        // takes the value too.
+                        match args[0].assign_through(&value) {
+                            Assigned::NotAReference => args[0] = value.clone(),
+                            Assigned::Done => {}
+                            Assigned::Failed { message, thrown } => {
+                                return Err(HookError {
+                                    message,
+                                    payload: thrown.map(|t| Rc::new(t) as Rc<dyn std::any::Any>),
+                                });
+                            }
+                        }
                     }
                 }
                 value = if entry.accepted_args == 0 {

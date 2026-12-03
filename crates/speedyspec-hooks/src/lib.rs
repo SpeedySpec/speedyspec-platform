@@ -10,4 +10,6 @@ mod contract;
 mod value;
 
 pub use contract::*;
-pub use value::{Key, OpaqueReader, Value, set_opaque_reader};
+pub use value::{
+    Assigned, Key, OpaqueReader, OpaqueWriter, Value, set_opaque_reader, set_opaque_writer,
+};
