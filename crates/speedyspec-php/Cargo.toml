@@ -1,6 +1,6 @@
 [package]
 name = "speedyspec-php"
-version = "0.8.2"
+version = "0.8.3"
 description = "Embedded, statically linked PHP interpreter for speedyspec."
 edition.workspace = true
 rust-version.workspace = true

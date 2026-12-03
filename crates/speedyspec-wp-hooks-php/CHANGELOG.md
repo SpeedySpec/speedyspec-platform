@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.2.6](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-wp-hooks-php-v0.2.5...speedyspec-wp-hooks-php-v0.2.6) (2026-12-03)
+
+
+### Bug Fixes
+
+* **php:** keep PHP references in hook argument arrays ([#58](https://github.com/SpeedySpec/speedyspec-platform/issues/58)) ([7b0e997](https://github.com/SpeedySpec/speedyspec-platform/commit/7b0e9973ed4b60be9545c818eb687fd494db6ebb))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * speedyspec-php bumped from 0.8.2 to 0.8.3
+    * speedyspec-php-ext bumped from 0.2.2 to 0.2.3
+
 ## [0.2.5](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-wp-hooks-php-v0.2.4...speedyspec-wp-hooks-php-v0.2.5) (2026-11-30)
 
 
