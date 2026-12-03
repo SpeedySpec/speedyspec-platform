@@ -184,6 +184,18 @@ pub trait Sites {
         let _ = (ids, all);
         Ok(Vec::new())
     }
+
+    /// `is_main_site()` with no arguments (functions.php): `true` on a single site, else whether the current site is
+    /// the main one. Defaults to `!is_multisite() || current_blog_id() == 1`.
+    fn is_main_site(&self) -> Result<bool, UserError> {
+        Ok(!self.is_multisite()? || self.current_blog_id()? == 1)
+    }
+
+    /// `wp_is_large_network( 'users' )` (ms-functions.php), as `WP_User_Query::prepare_query()` asks it on multisite
+    /// (class-wp-user-query.php L722). Defaults to `false`.
+    fn is_large_network_users(&self) -> Result<bool, UserError> {
+        Ok(false)
+    }
 }
 
 /// The users themselves, until the users port reads them natively.
@@ -243,6 +255,13 @@ pub trait Notices {
         message: &str,
     ) -> Result<(), UserError> {
         let _ = (function, version, message);
+        Ok(())
+    }
+
+    /// `wp_trigger_error( $function, $message, $error_level )` (functions.php), as `WP_User_Query`'s magic methods
+    /// raise it with `E_USER_DEPRECATED` (class-wp-user-query.php L1141-L1214). Defaults to raising nothing.
+    fn trigger_error(&self, function: &str, message: &str, level: i64) -> Result<(), UserError> {
+        let _ = (function, message, level);
         Ok(())
     }
 }
