@@ -16,6 +16,14 @@ pub trait Formatting {
     fn esc_url(&self, url: &PhpValue) -> Result<PhpValue, UserError>;
     /// `esc_js( $text )`.
     fn esc_js(&self, text: &PhpValue) -> Result<PhpValue, UserError>;
+    /// `sanitize_title( $title )`, as `wp_insert_user()` makes a nicename (user.php L2372).
+    fn sanitize_title(&self, title: &PhpValue) -> Result<PhpValue, UserError>;
+    /// `is_email( $email )`, as the writes and registration check an email.
+    fn is_email(&self, email: &PhpValue) -> Result<PhpValue, UserError>;
+    /// `wp_specialchars_decode( $text, ENT_QUOTES )`, as the change mails decode the site name.
+    fn specialchars_decode(&self, text: &PhpValue) -> Result<PhpValue, UserError>;
+    /// `sanitize_text_field( $text )`, as `send_confirmation_on_profile_email()` reads `$_POST['email']`.
+    fn sanitize_text_field(&self, text: &PhpValue) -> Result<PhpValue, UserError>;
 
     /// `wp_parse_args( $args )` with no defaults (functions.php), as `WP_User_Query::fill_query_vars()` and
     /// `prepare_query()` call it (class-wp-user-query.php L126, L275). Defaults to an array as it is, an object's

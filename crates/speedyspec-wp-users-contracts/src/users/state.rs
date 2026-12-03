@@ -1,8 +1,11 @@
 //! `WP_User`'s properties as a plain state.
 
+use std::fmt;
+
 use speedyspec_php_serialize::{PhpKey, PhpValue};
 
 use crate::capabilities::roles::{get, properties, set_dynamic};
+use crate::users::write::{Hidden, is_secret};
 
 /// `WP_User`'s properties, in the order the class declares them (class-wp-user.php L54-L112). `site_id` is private;
 /// it is held the same way, and `get_object_vars()` from inside the class gives it in this place.
@@ -16,8 +19,9 @@ pub const USER_PROPERTIES: [&str; 8] = [
 /// `#[AllowDynamicProperties]`, but its `__set` writes undeclared names into `data`; a property a subclass declares,
 /// or one set from inside the class scope, is kept in [`dynamic`](Self::dynamic), in assignment order.
 ///
-/// [`Default`] is the class's declared defaults. A plain value: it knows nothing about where it is stored.
-#[derive(Debug, Clone, PartialEq)]
+/// [`Default`] is the class's declared defaults. A plain value: it knows nothing about where it is stored. `Debug`
+/// prints `data`'s `user_pass` and `user_activation_key` as `Redacted(..)`.
+#[derive(Clone, PartialEq)]
 pub struct UserState {
     /// `data`: the user's row, a `stdClass`.
     pub data: PhpValue,
@@ -121,5 +125,45 @@ impl UserState {
             class: "WP_User".into(),
             properties: self.properties(),
         }
+    }
+}
+
+/// `data` with its secret properties hidden.
+struct RedactedData<'a>(&'a PhpValue);
+
+impl fmt::Debug for RedactedData<'_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let (class, entries) = match self.0 {
+            PhpValue::Object { class, properties } => (Some(class), properties),
+            PhpValue::Array(entries) => (None, entries),
+            other => return other.fmt(f),
+        };
+        let mut list = f.debug_list();
+        for (key, value) in entries {
+            match key {
+                PhpKey::Str(name) if is_secret(name) => list.entry(&(key, Hidden)),
+                _ => list.entry(&(key, value)),
+            };
+        }
+        if let Some(class) = class {
+            list.entry(&("class", class));
+        }
+        list.finish()
+    }
+}
+
+impl fmt::Debug for UserState {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("UserState")
+            .field("data", &RedactedData(&self.data))
+            .field("id", &self.id)
+            .field("caps", &self.caps)
+            .field("cap_key", &self.cap_key)
+            .field("roles", &self.roles)
+            .field("allcaps", &self.allcaps)
+            .field("filter", &self.filter)
+            .field("site_id", &self.site_id)
+            .field("dynamic", &self.dynamic)
+            .finish()
     }
 }

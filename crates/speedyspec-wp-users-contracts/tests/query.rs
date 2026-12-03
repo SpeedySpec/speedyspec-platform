@@ -290,6 +290,18 @@ impl Formatting for OldFormatting {
     fn esc_js(&self, text: &PhpValue) -> Result<PhpValue, UserError> {
         Ok(text.clone())
     }
+    fn sanitize_title(&self, title: &PhpValue) -> Result<PhpValue, UserError> {
+        Ok(title.clone())
+    }
+    fn is_email(&self, email: &PhpValue) -> Result<PhpValue, UserError> {
+        Ok(email.clone())
+    }
+    fn specialchars_decode(&self, text: &PhpValue) -> Result<PhpValue, UserError> {
+        Ok(text.clone())
+    }
+    fn sanitize_text_field(&self, text: &PhpValue) -> Result<PhpValue, UserError> {
+        Ok(text.clone())
+    }
 }
 
 #[test]

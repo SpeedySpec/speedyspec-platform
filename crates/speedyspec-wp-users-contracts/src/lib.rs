@@ -4,7 +4,7 @@
 //!
 //! WordPress's users contracts. This release holds the roles and capabilities module, the reading half of the
 //! users module, the current user, the user query and counts, and the profiles, authentication, session and nonces
-//! modules the admin shell reads through; the user writes arrive in later releases, in the same crate.
+//! modules the admin shell reads through, and writing users.
 //!
 //! - [`RolesState`] and [`RoleState`] hold a `WP_Roles` and a `WP_Role` object's properties as PHP holds them.
 //! - [`RoleSet`] is the `{$prefix}user_roles` option as typed entries, and [`RoleStore`] is the repository over it.
@@ -33,6 +33,14 @@
 //!   ([`SessionClaims`], [`SessionMethod`], [`TokenIssueError`], [`TokenRejected`]); [`SessionChanges`] answers which
 //!   users' sessions changed ([`ChangeSet`]).
 //! - [`Nonces`] creates and verifies WordPress's nonces.
+//! - [`UserChanges`] is the column map a repository write receives (`wp_pre_insert_user_data`'s answer);
+//!   [`UserRepository`] inserts, updates and deletes rows and finds a nicename's owner. [`UserWrites`] is user.php's
+//!   and wp-admin/includes/user.php's writing functions from Rust, answering [`UserWriteResult`];
+//!   [`PasswordSetter`] is pluggable.php's `wp_set_password()` as a port PHP may rebind.
+//! - [`Passwords`], [`Mailer`], [`Links`], [`UserPosts`] ([`UserPostTypeFacts`]), [`Locales`], [`Urls`],
+//!   [`ErrorObjects`], [`RequestValues`], [`AdminNotices`], [`MetaRegistration`], [`AuthCookieRefresh`] and
+//!   [`NewUserNotification`] are the ports the writes reach code they don't own through; [`Formatting`] gains
+//!   `sanitize_title()`, `is_email()`, `wp_specialchars_decode()` and `sanitize_text_field()`.
 
 mod auth;
 mod capabilities;
@@ -56,20 +64,25 @@ pub use capabilities::{
 };
 pub use error::UserError;
 pub use keys::{
-    ACTION_COUNTS, AUTHENTICATION, CACHE_CLEANERS, CAPABILITIES, CAPABILITY_POSTS,
-    CAPABILITY_TERMS, COMMENTS, CONSTANTS, COUNT_SCHEDULE, CURRENT_USER, CURRENT_USER_GETTER,
-    CURRENT_USER_SETTER, FILE_MODS, FORMATTING, IDENTITY, LOGGED_IN_CHECK, MICROTIME, NONCES,
-    NOTICES, OBJECT_META, ROLE_STORE, ROLES, SESSION_CHANGES, SESSION_TOKENS, SITES, SQL_TEXT,
-    TRANSLATOR, USER_BY_FIELD, USER_BY_ID, USER_CACHE_WARMER, USER_COUNTS, USER_LOOKUP,
-    USER_PROFILES, USER_QUERIES, USER_QUERY_CLAUSES, USER_QUERY_POSTS, USER_REPOSITORY, USERS,
+    ACTION_COUNTS, ADMIN_NOTICES, AUTH_COOKIE_REFRESH, AUTHENTICATION, CACHE_CLEANERS,
+    CAPABILITIES, CAPABILITY_POSTS, CAPABILITY_TERMS, COMMENTS, CONSTANTS, COUNT_SCHEDULE,
+    CURRENT_USER, CURRENT_USER_GETTER, CURRENT_USER_SETTER, ERROR_OBJECTS, FILE_MODS, FORMATTING,
+    IDENTITY, LINKS, LOCALES, LOGGED_IN_CHECK, MAILER, META_REGISTRATION, MICROTIME,
+    NEW_USER_NOTIFICATION, NONCES, NOTICES, OBJECT_META, PASSWORD_SETTER, PASSWORDS,
+    REQUEST_VALUES, ROLE_STORE, ROLES, SESSION_CHANGES, SESSION_TOKENS, SITES, SQL_TEXT,
+    TRANSLATOR, URLS, USER_BY_FIELD, USER_BY_ID, USER_CACHE_WARMER, USER_COUNTS, USER_LOOKUP,
+    USER_POSTS, USER_PROFILES, USER_QUERIES, USER_QUERY_CLAUSES, USER_QUERY_POSTS, USER_REPOSITORY,
+    USER_WRITES, USERS,
 };
 pub use names::{RoleName, SiteId, UserId};
 pub use nonces::Nonces;
 pub use profiles::UserProfiles;
 pub use users::{
-    ActionCounts, CacheCleaners, CountSchedule, CurrentUser, CurrentUserGetter, CurrentUserSetter,
-    Formatting, LoggedInCheck, Microtime, Redacted, SiteFacts, SqlText, USER_COLUMNS,
-    USER_PROPERTIES, USER_QUERY_PROPERTIES, User, UserByField, UserById, UserCacheWarmer,
-    UserCounts, UserField, UserQueries, UserQueryClauses, UserQueryPosts, UserQueryState,
-    UserRepository, UserState, UserWriteError, Users,
+    ActionCounts, AdminNotices, AuthCookieRefresh, CacheCleaners, CountSchedule, CurrentUser,
+    CurrentUserGetter, CurrentUserSetter, ErrorObjects, Formatting, Links, Locales, LoggedInCheck,
+    Mailer, MetaRegistration, Microtime, NewUserNotification, PasswordSetter, Passwords, Redacted,
+    RequestValues, SiteFacts, SqlText, USER_COLUMNS, USER_PROPERTIES, USER_QUERY_PROPERTIES, Urls,
+    User, UserByField, UserById, UserCacheWarmer, UserChanges, UserCounts, UserField,
+    UserPostTypeFacts, UserPosts, UserQueries, UserQueryClauses, UserQueryPosts, UserQueryState,
+    UserRepository, UserState, UserWriteError, UserWriteResult, UserWrites, Users,
 };

@@ -3,7 +3,7 @@
 
 use speedyspec_php_serialize::{PhpKey, PhpValue};
 
-use crate::{Redacted, RoleStore, SiteId, User, UserField, UserId, UserRepository};
+use crate::{Redacted, RoleStore, SiteId, User, UserChanges, UserField, UserId, UserRepository};
 
 fn ensure(check: &str, ok: bool, detail: impl FnOnce() -> String) {
     assert!(ok, "role store check `{check}` failed: {}", detail());
@@ -83,6 +83,97 @@ pub fn sample_user(id: i64, login: &[u8]) -> User {
     }
 }
 
+fn text(value: &[u8]) -> PhpValue {
+    PhpValue::Str(value.to_vec())
+}
+
+/// The columns `wp_insert_user()` hands `$wpdb->insert()` for a new user, in `compact()`'s order then `user_login`.
+pub fn sample_changes(login: &[u8]) -> UserChanges {
+    let mut email = login.to_vec();
+    email.extend_from_slice(b"@example.org");
+    UserChanges(vec![
+        (
+            b"user_pass".to_vec(),
+            text(b"$wp$2y$10$abcdefghijklmnopqrstuv"),
+        ),
+        (b"user_nicename".to_vec(), text(login)),
+        (b"user_email".to_vec(), text(&email)),
+        (b"user_url".to_vec(), text(b"")),
+        (b"user_registered".to_vec(), text(b"2026-01-02 03:04:05")),
+        (b"user_activation_key".to_vec(), text(b"")),
+        (b"display_name".to_vec(), text(login)),
+        (b"user_login".to_vec(), text(login)),
+    ])
+}
+
+/// The write checks: insert, update, delete and the nicename lookup, over a table seeded with `rows`.
+fn write_checks(make: &dyn Fn(&[User]) -> Box<dyn UserRepository>) {
+    let repo = make(&[sample_user(3, b"ed"), sample_user(5, b"au")]);
+    let id = repo.insert(&sample_changes(b"newbie")).expect("insert");
+    ensure("insert_answers_the_new_id", id.0 > 5, || format!("{id:?}"));
+    let back = repo
+        .find_by(UserField::Id, id.0.to_string().as_bytes())
+        .expect("find_by");
+    ensure(
+        "insert_answers_the_new_id",
+        back.as_ref().is_some_and(|u| {
+            u.login == b"newbie"
+                && u.email == b"newbie@example.org"
+                && u.registered == b"2026-01-02 03:04:05"
+                && u.status == 0
+        }),
+        || format!("{back:?}"),
+    );
+
+    let changes = UserChanges(vec![(b"display_name".to_vec(), text(b"Ed O'Brien \\ x"))]);
+    repo.update(UserId(3), &changes).expect("update");
+    let ed = repo.find_by(UserField::Id, b"3").expect("find_by");
+    let mut expected = sample_user(3, b"ed");
+    expected.display_name = b"Ed O'Brien \\ x".to_vec();
+    ensure(
+        "update_writes_only_given_columns",
+        ed.as_ref() == Some(&expected),
+        || format!("{ed:?}"),
+    );
+    let au = repo.find_by(UserField::Id, b"5").expect("find_by");
+    ensure(
+        "update_writes_only_given_columns",
+        au.as_ref() == Some(&sample_user(5, b"au")),
+        || format!("{au:?}"),
+    );
+
+    let deleted = repo.delete(UserId(5)).expect("delete");
+    let gone = repo.find_by(UserField::Id, b"5").expect("find_by");
+    ensure("delete_removes_the_row", deleted && gone.is_none(), || {
+        format!("{deleted} {gone:?}")
+    });
+    let unknown = repo.delete(UserId(99)).expect("delete");
+    ensure("delete_unknown_is_false", !unknown, || "true".into());
+
+    let mut other = sample_user(9, b"other");
+    other.nicename = b"ed".to_vec();
+    let repo = make(&[sample_user(3, b"ed"), other]);
+    let own = repo
+        .nicename_owner(b"ed", b"other")
+        .expect("nicename_owner");
+    ensure(
+        "nicename_owner_skips_own_login",
+        own == Some(UserId(3)),
+        || format!("{own:?}"),
+    );
+    let repo = make(&[sample_user(3, b"ed")]);
+    let own = repo.nicename_owner(b"ed", b"ed").expect("nicename_owner");
+    ensure("nicename_owner_skips_own_login", own.is_none(), || {
+        format!("{own:?}")
+    });
+    let none = repo
+        .nicename_owner(b"nobody", b"ed")
+        .expect("nicename_owner");
+    ensure("nicename_owner_skips_own_login", none.is_none(), || {
+        format!("{none:?}")
+    });
+}
+
 fn ids(users: &[User]) -> Vec<i64> {
     let mut ids: Vec<i64> = users.iter().map(|u| u.id.0).collect();
     ids.sort();
@@ -154,6 +245,8 @@ pub fn user_repository_suite(make: &dyn Fn(&[User]) -> Box<dyn UserRepository>) 
         one.as_ref().is_some_and(|u| u.id.0 == 3 || u.id.0 == 9),
         || format!("{one:?}"),
     );
+
+    write_checks(make);
 }
 
 /// The `extra` columns round-trip, for repositories over a table that has the column `plugin_col`. `make` seeds the
@@ -172,6 +265,19 @@ pub fn user_extra_columns_suite(make: &dyn Fn(&[User]) -> Box<dyn UserRepository
     ensure(
         "extra_null_round_trip",
         back.as_ref() == Some(&null),
+        || format!("{back:?}"),
+    );
+
+    let mut changes = sample_changes(b"plugged");
+    changes.0.push((b"plugin_col".to_vec(), text(b"added")));
+    let id = repo.insert(&changes).expect("insert");
+    let back = repo
+        .find_by(UserField::Id, id.0.to_string().as_bytes())
+        .expect("find_by");
+    ensure(
+        "insert_writes_added_columns",
+        back.as_ref()
+            .is_some_and(|u| u.extra == vec![(b"plugin_col".to_vec(), Some(b"added".to_vec()))]),
         || format!("{back:?}"),
     );
 }
@@ -207,5 +313,16 @@ pub fn mysql_user_suite(make: &dyn Fn(&[User]) -> Box<dyn UserRepository>) {
         "email_case_insensitive",
         email.as_ref() == Some(&rows[0]),
         || format!("{email:?}"),
+    );
+    let mut other = sample_user(4, b"other");
+    other.nicename = b"admin-x".to_vec();
+    let repo = make(&[sample_user(2, b"admin"), other]);
+    let owner = repo
+        .nicename_owner(b"ADMIN", b"other")
+        .expect("nicename_owner");
+    ensure(
+        "nicename_owner_ignores_case",
+        owner == Some(UserId(2)),
+        || format!("{owner:?}"),
     );
 }
