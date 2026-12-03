@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.3.0](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-wp-users-contracts-v0.2.0...speedyspec-wp-users-contracts-v0.3.0) (2026-12-03)
+
+
+### ⚠ BREAKING CHANGES
+
+* **users-contracts:** Sites::switch_to_blog takes `site: &PhpValue` instead of `site: i64`.
+
+### Features
+
+* **users-contracts:** the current user contracts (users port, phase 3) ([#56](https://github.com/SpeedySpec/speedyspec-platform/issues/56)) ([de73751](https://github.com/SpeedySpec/speedyspec-platform/commit/de737515fc071d2887028ad5c08da28f9b74b762))
+
 ## [0.2.0](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-wp-users-contracts-v0.1.0...speedyspec-wp-users-contracts-v0.2.0) (2026-12-02)
 
 

@@ -52,5 +52,5 @@
   "crates/speedyspec-wp-query-contracts": "0.2.2",
   "crates/speedyspec-wp-taxonomy-contracts": "0.1.1",
   "crates/speedyspec-secrets-contracts": "0.1.0",
-  "crates/speedyspec-wp-users-contracts": "0.2.0"
+  "crates/speedyspec-wp-users-contracts": "0.3.0"
 }
