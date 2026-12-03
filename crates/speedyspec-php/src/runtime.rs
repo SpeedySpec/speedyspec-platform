@@ -263,6 +263,10 @@ impl Php {
             readable: convert::readable_opaque,
             read: convert::read_opaque,
         });
+        // An `array( &$var )` element assigned to (`$args[0] = $value` in `WP_Hook::apply_filters()`) writes through.
+        speedyspec_hooks::set_opaque_writer(speedyspec_hooks::OpaqueWriter {
+            assign: crate::reference::assign,
+        });
         php.request_setup()?;
         Ok(php)
     }
