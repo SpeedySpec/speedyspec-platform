@@ -1,5 +1,45 @@
 # Changelog
 
+## [0.4.1](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-wp-users-contracts-v0.4.0...speedyspec-wp-users-contracts-v0.4.1) (2026-12-03)
+
+
+### Documentation
+
+* **users-contracts:** UserQueryClauses fails as WordPress does when a class is undeclared ([#63](https://github.com/SpeedySpec/speedyspec-platform/issues/63)) ([5af471f](https://github.com/SpeedySpec/speedyspec-platform/commit/5af471f6d10e792c818fd586f5f0b51430f280dd))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * speedyspec-wp-hooks-contracts bumped from 0.2.1 to 0.2.2
+    * speedyspec-php-serialize bumped from 0.3.0 to 0.3.1
+
+## [0.4.0](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-wp-users-contracts-v0.3.0...speedyspec-wp-users-contracts-v0.4.0) (2026-12-03)
+
+
+### Features
+
+* **users-contracts:** the user query and count contracts ([#60](https://github.com/SpeedySpec/speedyspec-platform/issues/60)) ([4471950](https://github.com/SpeedySpec/speedyspec-platform/commit/4471950908ad8b2d02654e7b902f9cde3ef19b84))
+
+## [0.3.0](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-wp-users-contracts-v0.2.0...speedyspec-wp-users-contracts-v0.3.0) (2026-12-03)
+
+
+### ⚠ BREAKING CHANGES
+
+* **users-contracts:** Sites::switch_to_blog takes `site: &PhpValue` instead of `site: i64`.
+
+### Features
+
+* **users-contracts:** the current user contracts (users port, phase 3) ([#56](https://github.com/SpeedySpec/speedyspec-platform/issues/56)) ([de73751](https://github.com/SpeedySpec/speedyspec-platform/commit/de737515fc071d2887028ad5c08da28f9b74b762))
+
+## [0.2.0](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-wp-users-contracts-v0.1.0...speedyspec-wp-users-contracts-v0.2.0) (2026-12-02)
+
+
+### Features
+
+* **users-contracts:** the users read contracts (users port, phase 2) ([#54](https://github.com/SpeedySpec/speedyspec-platform/issues/54)) ([889de3b](https://github.com/SpeedySpec/speedyspec-platform/commit/889de3b11bac4144dc698a8f56378c044f448872))
+
 ## 0.1.0 (2026-12-02)
 
 

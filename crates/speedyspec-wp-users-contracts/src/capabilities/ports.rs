@@ -7,7 +7,7 @@
 use speedyspec_php_serialize::{PhpKey, PhpValue};
 use speedyspec_wp_hooks_contracts::HookValue;
 
-use crate::UserError;
+use crate::{SiteFacts, UserError};
 
 /// The post fields `map_meta_cap()` reads from `get_post()`.
 #[derive(Debug, Clone, PartialEq)]
@@ -118,6 +118,13 @@ pub trait FileMods {
 pub trait Constants {
     /// `defined( $name ) && constant( $name )` is truthy.
     fn is_true(&self, name: &str) -> Result<bool, UserError>;
+
+    /// `defined( $name )`, whatever its value (`MULTISITE` in `get_blogs_of_user()`, user.php L1110). Defaults to
+    /// `false`.
+    fn is_defined(&self, name: &str) -> Result<bool, UserError> {
+        let _ = name;
+        Ok(false)
+    }
 }
 
 /// The site and network, for multisite.
@@ -142,6 +149,53 @@ pub trait Sites {
         name: &[u8],
         value: &PhpValue,
     ) -> Result<bool, UserError>;
+
+    /// `$wpdb->base_prefix`, the prefix of the network's tables and of every site's user meta keys. Defaults to
+    /// `blog_prefix( 1 )`, which equals it.
+    fn base_prefix(&self) -> Result<Vec<u8>, UserError> {
+        self.blog_prefix(1)
+    }
+
+    /// `switch_to_blog( $site )`: `true` when it switched. Defaults to `false`, no switch.
+    ///
+    /// `site` is the caller's value as it is, never turned into an int: WordPress compares it with the current site
+    /// using `===`, so the string `'3'` on site 3 switches in full (`$GLOBALS['blog_id']`, the object cache and
+    /// `switch_blog` all see `'3'`), and a junk value such as `'abc'` switches to the base prefix rather than staying.
+    fn switch_to_blog(&self, site: &PhpValue) -> Result<bool, UserError> {
+        let _ = site;
+        Ok(false)
+    }
+
+    /// `restore_current_blog()`: `true` when it restored. Defaults to `false`.
+    fn restore_current_blog(&self) -> Result<bool, UserError> {
+        Ok(false)
+    }
+
+    /// `get_site( $id )`'s facts, or `None` when there's no such site. Defaults to `None`.
+    fn site(&self, id: i64) -> Result<Option<SiteFacts>, UserError> {
+        let _ = id;
+        Ok(None)
+    }
+
+    /// `get_sites()` with `get_blogs_of_user()`'s arguments (user.php L1127-L1135): `site__in` set to `ids`,
+    /// `number` set to the count, `update_site_meta_cache` false, and, unless `all`, only sites that aren't archived,
+    /// spam or deleted. Defaults to none.
+    fn sites(&self, ids: &[i64], all: bool) -> Result<Vec<SiteFacts>, UserError> {
+        let _ = (ids, all);
+        Ok(Vec::new())
+    }
+
+    /// `is_main_site()` with no arguments (functions.php): `true` on a single site, else whether the current site is
+    /// the main one. Defaults to `!is_multisite() || current_blog_id() == 1`.
+    fn is_main_site(&self) -> Result<bool, UserError> {
+        Ok(!self.is_multisite()? || self.current_blog_id()? == 1)
+    }
+
+    /// `wp_is_large_network( 'users' )` (ms-functions.php), as `WP_User_Query::prepare_query()` asks it on multisite
+    /// (class-wp-user-query.php L722). Defaults to `false`.
+    fn is_large_network_users(&self) -> Result<bool, UserError> {
+        Ok(false)
+    }
 }
 
 /// The users themselves, until the users port reads them natively.
@@ -153,6 +207,16 @@ pub trait UserLookup {
     fn has_cap(&self, user: &PhpValue, cap: &[u8]) -> Result<bool, UserError>;
     /// `user_can( $user_id, $cap )`.
     fn user_can(&self, user_id: &PhpValue, cap: &[u8]) -> Result<bool, UserError>;
+
+    /// `get_current_user_id()`. Defaults to `0`, nobody.
+    fn current_user_id(&self) -> Result<i64, UserError> {
+        Ok(0)
+    }
+
+    /// `wp_get_current_user()`. Defaults to `null`.
+    fn current_user(&self) -> Result<HookValue, UserError> {
+        Ok(HookValue::Null)
+    }
 }
 
 /// `__()` and `_x()` in the `default` domain.
@@ -182,4 +246,22 @@ pub trait Notices {
         version: &str,
         replacement: &str,
     ) -> Result<(), UserError>;
+
+    /// `_deprecated_argument( $function, $version, $message )`. Defaults to raising nothing.
+    fn deprecated_argument(
+        &self,
+        function: &str,
+        version: &str,
+        message: &str,
+    ) -> Result<(), UserError> {
+        let _ = (function, version, message);
+        Ok(())
+    }
+
+    /// `wp_trigger_error( $function, $message, $error_level )` (functions.php), as `WP_User_Query`'s magic methods
+    /// raise it with `E_USER_DEPRECATED` (class-wp-user-query.php L1141-L1214). Defaults to raising nothing.
+    fn trigger_error(&self, function: &str, message: &str, level: i64) -> Result<(), UserError> {
+        let _ = (function, message, level);
+        Ok(())
+    }
 }

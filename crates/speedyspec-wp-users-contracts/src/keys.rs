@@ -26,8 +26,49 @@ pub const USER_LOOKUP: &str = "SpeedySpec\\WpUsers\\UserLookup";
 pub const TRANSLATOR: &str = "SpeedySpec\\WpUsers\\Translator";
 /// [`Notices`](crate::Notices).
 pub const NOTICES: &str = "SpeedySpec\\WpUsers\\Notices";
-/// [`Users`](crate::Users).
+/// The users table's repository ([`UserRepository`](crate::UserRepository)).
+pub const USER_REPOSITORY: &str = "SpeedySpec\\WpUsers\\UserRepository";
+/// The users read surface ([`Users`](crate::Users)).
 pub const USERS: &str = "SpeedySpec\\WpUsers\\Users";
+/// `get_userdata()` ([`UserById`](crate::UserById)).
+pub const USER_BY_ID: &str = "SpeedySpec\\WpUsers\\UserById";
+/// `get_user_by()` ([`UserByField`](crate::UserByField)).
+pub const USER_BY_FIELD: &str = "SpeedySpec\\WpUsers\\UserByField";
+/// `cache_users()` ([`UserCacheWarmer`](crate::UserCacheWarmer)).
+pub const USER_CACHE_WARMER: &str = "SpeedySpec\\WpUsers\\UserCacheWarmer";
+/// [`Formatting`](crate::Formatting).
+pub const FORMATTING: &str = "SpeedySpec\\WpUsers\\Formatting";
+/// [`Microtime`](crate::Microtime).
+pub const MICROTIME: &str = "SpeedySpec\\WpUsers\\Microtime";
+/// [`CacheCleaners`](crate::CacheCleaners).
+pub const CACHE_CLEANERS: &str = "SpeedySpec\\WpUsers\\CacheCleaners";
+/// The current user's Rust surface ([`CurrentUser`](crate::CurrentUser)).
+pub const CURRENT_USER: &str = "SpeedySpec\\WpUsers\\CurrentUser";
+/// `wp_set_current_user()` ([`CurrentUserSetter`](crate::CurrentUserSetter)).
+pub const CURRENT_USER_SETTER: &str = "SpeedySpec\\WpUsers\\CurrentUserSetter";
+/// `wp_get_current_user()` ([`CurrentUserGetter`](crate::CurrentUserGetter)).
+pub const CURRENT_USER_GETTER: &str = "SpeedySpec\\WpUsers\\CurrentUserGetter";
+/// `is_user_logged_in()` ([`LoggedInCheck`](crate::LoggedInCheck)).
+pub const LOGGED_IN_CHECK: &str = "SpeedySpec\\WpUsers\\LoggedInCheck";
+/// The capability check the operation, REST, abilities and admin areas ask through. The operation contracts'
+/// `Identity` (`speedyspec-operation-contracts`) is bound here, and the runtime's `IdentityProxy` resolves this key on
+/// every call, falling back to the PHP adapter when nothing is bound. The key lives in the users contracts because
+/// the users port binds it; the trait stays the operation contracts'.
+pub const IDENTITY: &str = "SpeedySpec\\WpUsers\\Identity";
+/// `WP_User_Query` and `get_users()` ([`UserQueries`](crate::UserQueries)).
+pub const USER_QUERIES: &str = "SpeedySpec\\WpUsers\\UserQueries";
+/// user.php's counting functions ([`UserCounts`](crate::UserCounts)).
+pub const USER_COUNTS: &str = "SpeedySpec\\WpUsers\\UserCounts";
+/// [`UserQueryClauses`](crate::UserQueryClauses).
+pub const USER_QUERY_CLAUSES: &str = "SpeedySpec\\WpUsers\\UserQueryClauses";
+/// [`UserQueryPosts`](crate::UserQueryPosts).
+pub const USER_QUERY_POSTS: &str = "SpeedySpec\\WpUsers\\UserQueryPosts";
+/// [`SqlText`](crate::SqlText).
+pub const SQL_TEXT: &str = "SpeedySpec\\WpUsers\\SqlText";
+/// [`ActionCounts`](crate::ActionCounts).
+pub const ACTION_COUNTS: &str = "SpeedySpec\\WpUsers\\ActionCounts";
+/// [`CountSchedule`](crate::CountSchedule).
+pub const COUNT_SCHEDULE: &str = "SpeedySpec\\WpUsers\\CountSchedule";
 /// [`Authentication`](crate::Authentication).
 pub const AUTHENTICATION: &str = "SpeedySpec\\WpUsers\\Authentication";
 /// [`SessionChanges`](crate::SessionChanges).

@@ -20,16 +20,33 @@ Part of the [SpeedySpec platform](https://github.com/SpeedySpec/speedyspec-platf
 - `UserId`, `SiteId` and `RoleName` (bytes, with PHP's array-key rule).
 - The ports `map_meta_cap()` and the super admins read through: `CapabilityPosts`, `CapabilityTerms`, `Comments`,
   `ObjectMeta`, `FileMods`, `Constants`, `Sites`, `UserLookup`, `Translator` and `Notices`.
-- `Users`: a user's display name, locale, avatar URL and `wp_user_settings`.
+- `User`, the `wp_users` row with its secrets `Redacted`; `UserState`, a `WP_User` object's properties
+  (`USER_PROPERTIES`); `UserField`, the fields a user is looked up by.
+- `UserRepository`, the reads over `wp_users`, and `Users`, reading users from Rust through the object cache.
+- `UserById`, `UserByField` and `UserCacheWarmer`: pluggable.php's `get_userdata()`, `get_user_by()` and
+  `cache_users()` as ports PHP may rebind.
+- The ports reading users reaches through: `Formatting`, `Microtime` and `CacheCleaners`, plus `SiteFacts` and the
+  site, constant, notice, lookup and capability methods phase 1's ports gained, each with a default body.
+- `CurrentUser`, the current user from Rust, and `CurrentUserSetter`, `CurrentUserGetter` and `LoggedInCheck`:
+  pluggable.php's `wp_set_current_user()`, `wp_get_current_user()` and `is_user_logged_in()` as ports PHP may rebind.
+  `IDENTITY` is the key the operation contracts' `Identity` is bound at.
+- `UserQueryState`, a `WP_User_Query` object's properties (`USER_QUERY_PROPERTIES`); `UserQueries`, `WP_User_Query`
+  and `get_users()` from Rust; `UserCounts`, `count_users()`, `get_user_count()` and the other counting functions.
+- The ports the query and the counts reach through: `UserQueryClauses` (`WP_Meta_Query`, `WP_Date_Query`),
+  `UserQueryPosts`, `SqlText`, `ActionCounts` and `CountSchedule`, plus `is_main_site()`, the large-network check,
+  `wp_trigger_error()` and `wp_parse_args()` on `Sites`, `Notices` and `Formatting`, each with a default body.
 - `Authentication`: `wp_signon()` (`Credentials` to `SignedIn` or `AuthFailure`), application-password sessions,
   WordPress's sessions (`WpSession`), `wp_logout()` and the logged-in cookie.
 - `SessionTokens`: the admin shell's JWT session tokens (`SessionClaims`, `SessionMethod`, `TokenIssueError`,
   `TokenRejected`), and `SessionChanges`, the users whose sessions changed since a cursor (`ChangeSet`).
 - `Nonces`: `wp_create_nonce()` and `wp_verify_nonce()`.
-- One container key per surface and port, `UserError` for failures, and a `conformance` suite for `RoleStore`.
+- One container key per surface and port, `UserError` for failures, `UserWriteError` for `WP_Error` values, and
+  `conformance` suites for `RoleStore` and `UserRepository`.
 
 `Credentials`, `SignedIn`, `WpSession` and `SessionClaims` write their `Debug` by hand: a password, a session verifier
 or a `Set-Cookie` line never prints.
+
+Later releases add the user writes.
 
 ## Install
 
@@ -67,11 +84,12 @@ assert_eq!(roles.to_php(), stored);
 Implementations live in speedyspec-server and are bound in the service container (`speedyspec-container`). Bind
 your own by implementing a surface or port and binding it in its place.
 
-**Surfaces:** `Capabilities`, `RoleStore`, `Roles`.
+**Surfaces:** `Capabilities`, `CurrentUser`, `RoleStore`, `Roles`, `UserCounts`, `UserQueries`, `Users`.
 
-**Ports:** `CapabilityPosts`, `CapabilityTerms`, `Comments`, `Constants`, `FileMods`, `Notices`, `ObjectMeta`, `Sites`,
-`Translator`, `UserLookup`; and, for the admin shell, `Authentication`, `Nonces`, `SessionChanges`, `SessionTokens` and
-`Users`.
+**Ports:** `ActionCounts`, `CapabilityPosts`, `CapabilityTerms`, `Comments`, `Constants`, `CountSchedule`,
+`CurrentUserGetter`, `CurrentUserSetter`, `FileMods`, `LoggedInCheck`, `Notices`, `ObjectMeta`, `Sites`, `SqlText`,
+`Translator`, `UserLookup`, `UserQueryClauses`, `UserQueryPosts`; and, for the admin shell, `Authentication`,
+`Nonces`, `SessionChanges` and `SessionTokens`.
 
 ## Versioning
 

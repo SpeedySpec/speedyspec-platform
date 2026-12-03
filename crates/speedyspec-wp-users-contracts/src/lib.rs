@@ -2,8 +2,9 @@
 //!
 //! ## In detail
 //!
-//! WordPress's users contracts: the roles and capabilities module, and the users, authentication and nonces modules
-//! the admin shell reads through.
+//! WordPress's users contracts. This release holds the roles and capabilities module, the reading half of the
+//! users module, the current user, the user query and counts, and the authentication, session and nonces modules
+//! the admin shell reads through; the user writes arrive in later releases, in the same crate.
 //!
 //! - [`RolesState`] and [`RoleState`] hold a `WP_Roles` and a `WP_Role` object's properties as PHP holds them.
 //! - [`RoleSet`] is the `{$prefix}user_roles` option as typed entries, and [`RoleStore`] is the repository over it.
@@ -11,7 +12,21 @@
 //! - [`UserError`] is a failure the users API cannot hide.
 //! - [`CapabilityPosts`], [`CapabilityTerms`], [`Comments`], [`ObjectMeta`], [`FileMods`], [`Constants`], [`Sites`],
 //!   [`UserLookup`], [`Translator`] and [`Notices`] are the ports the implementations read through.
-//! - [`Users`] reads a user's display name, locale, avatar and settings.
+//! - [`User`] is the `wp_users` row, with [`Redacted`] secrets; [`UserState`] holds a `WP_User` object's properties;
+//!   [`UserRepository`] reads the table; [`Users`] reads users from Rust through the object cache.
+//! - [`UserById`], [`UserByField`] and [`UserCacheWarmer`] are pluggable.php's `get_userdata()`, `get_user_by()` and
+//!   `cache_users()` as ports PHP may rebind.
+//! - [`Formatting`], [`Microtime`] and [`CacheCleaners`] are the ports reading users reaches unported code through;
+//!   [`SiteFacts`] is what `get_blogs_of_user()` reads from a site, and [`UserWriteError`] a `WP_Error` value.
+//! - [`CurrentUser`] is the current user from Rust; [`CurrentUserSetter`], [`CurrentUserGetter`] and
+//!   [`LoggedInCheck`] are pluggable.php's `wp_set_current_user()`, `wp_get_current_user()` and `is_user_logged_in()`
+//!   as ports PHP may rebind. [`IDENTITY`] is the key the operation contracts' `Identity` is bound at.
+//! - [`UserQueryState`] holds a `WP_User_Query` object's properties; [`UserQueries`] is `WP_User_Query` and
+//!   `get_users()` from Rust, and [`UserCounts`] user.php's counting functions.
+//! - [`UserQueryClauses`], [`UserQueryPosts`], [`SqlText`], [`ActionCounts`] and [`CountSchedule`] are the ports the
+//!   query and the counts reach the meta and date queries, post.php, wpdb's text helpers, `did_action()` and cron
+//!   through; [`Sites`], [`Notices`] and [`Formatting`] gain `is_main_site()`, `wp_is_large_network( 'users' )`,
+//!   `wp_trigger_error()` and `wp_parse_args()`, each with a default body.
 //! - [`Authentication`] signs in ([`Credentials`] to [`SignedIn`] or [`AuthFailure`]) and out, and keeps WordPress's
 //!   sessions ([`WpSession`]); [`SessionTokens`] issues and verifies the admin shell's JWT session tokens
 //!   ([`SessionClaims`], [`SessionMethod`], [`TokenIssueError`], [`TokenRejected`]); [`SessionChanges`] answers which
@@ -39,10 +54,19 @@ pub use capabilities::{
 };
 pub use error::UserError;
 pub use keys::{
-    AUTHENTICATION, CAPABILITIES, CAPABILITY_POSTS, CAPABILITY_TERMS, COMMENTS, CONSTANTS,
-    FILE_MODS, NONCES, NOTICES, OBJECT_META, ROLE_STORE, ROLES, SESSION_CHANGES, SESSION_TOKENS,
-    SITES, TRANSLATOR, USER_LOOKUP, USERS,
+    ACTION_COUNTS, AUTHENTICATION, CACHE_CLEANERS, CAPABILITIES, CAPABILITY_POSTS,
+    CAPABILITY_TERMS, COMMENTS, CONSTANTS, COUNT_SCHEDULE, CURRENT_USER, CURRENT_USER_GETTER,
+    CURRENT_USER_SETTER, FILE_MODS, FORMATTING, IDENTITY, LOGGED_IN_CHECK, MICROTIME, NONCES,
+    NOTICES, OBJECT_META, ROLE_STORE, ROLES, SESSION_CHANGES, SESSION_TOKENS, SITES, SQL_TEXT,
+    TRANSLATOR, USER_BY_FIELD, USER_BY_ID, USER_CACHE_WARMER, USER_COUNTS, USER_LOOKUP,
+    USER_QUERIES, USER_QUERY_CLAUSES, USER_QUERY_POSTS, USER_REPOSITORY, USERS,
 };
 pub use names::{RoleName, SiteId, UserId};
 pub use nonces::Nonces;
-pub use users::Users;
+pub use users::{
+    ActionCounts, CacheCleaners, CountSchedule, CurrentUser, CurrentUserGetter, CurrentUserSetter,
+    Formatting, LoggedInCheck, Microtime, Redacted, SiteFacts, SqlText, USER_COLUMNS,
+    USER_PROPERTIES, USER_QUERY_PROPERTIES, User, UserByField, UserById, UserCacheWarmer,
+    UserCounts, UserField, UserQueries, UserQueryClauses, UserQueryPosts, UserQueryState,
+    UserRepository, UserState, UserWriteError, Users,
+};

@@ -22,4 +22,4 @@ seam = "sites"
 role = "contracts"
 
 [dependencies]
-speedyspec-wp-users-contracts = { path = "../speedyspec-wp-users-contracts", version = "0.1.0" }
+speedyspec-wp-users-contracts = { path = "../speedyspec-wp-users-contracts", version = "0.4.1" }

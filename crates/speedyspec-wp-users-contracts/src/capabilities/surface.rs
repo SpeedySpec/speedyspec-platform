@@ -30,4 +30,40 @@ pub trait Capabilities {
 
     /// `is_super_admin( $user_id )`; a falsy `user` means the current user.
     fn is_super_admin(&self, user: &PhpValue) -> Result<bool, UserError>;
+
+    /// `user_can( $user, $capability, ...$args )` (capabilities.php L1052-L1077): `user` is an id or a `WP_User`.
+    /// Defaults to `false` (fail closed) until an implementation answers it.
+    fn user_can(
+        &self,
+        user: &HookValue,
+        capability: &PhpValue,
+        args: &[HookValue],
+    ) -> Result<bool, UserError> {
+        let _ = (user, capability, args);
+        Ok(false)
+    }
+
+    /// `author_can( $post, $capability, ...$args )`: whether the post's author has the capability. Defaults to
+    /// `false`.
+    fn author_can(
+        &self,
+        post: &HookValue,
+        capability: &PhpValue,
+        args: &[HookValue],
+    ) -> Result<bool, UserError> {
+        let _ = (post, capability, args);
+        Ok(false)
+    }
+
+    /// `user_can_for_site( $user, $site_id, $capability, ...$args )`. Defaults to `false`.
+    fn user_can_for_site(
+        &self,
+        user: &HookValue,
+        site: &PhpValue,
+        capability: &PhpValue,
+        args: &[HookValue],
+    ) -> Result<bool, UserError> {
+        let _ = (user, site, capability, args);
+        Ok(false)
+    }
 }

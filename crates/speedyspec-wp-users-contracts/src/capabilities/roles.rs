@@ -264,7 +264,7 @@ fn key_is(key: &PhpKey, prop: &[u8]) -> bool {
     }
 }
 
-fn get<'a>(
+pub(crate) fn get<'a>(
     names: &[&str],
     declared: &[&'a PhpValue],
     dynamic: &'a [(PhpKey, PhpValue)],
@@ -279,14 +279,14 @@ fn get<'a>(
         .map(|(_, value)| value)
 }
 
-fn set_dynamic(dynamic: &mut Vec<(PhpKey, PhpValue)>, prop: &[u8], value: PhpValue) {
+pub(crate) fn set_dynamic(dynamic: &mut Vec<(PhpKey, PhpValue)>, prop: &[u8], value: PhpValue) {
     match dynamic.iter_mut().find(|(key, _)| key_is(key, prop)) {
         Some((_, slot)) => *slot = value,
         None => dynamic.push((PhpKey::Str(prop.to_vec()), value)),
     }
 }
 
-fn properties(
+pub(crate) fn properties(
     names: &[&str],
     declared: &[&PhpValue],
     dynamic: &[(PhpKey, PhpValue)],

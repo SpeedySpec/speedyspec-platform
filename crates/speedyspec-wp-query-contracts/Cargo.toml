@@ -1,6 +1,6 @@
 [package]
 name = "speedyspec-wp-query-contracts"
-version = "0.2.2"
+version = "0.2.3"
 description = "WordPress's query classes contracts: the meta query, date query and WP_Query parse states, their ports and errors."
 edition.workspace = true
 rust-version.workspace = true
@@ -22,8 +22,8 @@ seam = "query"
 role = "contracts"
 
 [dependencies]
-speedyspec-wp-hooks-contracts = { path = "../speedyspec-wp-hooks-contracts", version = "0.2.1" }
-speedyspec-php-serialize = { path = "../speedyspec-php-serialize", version = "0.3.0" }
+speedyspec-wp-hooks-contracts = { path = "../speedyspec-wp-hooks-contracts", version = "0.2.2" }
+speedyspec-php-serialize = { path = "../speedyspec-php-serialize", version = "0.3.1" }
 
 [features]
 conformance = []

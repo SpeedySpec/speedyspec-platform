@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.8.4](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-php-v0.8.3...speedyspec-php-v0.8.4) (2026-12-03)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * speedyspec-hooks bumped from 0.2.0 to 0.2.1
+
+## [0.8.3](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-php-v0.8.2...speedyspec-php-v0.8.3) (2026-12-03)
+
+
+### Bug Fixes
+
+* **php:** keep PHP references in hook argument arrays ([#58](https://github.com/SpeedySpec/speedyspec-platform/issues/58)) ([7b0e997](https://github.com/SpeedySpec/speedyspec-platform/commit/7b0e9973ed4b60be9545c818eb687fd494db6ebb))
+
 ## [0.8.2](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-php-v0.8.1...speedyspec-php-v0.8.2) (2026-11-30)
 
 

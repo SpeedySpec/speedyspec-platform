@@ -2,7 +2,7 @@
 //! (capabilities.php, class-wp-roles.php and class-wp-role.php, WordPress 7.2-RC2).
 
 mod ports;
-mod roles;
+pub(crate) mod roles;
 mod store;
 mod surface;
 

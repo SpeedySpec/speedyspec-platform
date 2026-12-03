@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.2.3](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-wp-query-contracts-v0.2.2...speedyspec-wp-query-contracts-v0.2.3) (2026-12-03)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * speedyspec-wp-hooks-contracts bumped from 0.2.1 to 0.2.2
+    * speedyspec-php-serialize bumped from 0.3.0 to 0.3.1
+
 ## [0.2.2](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-wp-query-contracts-v0.2.1...speedyspec-wp-query-contracts-v0.2.2) (2026-12-01)
 
 

@@ -66,7 +66,48 @@ pub fn set_opaque_reader(reader: OpaqueReader) {
     let _ = READER.set(reader);
 }
 
+/// What [`Value::assign_through`] did.
+#[derive(Debug)]
+pub enum Assigned {
+    /// The value is not a carried reference to a foreign variable: nothing was assigned.
+    NotAReference,
+    /// The variable now holds the assigned value.
+    Done,
+    /// The foreign language refused the assignment (a PHP reference to a typed property given a value of the
+    /// wrong type); `thrown` is what it threw (a PHP `TypeError` object), to be rethrown unchanged.
+    Failed {
+        message: String,
+        thrown: Option<Value>,
+    },
+}
+
+/// How a language bridge assigns through a foreign reference it carries as `Opaque` (a PHP `&$var` in an argument
+/// array), as `$args[0] = $value` does in PHP.
+#[derive(Clone, Copy)]
+pub struct OpaqueWriter {
+    /// Assigns `value` to the variable `target` refers to; [`Assigned::NotAReference`] for anything else.
+    pub assign: fn(target: &dyn Any, value: &Value) -> Assigned,
+}
+
+static WRITER: OnceLock<OpaqueWriter> = OnceLock::new();
+
+/// Sets how [`Value::assign_through`] assigns through carried references; the first bridge to set it wins (there is
+/// one per process).
+pub fn set_opaque_writer(writer: OpaqueWriter) {
+    let _ = WRITER.set(writer);
+}
+
 impl Value {
+    /// When this value is a carried reference to a foreign variable (a PHP `&$var`), assigns `value` to that
+    /// variable, as PHP's `$args[0] = $value` does on an `array( &$var )`. Anything else is left alone
+    /// ([`Assigned::NotAReference`]), and the caller replaces the value instead.
+    pub fn assign_through(&self, value: &Value) -> Assigned {
+        match (self, WRITER.get()) {
+            (Value::Opaque(any), Some(writer)) => (writer.assign)(any.as_ref(), value),
+            _ => Assigned::NotAReference,
+        }
+    }
+
     /// This value as Rust code reads it. A bridge may carry a foreign value as `Opaque` so that it passes through
     /// Rust unconverted; reading it converts it then, and only then. Anything else is itself, borrowed.
     pub fn read(&self) -> Cow<'_, Value> {
@@ -202,6 +243,17 @@ mod tests {
                 ]),
             ),
         ])
+    }
+
+    #[test]
+    fn a_plain_value_is_not_assigned_through() {
+        // With no bridge's writer (and for anything but a carried reference), the caller replaces the value.
+        for target in [Value::Int(1), Value::Opaque(Rc::new(1_u8)), sample()] {
+            assert!(matches!(
+                target.assign_through(&Value::Int(2)),
+                Assigned::NotAReference
+            ));
+        }
     }
 
     #[test]

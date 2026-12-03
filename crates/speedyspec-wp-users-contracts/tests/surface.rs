@@ -2,16 +2,14 @@
 //! of the `{$prefix}user_roles` option, PHP's key rule for role names, object safety, and the admin shell's users,
 //! auth and nonces ports, their values' redacting `Debug` and their keys.
 
-use std::cell::RefCell;
-
 use speedyspec_php_serialize::{PhpKey, PhpValue};
 use speedyspec_wp_users_contracts::{
     AUTHENTICATION, AuthFailure, Authentication, Capabilities, CapabilityPosts, CapabilityTerms,
     ChangeSet, Comments, Constants, Credentials, FileMods, NONCES, Nonces, Notices, ObjectMeta,
     ROLES_PROPERTIES, RoleEntry, RoleName, RoleSet, RoleState, RoleStore, Roles, RolesState,
     SESSION_CHANGES, SESSION_TOKENS, SessionChanges, SessionClaims, SessionMethod, SessionTokens,
-    SignedIn, Sites, TokenIssueError, TokenRejected, Translator, USERS, UserError, UserId,
-    UserLookup, Users, WpSession,
+    SignedIn, Sites, TokenIssueError, TokenRejected, Translator, UserError, UserId, UserLookup,
+    WpSession,
 };
 
 fn s(text: &str) -> PhpValue {
@@ -239,36 +237,6 @@ fn clone_debug_eq<T: Clone + std::fmt::Debug + PartialEq>(value: T) -> String {
     format!("{value:?}")
 }
 
-struct FakeUsers(RefCell<Option<String>>);
-
-impl Users for FakeUsers {
-    fn display_name(&self, user: UserId) -> Result<Option<String>, UserError> {
-        Ok((user == UserId(1)).then(|| "Admin".to_owned()))
-    }
-    fn user_locale(&self, _user: UserId) -> Result<String, UserError> {
-        Ok("en_US".to_owned())
-    }
-    fn avatar_url(&self, user: UserId) -> Result<String, UserError> {
-        Ok(format!("https://example.test/avatar/{}", user.0))
-    }
-    fn user_setting(&self, _user: UserId, name: &str) -> Result<Option<String>, UserError> {
-        Ok(if name == "mfold" {
-            self.0.borrow().clone()
-        } else {
-            None
-        })
-    }
-    fn set_user_setting(
-        &self,
-        _user: UserId,
-        _name: &str,
-        value: Option<&str>,
-    ) -> Result<bool, UserError> {
-        *self.0.borrow_mut() = value.map(str::to_owned);
-        Ok(true)
-    }
-}
-
 struct FakeAuth;
 
 impl Authentication for FakeAuth {
@@ -357,32 +325,6 @@ impl Nonces for FakeNonces {
     fn verify(&self, nonce: &str, action: &str) -> Option<u8> {
         (nonce == format!("n-{action}")).then_some(1)
     }
-}
-
-#[test]
-fn users_port_is_object_safe() {
-    let users: Box<dyn Users> = Box::new(FakeUsers(RefCell::new(None)));
-    assert_eq!(
-        users.display_name(UserId(1)).unwrap().as_deref(),
-        Some("Admin")
-    );
-    assert_eq!(users.display_name(UserId(9)).unwrap(), None);
-    assert_eq!(users.user_locale(UserId(1)).unwrap(), "en_US");
-    assert_eq!(
-        users.avatar_url(UserId(1)).unwrap(),
-        "https://example.test/avatar/1"
-    );
-    assert!(
-        users
-            .set_user_setting(UserId(1), "mfold", Some("f"))
-            .unwrap()
-    );
-    assert_eq!(
-        users.user_setting(UserId(1), "mfold").unwrap().as_deref(),
-        Some("f")
-    );
-    assert!(users.set_user_setting(UserId(1), "mfold", None).unwrap());
-    assert_eq!(users.user_setting(UserId(1), "mfold").unwrap(), None);
 }
 
 #[test]
@@ -515,7 +457,6 @@ fn session_verifier_never_prints() {
 
 #[test]
 fn admin_shell_keys_are_the_container_names() {
-    assert_eq!(USERS, "SpeedySpec\\WpUsers\\Users");
     assert_eq!(AUTHENTICATION, "SpeedySpec\\WpUsers\\Authentication");
     assert_eq!(SESSION_CHANGES, "SpeedySpec\\WpUsers\\SessionChanges");
     assert_eq!(SESSION_TOKENS, "SpeedySpec\\WpUsers\\SessionTokens");

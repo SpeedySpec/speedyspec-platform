@@ -1,8 +1,9 @@
-//! The checks every [`RoleStore`] passes, so the option store, a memory store and a PHP one answer alike.
+//! The checks every [`RoleStore`] and [`UserRepository`] passes, so the SQL, memory and PHP implementations answer
+//! alike.
 
 use speedyspec_php_serialize::{PhpKey, PhpValue};
 
-use crate::{RoleStore, SiteId};
+use crate::{Redacted, RoleStore, SiteId, User, UserField, UserId, UserRepository};
 
 fn ensure(check: &str, ok: bool, detail: impl FnOnce() -> String) {
     assert!(ok, "role store check `{check}` failed: {}", detail());
@@ -59,4 +60,152 @@ pub fn role_store_suite(make: &dyn Fn() -> Box<dyn RoleStore>) {
     ensure("other_site_untouched", first == roles, || {
         format!("{first:?}")
     });
+}
+
+/// A row for the suites: `login`'s nicename is the login, its email `{login}@example.org`.
+pub fn sample_user(id: i64, login: &[u8]) -> User {
+    let mut email = login.to_vec();
+    email.extend_from_slice(b"@example.org");
+    User {
+        id: UserId(id),
+        login: login.to_vec(),
+        pass: Redacted::new(b"$wp$2y$10$abcdefghijklmnopqrstuv".to_vec()),
+        nicename: login.to_vec(),
+        email,
+        url: Vec::new(),
+        registered: b"2026-01-01 00:00:00".to_vec(),
+        activation_key: Redacted::default(),
+        status: 0,
+        display_name: login.to_vec(),
+        spam: None,
+        deleted: None,
+        extra: Vec::new(),
+    }
+}
+
+fn ids(users: &[User]) -> Vec<i64> {
+    let mut ids: Vec<i64> = users.iter().map(|u| u.id.0).collect();
+    ids.sort();
+    ids
+}
+
+/// Runs every check against repositories `make` builds, each seeded with the rows given (on a single-site table).
+pub fn user_repository_suite(make: &dyn Fn(&[User]) -> Box<dyn UserRepository>) {
+    // `wp_users` is utf8mb4, and `wpdb` refuses a statement with bytes that aren't valid in it, so the row checks
+    // what the table can hold: four-byte UTF-8, quotes and backslashes.
+    let mut binary = sample_user(7, b"bin");
+    binary.display_name = "\u{cb}d \u{1f600} o'brien \\ \"q\"".as_bytes().to_vec();
+    binary.url = b"https://example.org/~bin?a=1&b=%20".to_vec();
+    let rows = vec![sample_user(3, b"ed"), sample_user(5, b"au"), binary.clone()];
+    let repo = make(&rows);
+    for (field, value) in [
+        (UserField::Id, b"5".to_vec()),
+        (UserField::Login, b"au".to_vec()),
+        (UserField::Slug, b"au".to_vec()),
+        (UserField::Email, b"au@example.org".to_vec()),
+    ] {
+        let found = repo.find_by(field, &value).expect("find_by");
+        ensure(
+            "find_by_each_field",
+            found.as_ref() == Some(&rows[1]),
+            || format!("{field:?}: {found:?}"),
+        );
+    }
+    for (field, value) in [
+        (UserField::Id, b"99".to_vec()),
+        (UserField::Login, b"nobody".to_vec()),
+        (UserField::Slug, b"nobody".to_vec()),
+        (UserField::Email, b"nobody@example.org".to_vec()),
+    ] {
+        let found = repo.find_by(field, &value).expect("find_by");
+        ensure("absent_is_none", found.is_none(), || {
+            format!("{field:?}: {found:?}")
+        });
+    }
+    let many = repo
+        .find_many(&[UserId(5), UserId(99), UserId(3)])
+        .expect("find_many");
+    ensure("find_many_existing_only", ids(&many) == vec![3, 5], || {
+        format!("{many:?}")
+    });
+    let none = repo
+        .find_many(&[UserId(98), UserId(99)])
+        .expect("find_many");
+    ensure("find_many_none", none.is_empty(), || format!("{none:?}"));
+    let back = repo.find_by(UserField::Id, b"7").expect("find_by");
+    ensure("text_round_trip", back.as_ref() == Some(&binary), || {
+        format!("{back:?}")
+    });
+    ensure(
+        "single_site_has_no_multisite_columns",
+        repo.find_by(UserField::Id, b"3")
+            .expect("find_by")
+            .is_some_and(|u| u.spam.is_none() && u.deleted.is_none()),
+        || "spam or deleted set".into(),
+    );
+
+    let mut twin = sample_user(9, b"ed");
+    twin.email = b"twin@example.org".to_vec();
+    twin.nicename = b"ed-2".to_vec();
+    let repo = make(&[sample_user(3, b"ed"), twin]);
+    let one = repo.find_by(UserField::Login, b"ed").expect("find_by");
+    ensure(
+        "duplicate_login_answers_one",
+        one.as_ref().is_some_and(|u| u.id.0 == 3 || u.id.0 == 9),
+        || format!("{one:?}"),
+    );
+}
+
+/// The `extra` columns round-trip, for repositories over a table that has the column `plugin_col`. `make` seeds the
+/// rows; each given row carries `plugin_col` in `extra`.
+pub fn user_extra_columns_suite(make: &dyn Fn(&[User]) -> Box<dyn UserRepository>) {
+    let mut row = sample_user(4, b"extra");
+    row.extra = vec![(b"plugin_col".to_vec(), Some(b"value".to_vec()))];
+    let mut null = sample_user(6, b"null");
+    null.extra = vec![(b"plugin_col".to_vec(), None)];
+    let repo = make(&[row.clone(), null.clone()]);
+    let back = repo.find_by(UserField::Id, b"4").expect("find_by");
+    ensure("extra_round_trip", back.as_ref() == Some(&row), || {
+        format!("{back:?}")
+    });
+    let back = repo.find_by(UserField::Id, b"6").expect("find_by");
+    ensure(
+        "extra_null_round_trip",
+        back.as_ref() == Some(&null),
+        || format!("{back:?}"),
+    );
+}
+
+/// The multisite columns round-trip, for repositories over a table that has `spam` and `deleted`.
+pub fn user_multisite_suite(make: &dyn Fn(&[User]) -> Box<dyn UserRepository>) {
+    let mut row = sample_user(8, b"ms");
+    row.spam = Some(1);
+    row.deleted = Some(0);
+    let repo = make(std::slice::from_ref(&row));
+    let back = repo.find_by(UserField::Id, b"8").expect("find_by");
+    ensure(
+        "multisite_columns_round_trip",
+        back.as_ref() == Some(&row),
+        || format!("{back:?}"),
+    );
+}
+
+/// MySQL's collation: logins and emails match case-insensitively, as `WHERE user_login = 'ADMIN'` does.
+pub fn mysql_user_suite(make: &dyn Fn(&[User]) -> Box<dyn UserRepository>) {
+    let rows = vec![sample_user(2, b"admin")];
+    let repo = make(&rows);
+    let login = repo.find_by(UserField::Login, b"ADMIN").expect("find_by");
+    ensure(
+        "login_case_insensitive",
+        login.as_ref() == Some(&rows[0]),
+        || format!("{login:?}"),
+    );
+    let email = repo
+        .find_by(UserField::Email, b"Admin@Example.ORG")
+        .expect("find_by");
+    ensure(
+        "email_case_insensitive",
+        email.as_ref() == Some(&rows[0]),
+        || format!("{email:?}"),
+    );
 }
