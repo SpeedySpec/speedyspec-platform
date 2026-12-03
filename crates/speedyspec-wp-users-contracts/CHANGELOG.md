@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.5.0](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-wp-users-contracts-v0.4.1...speedyspec-wp-users-contracts-v0.5.0) (2026-12-03)
+
+
+### ⚠ BREAKING CHANGES
+
+* blogs_of_user takes speedyspec_wp_users_contracts::UserId instead of u64. The crate is not published yet. Super-admin checks and the current blog come from the users contracts (Capabilities::is_super_admin, Sites::current_blog_id).
+
+### Features
+
+* admin API shell contracts (admin-contracts 0.2.0; screen, scripts, sites; users auth and nonces) ([#64](https://github.com/SpeedySpec/speedyspec-platform/issues/64)) ([84f6208](https://github.com/SpeedySpec/speedyspec-platform/commit/84f6208628957e58b9f6c0578b732a6eb0e5699d))
+
 ## [0.4.1](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-wp-users-contracts-v0.4.0...speedyspec-wp-users-contracts-v0.4.1) (2026-12-03)
 
 

@@ -1,6 +1,6 @@
 {
   "crates/speedyspec-abilities-contracts": "0.2.0",
-  "crates/speedyspec-admin-contracts": "0.1.1",
+  "crates/speedyspec-admin-contracts": "0.2.0",
   "crates/speedyspec-cache": "0.3.0",
   "crates/speedyspec-compat": "0.11.3",
   "crates/speedyspec-container": "0.2.0",
@@ -22,7 +22,7 @@
   "crates/speedyspec-rest-contracts": "0.3.0",
   "crates/speedyspec-routing": "0.2.0",
   "crates/speedyspec-runtime-contract": "0.6.0",
-  "crates/speedyspec-transport-contracts": "0.2.0",
+  "crates/speedyspec-transport-contracts": "0.3.0",
   "crates/speedyspec-wp-cron-contracts": "0.5.1",
   "crates/speedyspec-wp-crypto-contracts": "0.6.0",
   "crates/speedyspec-wp-db-contracts": "0.2.2",
@@ -32,7 +32,7 @@
   "crates/speedyspec-wp-hooks-php": "0.2.7",
   "crates/speedyspec-wp-html-split": "0.2.0",
   "crates/speedyspec-wp-html-syntax": "0.6.0",
-  "crates/speedyspec-wp-i18n-contracts": "0.2.1",
+  "crates/speedyspec-wp-i18n-contracts": "0.3.0",
   "crates/speedyspec-wp-kses-contracts": "0.6.0",
   "crates/speedyspec-wp-kses-lexical": "0.6.0",
   "crates/speedyspec-wp-media-contracts": "0.5.0",
@@ -52,5 +52,8 @@
   "crates/speedyspec-wp-query-contracts": "0.2.3",
   "crates/speedyspec-wp-taxonomy-contracts": "0.1.2",
   "crates/speedyspec-secrets-contracts": "0.1.1",
-  "crates/speedyspec-wp-users-contracts": "0.4.1"
+  "crates/speedyspec-wp-users-contracts": "0.5.0",
+  "crates/speedyspec-wp-screen-contracts": "0.1.0",
+  "crates/speedyspec-wp-scripts-contracts": "0.1.0",
+  "crates/speedyspec-wp-sites-contracts": "0.1.0"
 }
