@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.2.2](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-wp-db-contracts-v0.2.1...speedyspec-wp-db-contracts-v0.2.2) (2026-12-03)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * speedyspec-hooks bumped from 0.2.0 to 0.2.1
+    * speedyspec-wp-hooks-contracts bumped from 0.2.1 to 0.2.2
+
 ## [0.2.1](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-wp-db-contracts-v0.2.0...speedyspec-wp-db-contracts-v0.2.1) (2026-11-29)
 
 

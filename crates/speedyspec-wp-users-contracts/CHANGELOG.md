@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.4.1](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-wp-users-contracts-v0.4.0...speedyspec-wp-users-contracts-v0.4.1) (2026-12-03)
+
+
+### Documentation
+
+* **users-contracts:** UserQueryClauses fails as WordPress does when a class is undeclared ([#63](https://github.com/SpeedySpec/speedyspec-platform/issues/63)) ([5af471f](https://github.com/SpeedySpec/speedyspec-platform/commit/5af471f6d10e792c818fd586f5f0b51430f280dd))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * speedyspec-wp-hooks-contracts bumped from 0.2.1 to 0.2.2
+    * speedyspec-php-serialize bumped from 0.3.0 to 0.3.1
+
 ## [0.4.0](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-wp-users-contracts-v0.3.0...speedyspec-wp-users-contracts-v0.4.0) (2026-12-03)
 
 

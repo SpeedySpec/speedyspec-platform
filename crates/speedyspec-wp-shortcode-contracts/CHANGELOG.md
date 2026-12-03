@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.6.1](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-wp-shortcode-contracts-v0.6.0...speedyspec-wp-shortcode-contracts-v0.6.1) (2026-12-03)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * speedyspec-hooks bumped from 0.2.0 to 0.2.1
+
 ## [0.6.0](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-wp-shortcode-contracts-v0.5.0...speedyspec-wp-shortcode-contracts-v0.6.0) (2026-11-26)
 
 
