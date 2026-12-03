@@ -157,7 +157,11 @@ pub trait Sites {
     }
 
     /// `switch_to_blog( $site )`: `true` when it switched. Defaults to `false`, no switch.
-    fn switch_to_blog(&self, site: i64) -> Result<bool, UserError> {
+    ///
+    /// `site` is the caller's value as it is, never turned into an int: WordPress compares it with the current site
+    /// using `===`, so the string `'3'` on site 3 switches in full (`$GLOBALS['blog_id']`, the object cache and
+    /// `switch_blog` all see `'3'`), and a junk value such as `'abc'` switches to the base prefix rather than staying.
+    fn switch_to_blog(&self, site: &PhpValue) -> Result<bool, UserError> {
         let _ = site;
         Ok(false)
     }

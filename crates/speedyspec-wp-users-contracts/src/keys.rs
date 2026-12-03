@@ -42,3 +42,16 @@ pub const FORMATTING: &str = "SpeedySpec\\WpUsers\\Formatting";
 pub const MICROTIME: &str = "SpeedySpec\\WpUsers\\Microtime";
 /// [`CacheCleaners`](crate::CacheCleaners).
 pub const CACHE_CLEANERS: &str = "SpeedySpec\\WpUsers\\CacheCleaners";
+/// The current user's Rust surface ([`CurrentUser`](crate::CurrentUser)).
+pub const CURRENT_USER: &str = "SpeedySpec\\WpUsers\\CurrentUser";
+/// `wp_set_current_user()` ([`CurrentUserSetter`](crate::CurrentUserSetter)).
+pub const CURRENT_USER_SETTER: &str = "SpeedySpec\\WpUsers\\CurrentUserSetter";
+/// `wp_get_current_user()` ([`CurrentUserGetter`](crate::CurrentUserGetter)).
+pub const CURRENT_USER_GETTER: &str = "SpeedySpec\\WpUsers\\CurrentUserGetter";
+/// `is_user_logged_in()` ([`LoggedInCheck`](crate::LoggedInCheck)).
+pub const LOGGED_IN_CHECK: &str = "SpeedySpec\\WpUsers\\LoggedInCheck";
+/// The capability check the operation, REST, abilities and admin areas ask through. The operation contracts'
+/// `Identity` (`speedyspec-operation-contracts`) is bound here, and the runtime's `IdentityProxy` resolves this key on
+/// every call, falling back to the PHP adapter when nothing is bound. The key lives in the users contracts because
+/// the users port binds it; the trait stays the operation contracts'.
+pub const IDENTITY: &str = "SpeedySpec\\WpUsers\\Identity";
