@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.8.4](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-php-v0.8.3...speedyspec-php-v0.8.4) (2026-12-03)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * speedyspec-hooks bumped from 0.2.0 to 0.2.1
+
 ## [0.8.3](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-php-v0.8.2...speedyspec-php-v0.8.3) (2026-12-03)
 
 

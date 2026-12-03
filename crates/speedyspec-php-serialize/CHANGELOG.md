@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.1](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-php-serialize-v0.3.0...speedyspec-php-serialize-v0.3.1) (2026-12-03)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * speedyspec-hooks bumped from 0.2.0 to 0.2.1
+
 ## [0.3.0](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-php-serialize-v0.2.0...speedyspec-php-serialize-v0.3.0) (2026-11-26)
 
 

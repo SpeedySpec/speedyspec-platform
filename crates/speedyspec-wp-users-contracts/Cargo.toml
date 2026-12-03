@@ -1,6 +1,6 @@
 [package]
 name = "speedyspec-wp-users-contracts"
-version = "0.4.0"
+version = "0.4.1"
 description = "WordPress's users contracts: roles and capabilities, their store, surfaces, ports and errors."
 edition.workspace = true
 rust-version.workspace = true
@@ -22,8 +22,8 @@ seam = "identity"
 role = "contracts"
 
 [dependencies]
-speedyspec-wp-hooks-contracts = { path = "../speedyspec-wp-hooks-contracts", version = "0.2.1" }
-speedyspec-php-serialize = { path = "../speedyspec-php-serialize", version = "0.3.0" }
+speedyspec-wp-hooks-contracts = { path = "../speedyspec-wp-hooks-contracts", version = "0.2.2" }
+speedyspec-php-serialize = { path = "../speedyspec-php-serialize", version = "0.3.1" }
 
 [features]
 conformance = []

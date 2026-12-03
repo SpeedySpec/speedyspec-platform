@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.2.4](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-container-php-v0.2.3...speedyspec-container-php-v0.2.4) (2026-12-03)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * speedyspec-php bumped from 0.8.3 to 0.8.4
+    * speedyspec-php-ext bumped from 0.2.3 to 0.2.4
+
 ## [0.2.3](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-container-php-v0.2.2...speedyspec-container-php-v0.2.3) (2026-12-03)
 
 

@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.2.7](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-wp-hooks-php-v0.2.6...speedyspec-wp-hooks-php-v0.2.7) (2026-12-03)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * speedyspec-php bumped from 0.8.3 to 0.8.4
+    * speedyspec-php-ext bumped from 0.2.3 to 0.2.4
+    * speedyspec-wp-hooks bumped from 0.2.1 to 0.2.2
+    * speedyspec-wp-hooks-memory bumped from 0.2.1 to 0.2.2
+    * speedyspec-wp-hooks-contracts bumped from 0.2.1 to 0.2.2
+
 ## [0.2.6](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-wp-hooks-php-v0.2.5...speedyspec-wp-hooks-php-v0.2.6) (2026-12-03)
 
 

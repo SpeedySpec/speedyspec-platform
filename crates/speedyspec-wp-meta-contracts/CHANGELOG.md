@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.4.2](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-wp-meta-contracts-v0.4.1...speedyspec-wp-meta-contracts-v0.4.2) (2026-12-03)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * speedyspec-wp-hooks-contracts bumped from 0.2.1 to 0.2.2
+    * speedyspec-wp-object-cache-contracts bumped from 0.2.0 to 0.2.1
+    * speedyspec-php-serialize bumped from 0.3.0 to 0.3.1
+
 ## [0.4.1](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-wp-meta-contracts-v0.4.0...speedyspec-wp-meta-contracts-v0.4.1) (2026-11-29)
 
 

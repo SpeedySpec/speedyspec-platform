@@ -1,6 +1,6 @@
 [package]
 name = "speedyspec-secrets-contracts"
-version = "0.1.0"
+version = "0.1.1"
 description = "SpeedySpec's Secrets API contracts: the storage, keyring and cipher ports, the sealed record and its errors."
 edition.workspace = true
 rust-version.workspace = true
@@ -22,7 +22,7 @@ seam = "secrets"
 role = "contracts"
 
 [dependencies]
-speedyspec-wp-hooks-contracts = { path = "../speedyspec-wp-hooks-contracts", version = "0.2.1" }
+speedyspec-wp-hooks-contracts = { path = "../speedyspec-wp-hooks-contracts", version = "0.2.2" }
 zeroize = "1.9.2"
 
 [dev-dependencies]
