@@ -55,3 +55,17 @@ pub const LOGGED_IN_CHECK: &str = "SpeedySpec\\WpUsers\\LoggedInCheck";
 /// every call, falling back to the PHP adapter when nothing is bound. The key lives in the users contracts because
 /// the users port binds it; the trait stays the operation contracts'.
 pub const IDENTITY: &str = "SpeedySpec\\WpUsers\\Identity";
+/// `WP_User_Query` and `get_users()` ([`UserQueries`](crate::UserQueries)).
+pub const USER_QUERIES: &str = "SpeedySpec\\WpUsers\\UserQueries";
+/// user.php's counting functions ([`UserCounts`](crate::UserCounts)).
+pub const USER_COUNTS: &str = "SpeedySpec\\WpUsers\\UserCounts";
+/// [`UserQueryClauses`](crate::UserQueryClauses).
+pub const USER_QUERY_CLAUSES: &str = "SpeedySpec\\WpUsers\\UserQueryClauses";
+/// [`UserQueryPosts`](crate::UserQueryPosts).
+pub const USER_QUERY_POSTS: &str = "SpeedySpec\\WpUsers\\UserQueryPosts";
+/// [`SqlText`](crate::SqlText).
+pub const SQL_TEXT: &str = "SpeedySpec\\WpUsers\\SqlText";
+/// [`ActionCounts`](crate::ActionCounts).
+pub const ACTION_COUNTS: &str = "SpeedySpec\\WpUsers\\ActionCounts";
+/// [`CountSchedule`](crate::CountSchedule).
+pub const COUNT_SCHEDULE: &str = "SpeedySpec\\WpUsers\\CountSchedule";

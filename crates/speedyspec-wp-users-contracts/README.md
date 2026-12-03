@@ -29,6 +29,11 @@ Part of the [SpeedySpec platform](https://github.com/SpeedySpec/speedyspec-platf
 - `CurrentUser`, the current user from Rust, and `CurrentUserSetter`, `CurrentUserGetter` and `LoggedInCheck`:
   pluggable.php's `wp_set_current_user()`, `wp_get_current_user()` and `is_user_logged_in()` as ports PHP may rebind.
   `IDENTITY` is the key the operation contracts' `Identity` is bound at.
+- `UserQueryState`, a `WP_User_Query` object's properties (`USER_QUERY_PROPERTIES`); `UserQueries`, `WP_User_Query`
+  and `get_users()` from Rust; `UserCounts`, `count_users()`, `get_user_count()` and the other counting functions.
+- The ports the query and the counts reach through: `UserQueryClauses` (`WP_Meta_Query`, `WP_Date_Query`),
+  `UserQueryPosts`, `SqlText`, `ActionCounts` and `CountSchedule`, plus `is_main_site()`, the large-network check,
+  `wp_trigger_error()` and `wp_parse_args()` on `Sites`, `Notices` and `Formatting`, each with a default body.
 - One container key per surface and port, `UserError` for failures, `UserWriteError` for `WP_Error` values, and
   `conformance` suites for `RoleStore` and `UserRepository`.
 
@@ -70,10 +75,11 @@ assert_eq!(roles.to_php(), stored);
 Implementations live in speedyspec-server and are bound in the service container (`speedyspec-container`). Bind
 your own by implementing a surface or port and binding it in its place.
 
-**Surfaces:** `Capabilities`, `CurrentUser`, `RoleStore`, `Roles`, `Users`.
+**Surfaces:** `Capabilities`, `CurrentUser`, `RoleStore`, `Roles`, `UserCounts`, `UserQueries`, `Users`.
 
-**Ports:** `CapabilityPosts`, `CapabilityTerms`, `Comments`, `Constants`, `CurrentUserGetter`, `CurrentUserSetter`,
-`FileMods`, `LoggedInCheck`, `Notices`, `ObjectMeta`, `Sites`, `Translator`, `UserLookup`.
+**Ports:** `ActionCounts`, `CapabilityPosts`, `CapabilityTerms`, `Comments`, `Constants`, `CountSchedule`,
+`CurrentUserGetter`, `CurrentUserSetter`, `FileMods`, `LoggedInCheck`, `Notices`, `ObjectMeta`, `Sites`, `SqlText`,
+`Translator`, `UserLookup`, `UserQueryClauses`, `UserQueryPosts`.
 
 ## Versioning
 

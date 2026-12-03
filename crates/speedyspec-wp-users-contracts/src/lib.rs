@@ -3,7 +3,7 @@
 //! ## In detail
 //!
 //! WordPress's users contracts. This release holds the roles and capabilities module and the reading half of the
-//! users module and the current user; the writes, nonces and sessions arrive in later releases, in the same crate.
+//! users module, the current user, and the user query and counts; the writes, nonces and sessions arrive in later releases, in the same crate.
 //!
 //! - [`RolesState`] and [`RoleState`] hold a `WP_Roles` and a `WP_Role` object's properties as PHP holds them.
 //! - [`RoleSet`] is the `{$prefix}user_roles` option as typed entries, and [`RoleStore`] is the repository over it.
@@ -20,6 +20,12 @@
 //! - [`CurrentUser`] is the current user from Rust; [`CurrentUserSetter`], [`CurrentUserGetter`] and
 //!   [`LoggedInCheck`] are pluggable.php's `wp_set_current_user()`, `wp_get_current_user()` and `is_user_logged_in()`
 //!   as ports PHP may rebind. [`IDENTITY`] is the key the operation contracts' `Identity` is bound at.
+//! - [`UserQueryState`] holds a `WP_User_Query` object's properties; [`UserQueries`] is `WP_User_Query` and
+//!   `get_users()` from Rust, and [`UserCounts`] user.php's counting functions.
+//! - [`UserQueryClauses`], [`UserQueryPosts`], [`SqlText`], [`ActionCounts`] and [`CountSchedule`] are the ports the
+//!   query and the counts reach the meta and date queries, post.php, wpdb's text helpers, `did_action()` and cron
+//!   through; [`Sites`], [`Notices`] and [`Formatting`] gain `is_main_site()`, `wp_is_large_network( 'users' )`,
+//!   `wp_trigger_error()` and `wp_parse_args()`, each with a default body.
 
 mod capabilities;
 #[cfg(feature = "conformance")]
@@ -36,14 +42,17 @@ pub use capabilities::{
 };
 pub use error::UserError;
 pub use keys::{
-    CACHE_CLEANERS, CAPABILITIES, CAPABILITY_POSTS, CAPABILITY_TERMS, COMMENTS, CONSTANTS,
-    CURRENT_USER, CURRENT_USER_GETTER, CURRENT_USER_SETTER, FILE_MODS, FORMATTING, IDENTITY,
-    LOGGED_IN_CHECK, MICROTIME, NOTICES, OBJECT_META, ROLE_STORE, ROLES, SITES, TRANSLATOR,
-    USER_BY_FIELD, USER_BY_ID, USER_CACHE_WARMER, USER_LOOKUP, USER_REPOSITORY, USERS,
+    ACTION_COUNTS, CACHE_CLEANERS, CAPABILITIES, CAPABILITY_POSTS, CAPABILITY_TERMS, COMMENTS,
+    CONSTANTS, COUNT_SCHEDULE, CURRENT_USER, CURRENT_USER_GETTER, CURRENT_USER_SETTER, FILE_MODS,
+    FORMATTING, IDENTITY, LOGGED_IN_CHECK, MICROTIME, NOTICES, OBJECT_META, ROLE_STORE, ROLES,
+    SITES, SQL_TEXT, TRANSLATOR, USER_BY_FIELD, USER_BY_ID, USER_CACHE_WARMER, USER_COUNTS,
+    USER_LOOKUP, USER_QUERIES, USER_QUERY_CLAUSES, USER_QUERY_POSTS, USER_REPOSITORY, USERS,
 };
 pub use names::{RoleName, SiteId, UserId};
 pub use users::{
-    CacheCleaners, CurrentUser, CurrentUserGetter, CurrentUserSetter, Formatting, LoggedInCheck,
-    Microtime, Redacted, SiteFacts, USER_COLUMNS, USER_PROPERTIES, User, UserByField, UserById,
-    UserCacheWarmer, UserField, UserRepository, UserState, UserWriteError, Users,
+    ActionCounts, CacheCleaners, CountSchedule, CurrentUser, CurrentUserGetter, CurrentUserSetter,
+    Formatting, LoggedInCheck, Microtime, Redacted, SiteFacts, SqlText, USER_COLUMNS,
+    USER_PROPERTIES, USER_QUERY_PROPERTIES, User, UserByField, UserById, UserCacheWarmer,
+    UserCounts, UserField, UserQueries, UserQueryClauses, UserQueryPosts, UserQueryState,
+    UserRepository, UserState, UserWriteError, Users,
 };

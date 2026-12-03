@@ -1,6 +1,6 @@
 //! The ports reading users reaches code that is not ported yet through.
 
-use speedyspec_php_serialize::PhpValue;
+use speedyspec_php_serialize::{PhpKey, PhpValue};
 
 use crate::UserError;
 
@@ -16,6 +16,23 @@ pub trait Formatting {
     fn esc_url(&self, url: &PhpValue) -> Result<PhpValue, UserError>;
     /// `esc_js( $text )`.
     fn esc_js(&self, text: &PhpValue) -> Result<PhpValue, UserError>;
+
+    /// `wp_parse_args( $args )` with no defaults (functions.php), as `WP_User_Query::fill_query_vars()` and
+    /// `prepare_query()` call it (class-wp-user-query.php L126, L275). Defaults to an array as it is, an object's
+    /// properties, and `array()` for anything else; a PHP adapter runs WordPress's, `wp_parse_str()` and its filter
+    /// included.
+    fn parse_args(&self, args: &PhpValue) -> Result<PhpValue, UserError> {
+        Ok(match args {
+            PhpValue::Array(_) => args.clone(),
+            PhpValue::Object { properties, .. } => PhpValue::Array(
+                properties
+                    .iter()
+                    .map(|(k, v)| (k.clone(), v.clone()))
+                    .collect::<Vec<(PhpKey, PhpValue)>>(),
+            ),
+            _ => PhpValue::Array(Vec::new()),
+        })
+    }
 }
 
 /// The clock `wp_cache_set_last_changed()` reads.
