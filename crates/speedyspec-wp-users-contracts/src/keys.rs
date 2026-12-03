@@ -69,6 +69,8 @@ pub const SQL_TEXT: &str = "SpeedySpec\\WpUsers\\SqlText";
 pub const ACTION_COUNTS: &str = "SpeedySpec\\WpUsers\\ActionCounts";
 /// [`CountSchedule`](crate::CountSchedule).
 pub const COUNT_SCHEDULE: &str = "SpeedySpec\\WpUsers\\CountSchedule";
+/// [`UserProfiles`](crate::UserProfiles).
+pub const USER_PROFILES: &str = "SpeedySpec\\WpUsers\\UserProfiles";
 /// [`Authentication`](crate::Authentication).
 pub const AUTHENTICATION: &str = "SpeedySpec\\WpUsers\\Authentication";
 /// [`SessionChanges`](crate::SessionChanges).

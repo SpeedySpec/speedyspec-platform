@@ -35,6 +35,8 @@ Part of the [SpeedySpec platform](https://github.com/SpeedySpec/speedyspec-platf
 - The ports the query and the counts reach through: `UserQueryClauses` (`WP_Meta_Query`, `WP_Date_Query`),
   `UserQueryPosts`, `SqlText`, `ActionCounts` and `CountSchedule`, plus `is_main_site()`, the large-network check,
   `wp_trigger_error()` and `wp_parse_args()` on `Sites`, `Notices` and `Formatting`, each with a default body.
+- `UserProfiles`: a user's locale, avatar URL and `wp_user_settings`; the display name is the `wp_users` row's,
+  through `Users`.
 - `Authentication`: `wp_signon()` (`Credentials` to `SignedIn` or `AuthFailure`), application-password sessions,
   WordPress's sessions (`WpSession`), `wp_logout()` and the logged-in cookie.
 - `SessionTokens`: the admin shell's JWT session tokens (`SessionClaims`, `SessionMethod`, `TokenIssueError`,
@@ -89,7 +91,7 @@ your own by implementing a surface or port and binding it in its place.
 **Ports:** `ActionCounts`, `CapabilityPosts`, `CapabilityTerms`, `Comments`, `Constants`, `CountSchedule`,
 `CurrentUserGetter`, `CurrentUserSetter`, `FileMods`, `LoggedInCheck`, `Notices`, `ObjectMeta`, `Sites`, `SqlText`,
 `Translator`, `UserLookup`, `UserQueryClauses`, `UserQueryPosts`; and, for the admin shell, `Authentication`,
-`Nonces`, `SessionChanges` and `SessionTokens`.
+`Nonces`, `SessionChanges`, `SessionTokens` and `UserProfiles`.
 
 ## Versioning
 

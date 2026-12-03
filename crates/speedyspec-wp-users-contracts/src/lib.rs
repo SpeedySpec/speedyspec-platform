@@ -3,8 +3,8 @@
 //! ## In detail
 //!
 //! WordPress's users contracts. This release holds the roles and capabilities module, the reading half of the
-//! users module, the current user, the user query and counts, and the authentication, session and nonces modules
-//! the admin shell reads through; the user writes arrive in later releases, in the same crate.
+//! users module, the current user, the user query and counts, and the profiles, authentication, session and nonces
+//! modules the admin shell reads through; the user writes arrive in later releases, in the same crate.
 //!
 //! - [`RolesState`] and [`RoleState`] hold a `WP_Roles` and a `WP_Role` object's properties as PHP holds them.
 //! - [`RoleSet`] is the `{$prefix}user_roles` option as typed entries, and [`RoleStore`] is the repository over it.
@@ -27,6 +27,7 @@
 //!   query and the counts reach the meta and date queries, post.php, wpdb's text helpers, `did_action()` and cron
 //!   through; [`Sites`], [`Notices`] and [`Formatting`] gain `is_main_site()`, `wp_is_large_network( 'users' )`,
 //!   `wp_trigger_error()` and `wp_parse_args()`, each with a default body.
+//! - [`UserProfiles`] reads a user's locale and avatar and keeps the user's `wp_user_settings`.
 //! - [`Authentication`] signs in ([`Credentials`] to [`SignedIn`] or [`AuthFailure`]) and out, and keeps WordPress's
 //!   sessions ([`WpSession`]); [`SessionTokens`] issues and verifies the admin shell's JWT session tokens
 //!   ([`SessionClaims`], [`SessionMethod`], [`TokenIssueError`], [`TokenRejected`]); [`SessionChanges`] answers which
@@ -41,6 +42,7 @@ mod error;
 mod keys;
 mod names;
 mod nonces;
+mod profiles;
 mod users;
 
 pub use auth::{
@@ -59,10 +61,11 @@ pub use keys::{
     CURRENT_USER_SETTER, FILE_MODS, FORMATTING, IDENTITY, LOGGED_IN_CHECK, MICROTIME, NONCES,
     NOTICES, OBJECT_META, ROLE_STORE, ROLES, SESSION_CHANGES, SESSION_TOKENS, SITES, SQL_TEXT,
     TRANSLATOR, USER_BY_FIELD, USER_BY_ID, USER_CACHE_WARMER, USER_COUNTS, USER_LOOKUP,
-    USER_QUERIES, USER_QUERY_CLAUSES, USER_QUERY_POSTS, USER_REPOSITORY, USERS,
+    USER_PROFILES, USER_QUERIES, USER_QUERY_CLAUSES, USER_QUERY_POSTS, USER_REPOSITORY, USERS,
 };
 pub use names::{RoleName, SiteId, UserId};
 pub use nonces::Nonces;
+pub use profiles::UserProfiles;
 pub use users::{
     ActionCounts, CacheCleaners, CountSchedule, CurrentUser, CurrentUserGetter, CurrentUserSetter,
     Formatting, LoggedInCheck, Microtime, Redacted, SiteFacts, SqlText, USER_COLUMNS,
