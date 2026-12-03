@@ -8,7 +8,8 @@ use crate::UserError;
 
 /// The `WP_Meta_Query` and `WP_Date_Query` objects `WP_User_Query::prepare_query()` builds (class-wp-user-query.php
 /// L379-L659). A meta query crosses as the live object (a [`HookValue`]), so `$this->meta_query` is the object
-/// WordPress builds. Neutral, when the classes are undeclared: no meta query (`false`) and `''` for the date SQL.
+/// WordPress builds. When a class is undeclared the call fails as WordPress does (PHP's "Class not found" `Error`),
+/// never a neutral answer: a query without its meta or date clauses would answer users it must not.
 pub trait UserQueryClauses {
     /// `new WP_Meta_Query()` (L379).
     fn new_meta_query(&self) -> Result<HookValue, UserError>;
