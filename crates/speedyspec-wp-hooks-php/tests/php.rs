@@ -349,6 +349,62 @@ fn main() {
         &by_ref,
     );
 
+    // ref_array_filters_write_back_the_value: `WP_Hook::apply_filters()` assigns `$args[0] = $value` before each
+    // callback, which writes every filtered value but the last into the caller's `array( &$value )` variable; a
+    // reference to a typed property coerces the value or throws WordPress's TypeError
+    let write_back = php.eval(
+        "t",
+        r#"$value = 'x'; $log = [];
+           add_filter('wb', function ($v) use (&$value, &$log) { $log[] = $value; return "$v-1"; });
+           add_filter('wb', function ($v) use (&$value, &$log) { $log[] = $value; return "$v-2"; }, 20);
+           add_filter('wb', function ($v) use (&$value, &$log) { $log[] = $value; return "$v-3"; }, 30);
+           $result = apply_filters_ref_array('wb', array(&$value));
+           $seen = $log;
+
+           $plain = 'p';
+           $by_value = apply_filters_ref_array('wb', array($plain));
+
+           $o = new class { public int $n = 1; };
+           add_filter('typed', fn ($v) => '5');
+           add_filter('typed', fn ($v) => 'not a number', 20);
+           add_filter('typed', fn ($v) => 7, 30);
+           try {
+               apply_filters_ref_array('typed', array(&$o->n));
+               $error = 'none';
+           } catch (TypeError $e) {
+               $error = $e->getMessage();
+           }
+           return [$result, $value, $seen, $by_value, $plain, $o->n, $error];"#,
+    );
+    check(
+        "ref_array_filters_write_back_the_value",
+        is(
+            &write_back,
+            Value::Array(vec![
+                (int(0), s("x-1-2-3")),
+                (int(1), s("x-1-2")),
+                (
+                    int(2),
+                    Value::Array(vec![
+                        (int(0), s("x")),
+                        (int(1), s("x-1")),
+                        (int(2), s("x-1-2")),
+                    ]),
+                ),
+                (int(3), s("p-1-2-3")),
+                (int(4), s("p")),
+                (int(5), Value::Int(5)),
+                (
+                    int(6),
+                    s(
+                        "Cannot assign string to reference held by property class@anonymous::$n of type int",
+                    ),
+                ),
+            ]),
+        ),
+        &write_back,
+    );
+
     // rust_callbacks_read_referenced_arguments: a Rust callback reads an argument passed by reference as its value
     api.add_filter(
         &HookName::from("by_ref_rust"),
