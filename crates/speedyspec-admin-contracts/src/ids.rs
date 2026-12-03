@@ -39,9 +39,9 @@ macro_rules! id {
 
 id!(
     /// An admin page path, as WordPress names screens: `options-general.php`, `edit.php?post_type=page`,
-    /// `admin.php?page=acme`. Not empty, no leading `/`, no whitespace.
+    /// `admin.php?page=acme`. Anything WordPress's `register_admin_page()` accepts: a non-empty string, kept as given.
     AdminPath,
-    |p| !p.is_empty() && !p.starts_with('/') && !p.chars().any(char::is_whitespace),
+    |p| !p.is_empty(),
     InvalidPath
 );
 
@@ -50,6 +50,15 @@ id!(
     ContractId,
     |id| matches!(id.split_once('/'), Some((ns, name)) if slug(ns) && slug(name)),
     InvalidContractId
+);
+
+id!(
+    /// A page's component id, or the id a plugin's replacement names: any non-empty string, as the reference accepts
+    /// (`core/settings-general`, `acme/dashboard`, or anything a plugin registers). Only `parts` are held to
+    /// [`ContractId`].
+    ComponentId,
+    |id| !id.is_empty(),
+    InvalidComponentId
 );
 
 id!(

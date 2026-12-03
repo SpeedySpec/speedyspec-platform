@@ -1,0 +1,264 @@
+//! Signing in and out, WordPress sessions, and the admin shell's JWT session tokens (pluggable.php, user.php and
+//! class-wp-session-tokens.php, WordPress 7.2-RC2).
+//!
+//! The values holding secrets write their `Debug` by hand: a password, a session verifier and a `Set-Cookie` line
+//! never reach a log.
+
+use std::fmt;
+
+use crate::{UserError, UserId};
+
+const REDACTED: &str = "<redacted>";
+
+/// What `wp_signon()` is given.
+///
+/// `Debug` redacts `password`.
+#[derive(Clone, PartialEq, Eq)]
+pub struct Credentials {
+    /// `user_login`: a login or an email address.
+    pub login: String,
+    /// `user_password`.
+    pub password: String,
+    /// `remember`.
+    pub remember: bool,
+    /// `$secure_cookie`.
+    pub secure: bool,
+    /// `false`: `send_auth_cookies` is filtered to `false` for the call, so WordPress sends no cookie.
+    pub cookies: bool,
+}
+
+impl fmt::Debug for Credentials {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Credentials")
+            .field("login", &self.login)
+            .field("password", &REDACTED)
+            .field("remember", &self.remember)
+            .field("secure", &self.secure)
+            .field("cookies", &self.cookies)
+            .finish()
+    }
+}
+
+/// A WordPress session (`WP_Session_Tokens`).
+///
+/// The verifier is the session's key in the `session_tokens` user meta: the SHA-256 of the raw token, which the
+/// adapter reads from the `set_logged_in_cookie` action's `$token`. The raw token never leaves the adapter.
+///
+/// `Debug` redacts `verifier`.
+#[derive(Clone, PartialEq, Eq)]
+pub struct WpSession {
+    /// The session's verifier.
+    pub verifier: String,
+    /// When the session expires, a Unix timestamp.
+    pub expiration: i64,
+}
+
+impl fmt::Debug for WpSession {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("WpSession")
+            .field("verifier", &REDACTED)
+            .field("expiration", &self.expiration)
+            .finish()
+    }
+}
+
+/// A user who signed in, and their session.
+///
+/// `Debug` redacts `set_cookies` (and, through [`WpSession`], the verifier).
+#[derive(Clone, PartialEq, Eq)]
+pub struct SignedIn {
+    /// The user.
+    pub user: UserId,
+    /// Their new session.
+    pub session: WpSession,
+    /// The `Set-Cookie` lines WordPress sent; empty when it sent none.
+    pub set_cookies: Vec<String>,
+}
+
+impl fmt::Debug for SignedIn {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("SignedIn")
+            .field("user", &self.user)
+            .field("session", &self.session)
+            .field(
+                "set_cookies",
+                &format_args!("[{REDACTED}; {}]", self.set_cookies.len()),
+            )
+            .finish()
+    }
+}
+
+/// Why `wp_signon()` failed: its `WP_Error`'s code and message.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AuthFailure {
+    /// The error code (`invalid_username`, `incorrect_password`, ...).
+    pub code: String,
+    /// The error message, as WordPress gives it.
+    pub message: String,
+}
+
+impl fmt::Display for AuthFailure {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}: {}", self.code, self.message)
+    }
+}
+
+impl std::error::Error for AuthFailure {}
+
+/// Signing in and out, and WordPress's sessions.
+pub trait Authentication {
+    /// `wp_signon()`. `set_cookies` is empty when `credentials.cookies` is `false`.
+    fn sign_on(&self, credentials: &Credentials) -> Result<SignedIn, AuthFailure>;
+
+    /// The request was authenticated by WordPress's own application-password check (`Authorization: Basic`):
+    /// creates a WordPress session for `user`, expiring as `auth_cookie_expiration` gives with `remember` false,
+    /// whose session data carries `ss_application_password => uuid`. No cookies.
+    fn application_password_session(
+        &self,
+        user: UserId,
+        uuid: &str,
+    ) -> Result<SignedIn, AuthFailure>;
+
+    /// The session exists in `session_tokens`, has not expired, and, when its data names an application password,
+    /// that password still exists (`WP_Application_Passwords::get_user_application_password()`).
+    fn session_active(&self, user: UserId, verifier: &str) -> Result<bool, UserError>;
+
+    /// Destroys the session with this verifier (`WP_Session_Tokens`).
+    fn end_session(&self, user: UserId, verifier: &str) -> Result<(), UserError>;
+
+    /// `wp_logout()` for `user`: the `Set-Cookie` lines that clear the cookies.
+    fn log_out(&self, user: UserId) -> Result<Vec<String>, UserError>;
+
+    /// `wp_validate_auth_cookie( $cookie_value, 'logged_in' )`.
+    fn validate_logged_in(&self, cookie_value: &str) -> Option<UserId>;
+
+    /// `LOGGED_IN_COOKIE`.
+    fn logged_in_cookie_name(&self) -> String;
+}
+
+/// How a session token's session began. Sessions are JWTs for both password and application-password sign-ins.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SessionMethod {
+    /// `wp_signon()` with a password.
+    Password,
+    /// An application password, by its uuid.
+    ApplicationPassword {
+        /// The application password's uuid.
+        uuid: String,
+    },
+}
+
+/// What a verified session token says.
+///
+/// `Debug` redacts `session`, the WordPress session's verifier.
+#[derive(Clone, PartialEq, Eq)]
+pub struct SessionClaims {
+    /// The user (`sub`).
+    pub user: UserId,
+    /// The WordPress session's verifier.
+    pub session: String,
+    /// How the session began.
+    pub method: SessionMethod,
+    /// When the token was issued (`iat`), a Unix timestamp.
+    pub issued: i64,
+    /// When it expires (`exp`), a Unix timestamp.
+    pub expires: i64,
+    /// The token's id (`jti`).
+    pub id: String,
+}
+
+impl fmt::Debug for SessionClaims {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("SessionClaims")
+            .field("user", &self.user)
+            .field("session", &REDACTED)
+            .field("method", &self.method)
+            .field("issued", &self.issued)
+            .field("expires", &self.expires)
+            .field("id", &self.id)
+            .finish()
+    }
+}
+
+/// Why a session token was refused.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TokenRejected {
+    /// Not three base64url parts, or a part that doesn't decode.
+    Malformed,
+    /// The header is not exactly `alg` HS256 and `typ` JWT: an extra or wrong field is this.
+    Algorithm,
+    /// The signature does not match.
+    Signature,
+    /// `iss` is not the expected issuer.
+    Issuer,
+    /// `aud` is not the expected audience.
+    Audience,
+    /// `exp` has passed.
+    Expired,
+    /// `nbf` has not come yet.
+    NotYetValid,
+    /// The WordPress session behind it has ended.
+    SessionEnded,
+}
+
+impl fmt::Display for TokenRejected {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            TokenRejected::Malformed => "the token is malformed",
+            TokenRejected::Algorithm => "the token's header is not HS256 JWT",
+            TokenRejected::Signature => "the token's signature does not match",
+            TokenRejected::Issuer => "the token's issuer is wrong",
+            TokenRejected::Audience => "the token's audience is wrong",
+            TokenRejected::Expired => "the token has expired",
+            TokenRejected::NotYetValid => "the token is not valid yet",
+            TokenRejected::SessionEnded => "the token's session has ended",
+        })
+    }
+}
+
+impl std::error::Error for TokenRejected {}
+
+/// Why a session token could not be issued. Holds nothing secret.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum TokenIssueError {
+    /// The operating system's random source failed, so no token id could be drawn; the message says why.
+    Random(String),
+}
+
+impl fmt::Display for TokenIssueError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            TokenIssueError::Random(why) => write!(f, "the random source failed: {why}"),
+        }
+    }
+}
+
+impl std::error::Error for TokenIssueError {}
+
+/// The admin shell's session tokens: compact JWS (HS256) over a WordPress session.
+pub trait SessionTokens {
+    /// A compact JWS for the signed-in user's session, or why none could be issued (the caller answers a server
+    /// error and signs no one in).
+    fn issue(&self, signed_in: &SignedIn, method: SessionMethod)
+    -> Result<String, TokenIssueError>;
+
+    /// Checks, in order: three parts; a header of exactly `alg` HS256 and `typ` JWT; the signature, in constant
+    /// time; `iss`; `aud`; `exp` and `nbf` against the clock; then [`Authentication::session_active`]. Never
+    /// trusts a claim before the signature.
+    fn verify(&self, token: &str) -> Result<SessionClaims, TokenRejected>;
+}
+
+/// The users whose sessions changed since a cursor.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ChangeSet {
+    /// These users' sessions changed.
+    Users(Vec<UserId>),
+    /// The cursor is unknown or too old: treat every session as changed.
+    Reset,
+}
+
+/// The session changes a replica polls, so it drops tokens whose sessions ended elsewhere.
+pub trait SessionChanges {
+    /// The changes since `cursor`, and the cursor to ask from next.
+    fn since(&self, cursor: &str) -> (String, ChangeSet);
+}

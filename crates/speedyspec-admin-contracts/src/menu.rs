@@ -21,15 +21,12 @@ pub struct MenuEntry {
 }
 
 impl MenuEntry {
-    /// The entry as the router serves it: `{path, label, icon, count, children}`.
+    /// The entry as the router serves it: `{path, label, icon, count, children}`; a missing icon is `""`.
     pub fn to_value(&self) -> Value {
         Value::map([
             ("path", Value::from(self.path.as_str())),
             ("label", Value::from(self.label.as_str())),
-            (
-                "icon",
-                self.icon.as_deref().map_or(Value::Null, Value::from),
-            ),
+            ("icon", Value::from(self.icon.as_deref().unwrap_or(""))),
             (
                 "count",
                 self.count.map_or(Value::Null, |c| Value::Int(i64::from(c))),

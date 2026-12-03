@@ -1,0 +1,25 @@
+[package]
+name = "speedyspec-wp-sites-contracts"
+version = "0.1.0"
+description = "WordPress's multisite contracts for the admin shell: a user's sites, site URLs and switching."
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+readme = "README.md"
+keywords = ["speedyspec", "wordpress", "sites", "admin", "contracts"]
+categories = ["web-programming"]
+# The package ships the library only; the tests run in this repository.
+exclude = ["tests/"]
+
+[package.metadata.docs.rs]
+targets = ["x86_64-unknown-linux-gnu"]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]
+
+[package.metadata.speedyspec]
+seam = "sites"
+role = "contracts"
+
+[dependencies]
+speedyspec-wp-users-contracts = { path = "../speedyspec-wp-users-contracts", version = "0.4.1" }

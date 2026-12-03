@@ -69,3 +69,13 @@ pub const SQL_TEXT: &str = "SpeedySpec\\WpUsers\\SqlText";
 pub const ACTION_COUNTS: &str = "SpeedySpec\\WpUsers\\ActionCounts";
 /// [`CountSchedule`](crate::CountSchedule).
 pub const COUNT_SCHEDULE: &str = "SpeedySpec\\WpUsers\\CountSchedule";
+/// [`UserProfiles`](crate::UserProfiles).
+pub const USER_PROFILES: &str = "SpeedySpec\\WpUsers\\UserProfiles";
+/// [`Authentication`](crate::Authentication).
+pub const AUTHENTICATION: &str = "SpeedySpec\\WpUsers\\Authentication";
+/// [`SessionChanges`](crate::SessionChanges).
+pub const SESSION_CHANGES: &str = "SpeedySpec\\WpUsers\\SessionChanges";
+/// [`SessionTokens`](crate::SessionTokens).
+pub const SESSION_TOKENS: &str = "SpeedySpec\\WpUsers\\SessionTokens";
+/// [`Nonces`](crate::Nonces).
+pub const NONCES: &str = "SpeedySpec\\WpUsers\\Nonces";
