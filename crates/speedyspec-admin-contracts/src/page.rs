@@ -90,9 +90,8 @@ impl fmt::Debug for PageData {
 }
 
 /// A callback a classic screen runs inside a screen scope (a page's `screen_setup`, `screen_scripts` or
-/// `screen_render`), as the
-/// reference calls it: the scope's globals are set and the screen is current. It gets the screen id and the
-/// request's query, as the reference passes them.
+/// `screen_render`), as the reference calls it: the scope's globals are set and the screen is current. It gets the
+/// screen id and the request's query, as the reference passes them.
 pub trait ScreenCallback {
     fn call(&self, screen_id: &str, query: &BTreeMap<String, String>) -> Result<(), AdminError>;
 }
