@@ -188,7 +188,9 @@ impl Capabilities for Phase1 {
 fn new_trait_methods_have_defaults() {
     let p = Phase1;
     assert_eq!(p.base_prefix().unwrap(), b"wp_");
-    assert!(!p.switch_to_blog(2).unwrap());
+    assert!(!p.switch_to_blog(&PhpValue::Int(2)).unwrap());
+    // The raw site id, as WordPress's switch_to_blog() takes it.
+    assert!(!p.switch_to_blog(&s("abc")).unwrap());
     assert!(!p.restore_current_blog().unwrap());
     assert_eq!(p.site(2).unwrap(), None);
     assert_eq!(p.sites(&[1, 2], true).unwrap(), Vec::<SiteFacts>::new());
