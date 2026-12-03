@@ -26,6 +26,9 @@ Part of the [SpeedySpec platform](https://github.com/SpeedySpec/speedyspec-platf
   `cache_users()` as ports PHP may rebind.
 - The ports reading users reaches through: `Formatting`, `Microtime` and `CacheCleaners`, plus `SiteFacts` and the
   site, constant, notice, lookup and capability methods phase 1's ports gained, each with a default body.
+- `CurrentUser`, the current user from Rust, and `CurrentUserSetter`, `CurrentUserGetter` and `LoggedInCheck`:
+  pluggable.php's `wp_set_current_user()`, `wp_get_current_user()` and `is_user_logged_in()` as ports PHP may rebind.
+  `IDENTITY` is the key the operation contracts' `Identity` is bound at.
 - One container key per surface and port, `UserError` for failures, `UserWriteError` for `WP_Error` values, and
   `conformance` suites for `RoleStore` and `UserRepository`.
 
@@ -67,10 +70,10 @@ assert_eq!(roles.to_php(), stored);
 Implementations live in speedyspec-server and are bound in the service container (`speedyspec-container`). Bind
 your own by implementing a surface or port and binding it in its place.
 
-**Surfaces:** `Capabilities`, `RoleStore`, `Roles`.
+**Surfaces:** `Capabilities`, `CurrentUser`, `RoleStore`, `Roles`, `Users`.
 
-**Ports:** `CapabilityPosts`, `CapabilityTerms`, `Comments`, `Constants`, `FileMods`, `Notices`, `ObjectMeta`, `Sites`,
-`Translator`, `UserLookup`.
+**Ports:** `CapabilityPosts`, `CapabilityTerms`, `Comments`, `Constants`, `CurrentUserGetter`, `CurrentUserSetter`,
+`FileMods`, `LoggedInCheck`, `Notices`, `ObjectMeta`, `Sites`, `Translator`, `UserLookup`.
 
 ## Versioning
 
