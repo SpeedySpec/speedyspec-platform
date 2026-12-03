@@ -165,7 +165,7 @@ impl Callable {
                     convert::write_value(written_ptr, value)?;
                 }
                 for (i, arg) in args.iter().enumerate() {
-                    convert::write_value(params_ptr.add(i), arg)?;
+                    convert::write_param(params_ptr.add(i), arg)?;
                 }
                 let eg = ext_php_rs_executor_globals();
                 let mut dummy = MaybeUninit::<zend_execute_data>::zeroed();

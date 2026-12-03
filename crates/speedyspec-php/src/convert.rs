@@ -95,6 +95,12 @@ impl fmt::Display for Unconvertible {
 /// [`boundary::release_later`], which releases it at the next point where PHP
 /// code may safely run (releasing can run a destructor or the cycle
 /// collector), or never, if the engine has already shut down and freed it.
+///
+/// A handle made by [`pass_through_slot`] may hold a PHP reference (`&$var`)
+/// rather than a value. Everything that reads or writes the handle sees the
+/// referenced value ([`ZvalHandle::as_ptr`]), except a call's parameters and
+/// an array's elements ([`write_param`]), which keep the reference, so a
+/// callback taking that argument by reference changes the caller's variable.
 pub(crate) struct ZvalHandle {
     zv: ManuallyDrop<Zval>,
 }
@@ -129,8 +135,39 @@ impl ZvalHandle {
         Self { zv }
     }
 
+    /// Takes a new reference to the PHP reference `src` points at, keeping
+    /// it a reference.
+    ///
+    /// # Safety
+    ///
+    /// `src` points to a live zval of type `IS_REFERENCE`, on the engine's
+    /// thread.
+    pub(crate) unsafe fn copy_of_reference(src: *const zval) -> Self {
+        // SAFETY: the caller guarantees `src` is a live reference; ZVAL_COPY
+        // adds one to the `zend_reference`'s count.
+        let zv = unsafe { ptr::read(src.cast::<ManuallyDrop<Zval>>()) };
+        // SAFETY: `zv` is a valid zval copied from a live one.
+        unsafe { add_ref(&raw const *zv) };
+        Self { zv }
+    }
+
+    /// The value held: the referenced value when the handle holds a PHP
+    /// reference.
     pub(crate) fn as_ptr(&self) -> *const zval {
+        // SAFETY: the handle holds an initialised zval; a reference's value
+        // lives as long as the reference the handle counts.
+        unsafe { deref(&raw const *self.zv) }
+    }
+
+    /// The zval held, a PHP reference when the handle holds one.
+    pub(crate) fn raw_ptr(&self) -> *const zval {
         &raw const *self.zv
+    }
+
+    /// True when the handle holds a PHP reference.
+    pub(crate) fn is_reference(&self) -> bool {
+        // SAFETY: the handle holds an initialised zval.
+        unsafe { u32::from(type_of(self.raw_ptr())) == IS_REFERENCE }
     }
 
     /// Wraps a value the caller owns (one reference, moved into the handle).
@@ -153,6 +190,9 @@ impl ZvalHandle {
     /// for releasing it. `None` (and the handle is dropped normally) if the
     /// handle does not hold an object.
     pub(crate) fn into_object(self) -> Option<*mut zend_object> {
+        if self.is_reference() {
+            return None;
+        }
         let obj = self.object()?;
         std::mem::forget(self);
         Some(obj)
@@ -195,6 +235,30 @@ pub(crate) unsafe fn pass_through(zv: *const zval) -> Value {
     }
 }
 
+/// Like [`pass_through`], for an array's element: a PHP reference (`&$var`)
+/// stays a reference, held by a `Value::Opaque`, so the callback it is passed
+/// to can change the variable, as `call_user_func_array()` lets it.
+///
+/// # Safety
+///
+/// `zv` points to a live zval, on the engine's thread.
+pub(crate) unsafe fn pass_through_slot(zv: *const zval) -> Value {
+    // SAFETY: the caller guarantees `zv` is live; an indirect slot's `zv`
+    // points to a live zval.
+    unsafe {
+        let zv = if u32::from(type_of(zv)) == IS_INDIRECT {
+            (*zv).value.zv.cast_const()
+        } else {
+            zv
+        };
+        if u32::from(type_of(zv)) == IS_REFERENCE {
+            Value::Opaque(Rc::new(ZvalHandle::copy_of_reference(zv)))
+        } else {
+            pass_through(zv)
+        }
+    }
+}
+
 /// Like [`pass_through`], for a value the caller owns (a call's result): its
 /// reference moves into the handle.
 ///
@@ -218,13 +282,16 @@ pub(crate) unsafe fn pass_through_owned(zv: ManuallyDrop<Zval>) -> Value {
     }
 }
 
-/// True when `any` is a carried string or array, which [`read_opaque`]
-/// converts; objects and resources stay opaque.
+/// True when `any` is a carried string or array, or a carried reference to
+/// anything but an object or a resource, which [`read_opaque`] converts;
+/// objects and resources stay opaque.
 pub(crate) fn readable_opaque(any: &dyn std::any::Any) -> bool {
     any.downcast_ref::<ZvalHandle>().is_some_and(|handle| {
         // SAFETY: the handle holds an initialised zval.
         let ty = u32::from(unsafe { type_of(handle.as_ptr()) });
-        ty == IS_STRING || ty == IS_ARRAY
+        ty == IS_STRING
+            || ty == IS_ARRAY
+            || (handle.is_reference() && ty != IS_OBJECT && ty != IS_RESOURCE)
     })
 }
 
@@ -536,6 +603,31 @@ pub(crate) unsafe fn write_value(out: *mut zval, value: &Value) -> Result<(), Un
     unsafe { write(out, value, 0) }
 }
 
+/// Writes `value` into `out` as a call's parameter: a PHP reference held by a
+/// `Value::Opaque` ([`pass_through_slot`]) is written as the reference, so
+/// `zend_call_function` binds it to a by-reference parameter and dereferences
+/// it for a by-value one, as `call_user_func_array()` does.
+///
+/// # Safety
+///
+/// As [`write_value`].
+pub(crate) unsafe fn write_param(out: *mut zval, value: &Value) -> Result<(), Unconvertible> {
+    match handle_of(value) {
+        Some(handle) if handle.is_reference() => {
+            // SAFETY: `out` is writable; the handle's reference is live, and
+            // the copy takes its own count (ZVAL_COPY).
+            unsafe {
+                (*out).value = (*handle.raw_ptr()).value;
+                (*out).u1 = (*handle.raw_ptr()).u1;
+                add_ref(out);
+            }
+            Ok(())
+        }
+        // SAFETY: forwarded from the caller.
+        _ => unsafe { write(out, value, 0) },
+    }
+}
+
 /// Writes `value` into `out` when that needs nothing from the engine: a
 /// scalar, or a value passed through (a copy of the zval and one more
 /// reference). Allocates nothing and runs no PHP code, so it needs no guard.
@@ -607,7 +699,8 @@ unsafe fn write(out: *mut zval, value: &Value, depth: usize) -> Result<(), Uncon
                             None => zend_hash_str_update(ht, s.as_ptr().cast(), s.len(), tmp),
                         },
                     };
-                    write(slot, item, depth + 1)?;
+                    // An element keeps a reference, as `array( &$var )` does.
+                    write_param_at(slot, item, depth + 1)?;
                 }
             }
             Value::Opaque(_) => {
@@ -620,6 +713,23 @@ unsafe fn write(out: *mut zval, value: &Value, depth: usize) -> Result<(), Uncon
         }
     }
     Ok(())
+}
+
+/// [`write_param`] at `depth`.
+///
+/// # Safety
+///
+/// As [`write_value`].
+unsafe fn write_param_at(out: *mut zval, value: &Value, depth: usize) -> Result<(), Unconvertible> {
+    if depth > 0
+        && let Some(handle) = handle_of(value)
+        && handle.is_reference()
+    {
+        // SAFETY: forwarded from the caller.
+        return unsafe { write_param(out, value) };
+    }
+    // SAFETY: forwarded from the caller.
+    unsafe { write(out, value, depth) }
 }
 
 /// # Safety

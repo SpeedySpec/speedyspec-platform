@@ -310,6 +310,68 @@ fn main() {
         &missed,
     );
 
+    // ref_array_arguments_keep_their_references: a callback taking an argument by reference changes the caller's
+    // variable, as `WP_Hook` does through `call_user_func_array()` (`check_passwords` blanks `$pass1` this way)
+    let by_ref = php.eval(
+        "t",
+        r#"add_action('by_ref', function ($user, &$pass1, &$pass2) { $pass1 = ''; $pass2 .= '-changed'; }, 10, 3);
+           add_action('by_ref', function ($user, $pass1, $pass2) { $GLOBALS['seen'] = [$pass1, $pass2]; }, 20, 3);
+           $user = 'admin'; $pass1 = 'secret'; $pass2 = 'other'; $count = 1;
+           do_action_ref_array('by_ref', array($user, &$pass1, &$pass2));
+
+           add_filter('by_ref_filter', function ($value, &$count) { $count++; return "$value-filtered"; }, 10, 2);
+           $filtered = apply_filters_ref_array('by_ref_filter', array('v', &$count));
+
+           $hook = new WP_Hook();
+           $hook->add_filter('direct', function (&$n) { $n *= 10; }, 10, 1);
+           $n = 4;
+           $args = array(&$n);
+           $hook->do_action($args);
+           return [$pass1, $pass2, $GLOBALS['seen'], $filtered, $count, $n];"#,
+    );
+    let int = |i: i64| speedyspec_php_ext::Key::Int(i);
+    check(
+        "ref_array_arguments_keep_their_references",
+        is(
+            &by_ref,
+            Value::Array(vec![
+                (int(0), s("")),
+                (int(1), s("other-changed")),
+                (
+                    int(2),
+                    Value::Array(vec![(int(0), s("")), (int(1), s("other-changed"))]),
+                ),
+                (int(3), s("v-filtered")),
+                (int(4), Value::Int(2)),
+                (int(5), Value::Int(40)),
+            ]),
+        ),
+        &by_ref,
+    );
+
+    // rust_callbacks_read_referenced_arguments: a Rust callback reads an argument passed by reference as its value
+    api.add_filter(
+        &HookName::from("by_ref_rust"),
+        Callback::rust("rust-by-ref", |args: &[HookValue]| {
+            Ok(match args.get(1).map(|v| v.read().into_owned()) {
+                Some(HookValue::Int(n)) => HookValue::Int(n + 1),
+                other => HookValue::Str(format!("{other:?}")),
+            })
+        }),
+        &HookValue::Int(10),
+        2,
+    )
+    .unwrap();
+    let rust_read = php.eval(
+        "t",
+        r#"$n = 41; return apply_filters_ref_array('by_ref_rust', array('v', &$n));"#,
+    );
+    check(
+        "rust_callbacks_read_referenced_arguments",
+        is(&rust_read, Value::Int(42)),
+        &rust_read,
+    );
+
     // replayed_scenarios_match_wordpress, with no worker callbacks (a fresh WordPress has none)
     api.remove_all_filters(&HookName::from("kept"), None)
         .unwrap();
