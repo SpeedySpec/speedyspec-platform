@@ -149,7 +149,8 @@ impl Args<'_> {
     }
 
     /// The elements of the `i`th argument, an array, each passed through, in order (empty when it is not an
-    /// array).
+    /// array). An element that is a PHP reference (`array( &$var )`) stays one, so a callback given it changes the
+    /// variable.
     pub fn items(&self, i: usize) -> Vec<Value> {
         let Some(zv) = self.slot(i) else {
             return Vec::new();
@@ -161,7 +162,7 @@ impl Args<'_> {
             }
             convert::array_values((*zv).value.arr)
                 .into_iter()
-                .map(|slot| convert::pass_through(slot))
+                .map(|slot| convert::pass_through_slot(slot))
                 .collect()
         }
     }
