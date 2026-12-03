@@ -51,8 +51,10 @@ pub struct FormPost {
 pub trait ClassicEnvironment {
     /// `wp_admin_enter_screen()` up to `set_current_screen()`: the request's globals, superglobals and `$_SERVER`
     /// keys set as the screen's, with no current screen yet (`wp-admin/admin.php`'s state when it fires `admin_init`).
-    /// [`ScreenScope::set_screen`] sets the screen. `Err(Unavailable { area: "screen" })` when no Screens is bound.
-    /// Dropping the scope puts everything back.
+    /// [`ScreenScope::set_screen`] sets the screen. Entering needs no Screens (a request that sets no screen, such as
+    /// `wp-admin/admin-post.php`, runs without one); `set_screen` answers `Err(Unavailable { area: "screen" })` when
+    /// none is bound, so a caller that needs a screen refuses before entering, or plugin code (`admin_init`) runs
+    /// first. Dropping the scope puts everything back.
     fn enter(
         &self,
         entry: &ScreenEntry,
@@ -76,7 +78,7 @@ pub trait ClassicEnvironment {
 /// A screen being rendered; dropping it restores what entering it changed (Memento).
 pub trait ScreenScope {
     /// `set_current_screen()`: the entry's screen made current (`current_screen` fires).
-    /// `Err(Handler { code: "ss_admin_screen_failed", message, status: 500 })` when a `current_screen` callback failed
+    /// `Err(Unavailable { area: "screen" })` when no Screens is bound; `Err(Handler { code: "ss_admin_screen_failed", message, status: 500 })` when a `current_screen` callback failed
     /// or exited; the caller drops the scope.
     fn set_screen(&self) -> Result<(), AdminError>;
     /// Runs `hook`, keeping its output.
