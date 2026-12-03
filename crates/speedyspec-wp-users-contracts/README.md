@@ -4,8 +4,7 @@
 [![docs.rs](https://docs.rs/speedyspec-wp-users-contracts/badge.svg)](https://docs.rs/speedyspec-wp-users-contracts)
 ![MIT](https://img.shields.io/badge/license-MIT-blue.svg)
 
-WordPress's users contracts: roles and capabilities, their store, surfaces, ports and errors; the users, authentication,
-session-token and nonce ports the admin shell reads through.
+WordPress's users contracts: roles and capabilities, their store, surfaces, ports and errors.
 
 Part of the [SpeedySpec platform](https://github.com/SpeedySpec/speedyspec-platform).
 **Role:** contracts. **Seam:** [`identity`](https://github.com/SpeedySpec/speedyspec-guide/tree/main/seams/identity).
