@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-wp-users-contracts-v0.3.0...speedyspec-wp-users-contracts-v0.4.0) (2026-12-03)
+
+
+### Features
+
+* **users-contracts:** the user query and count contracts ([#60](https://github.com/SpeedySpec/speedyspec-platform/issues/60)) ([4471950](https://github.com/SpeedySpec/speedyspec-platform/commit/4471950908ad8b2d02654e7b902f9cde3ef19b84))
+
 ## [0.3.0](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-wp-users-contracts-v0.2.0...speedyspec-wp-users-contracts-v0.3.0) (2026-12-03)
 
 
