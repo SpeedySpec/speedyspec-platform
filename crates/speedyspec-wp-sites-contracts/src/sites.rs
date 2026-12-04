@@ -33,4 +33,9 @@ pub trait MySites {
 
     /// `restore_current_blog()`.
     fn restore(&self);
+
+    /// `get_network()->site_name`: the network's name, or `None` when there is no network (a single site).
+    fn network_name(&self) -> Option<String> {
+        None
+    }
 }

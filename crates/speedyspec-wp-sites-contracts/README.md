@@ -11,7 +11,7 @@ Part of the [SpeedySpec platform](https://github.com/SpeedySpec/speedyspec-platf
 
 ## What it gives you
 
-- `MySites`: `blogs_of_user`, `site`, `home_url`, `rest_url`, `switch_to` and `restore`.
+- `MySites`: `blogs_of_user`, `site`, `home_url`, `rest_url`, `switch_to`, `restore` and `network_name` (provided, `None`).
 - `UserSite`: a site's id and name.
 
 Users are the users contracts' `UserId`. Whether a user is a super admin, and the current blog, come from

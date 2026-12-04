@@ -66,3 +66,10 @@ fn the_value_is_clone_debug_and_equal() {
 fn the_key_is_the_container_name() {
     assert_eq!(keys::MY_SITES, "SpeedySpec\\WpSites\\MySites");
 }
+
+#[test]
+fn network_name_defaults_to_none() {
+    // `Fake` does not override it, so the provided body answers.
+    let sites: Box<dyn MySites> = Box::new(Fake::default());
+    assert_eq!(sites.network_name(), None);
+}
