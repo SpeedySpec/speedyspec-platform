@@ -33,7 +33,9 @@ pub struct BulkOutcome {
 /// `wp_redirect` guard per handler (first location wins), applies `handle_bulk_actions-{screen_id}` with `args`,
 /// and restores everything.
 ///
-/// `Err(Handler { code: "ss_admin_screen_failed", .. })` when the screen could not be entered.
+/// A `current_screen` callback that fails while the screen is set (`_wp_admin_capture_value()` in the reference) is
+/// logged, its output discarded, and the hook still runs. `Err(Unavailable { area: "screen" })` only when no
+/// `Screens` is bound.
 pub trait BulkActions {
     fn run(
         &self,
