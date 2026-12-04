@@ -5,10 +5,12 @@
 //! WordPress's post contracts: the post entity and its values, the post type and post status names and resolved
 //! values, the read surface ([`Posts`]), the write surface ([`PostWrites`]), the errors and the ports.
 
+mod choices;
 #[cfg(feature = "conformance")]
 pub mod conformance;
 mod entity;
 mod error;
+mod keys;
 mod ports;
 mod read;
 mod row;
@@ -16,8 +18,10 @@ mod unported;
 mod values;
 mod write;
 
+pub use choices::{PageChoice, PageChoices, PostFormats};
 pub use entity::Post;
 pub use error::{PostError, PostTypeError, PostWriteError};
+pub use keys::{PAGE_CHOICES, POST_FORMATS, POST_WRITES};
 pub use ports::{
     BadSlugs, Clock, CurrentPost, PageRow, PostQuery, PostReader, PostRepository, PostStatuses,
     PostTypeSupports, PostTypes, RewriteContext, SlugTruncation, TitleSanitizer, Translator,

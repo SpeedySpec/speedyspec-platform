@@ -28,6 +28,8 @@ Part of the [SpeedySpec platform](https://github.com/SpeedySpec/speedyspec-platf
   carries `$wpdb->last_error` when the write fails.
 - Ports to code that is not ported yet: `Users`, `Taxonomy`, `Comments`, `Rewrite`, `Uploads`, `Theme`, `Revisions`
   and `Charset`. Options and cron go through their own contracts.
+- `PageChoices` and `PostFormats`: the page dropdown and the post formats the settings screens read; `keys` holds
+  `PAGE_CHOICES`, `POST_FORMATS` and `POST_WRITES`.
 - `CurrentPost` (the global `$post`) and `PostQuery` (`WP_Query`, opaque until the query seam is ported).
 - `PostError`, which carries a hook's failure or a cache error whole, `PostTypeError`, `PostWriteError`, and a
   `conformance` suite.
