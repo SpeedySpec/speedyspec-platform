@@ -107,3 +107,5 @@ pub const META_REGISTRATION: &str = "SpeedySpec\\WpUsers\\MetaRegistration";
 pub const AUTH_COOKIE_REFRESH: &str = "SpeedySpec\\WpUsers\\AuthCookieRefresh";
 /// [`NewUserNotification`](crate::NewUserNotification).
 pub const NEW_USER_NOTIFICATION: &str = "SpeedySpec\\WpUsers\\NewUserNotification";
+/// [`Avatars`](crate::Avatars).
+pub const AVATARS: &str = "SpeedySpec\\WpUsers\\Avatars";
