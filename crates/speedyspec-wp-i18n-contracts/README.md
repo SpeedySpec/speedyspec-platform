@@ -14,6 +14,8 @@ Part of the [SpeedySpec platform](https://github.com/SpeedySpec/speedyspec-platf
 - Ports of the translations seam: file readers, the file probe and the file cache.
 - Plain values: `PhpValue`, `WordCountType`, and `php_truthy`, PHP's truthiness.
 - `PortError`: how a port fails.
+- `AvailableTranslations` and `AvailableTranslation`: the translations WordPress.org offers
+  (`wp_get_available_translations()`), for the settings screens.
 
 ## Install
 

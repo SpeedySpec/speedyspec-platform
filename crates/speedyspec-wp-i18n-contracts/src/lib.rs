@@ -8,11 +8,13 @@
 //! probe in `speedyspec-wp-i18n-files`, the per-worker cache in `speedyspec-wp-i18n-memory`, and the locale's ports
 //! (strings, switching effects, script sources) in the domain's facade or in `speedyspec-wp-i18n-php`.
 
+mod available_translations;
 pub mod keys;
 mod locale;
 mod ports;
 mod values;
 
+pub use available_translations::*;
 pub use locale::*;
 pub use ports::*;
 pub use values::*;
