@@ -16,7 +16,9 @@ Part of the [SpeedySpec platform](https://github.com/SpeedySpec/speedyspec-platf
 
 Users are the users contracts' `UserId`. Whether a user is a super admin, and the current blog, come from
 `speedyspec-wp-users-contracts` (`Capabilities::is_super_admin`, `Sites::current_blog_id`).
-- `keys::MY_SITES`: the container key.
+- `SiteMembership`, `Signups` (`SignupCheck`) and `LanguagePacks`: a user's membership, network signups and language
+  packs, answering `UserError` for failures and `SiteError` for `WP_Error` entries.
+- `keys::MY_SITES`, `keys::SITE_MEMBERSHIP`, `keys::SIGNUPS` and `keys::LANGUAGE_PACKS`: the container keys.
 
 ## Install
 
