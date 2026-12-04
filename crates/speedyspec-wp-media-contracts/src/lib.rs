@@ -13,14 +13,18 @@
 //! Everything here is plain data: no I/O, no serialization, no library types.
 
 mod info;
+mod keys;
 mod ports;
 mod reader;
+mod site_icon;
 mod tree;
 
 pub use info::{
     AudioStream, BitrateMode, Codec, ContainerKind, ImageKind, ImageStream, MediaInfo, Picture,
     RawViews, Stream, Tag, TagKey, TagSystem, VideoStream,
 };
+pub use keys::SITE_ICONS;
 pub use ports::{ContentSniffer, TagSanitizer, TimeParser};
 pub use reader::{Limit, MEDIA_READER, MediaReader, MediaSource, ProbeLimits, ReadError};
+pub use site_icon::SiteIcons;
 pub use tree::Tree;
