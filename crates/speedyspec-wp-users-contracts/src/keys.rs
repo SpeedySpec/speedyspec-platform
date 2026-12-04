@@ -109,3 +109,11 @@ pub const AUTH_COOKIE_REFRESH: &str = "SpeedySpec\\WpUsers\\AuthCookieRefresh";
 pub const NEW_USER_NOTIFICATION: &str = "SpeedySpec\\WpUsers\\NewUserNotification";
 /// [`Avatars`](crate::Avatars).
 pub const AVATARS: &str = "SpeedySpec\\WpUsers\\Avatars";
+/// [`UserSessions`](crate::UserSessions).
+pub const USER_SESSIONS: &str = "SpeedySpec\\WpUsers\\UserSessions";
+/// [`ApplicationPasswords`](crate::ApplicationPasswords).
+pub const APPLICATION_PASSWORDS: &str = "SpeedySpec\\WpUsers\\ApplicationPasswords";
+/// [`PasswordReset`](crate::PasswordReset).
+pub const PASSWORD_RESET: &str = "SpeedySpec\\WpUsers\\PasswordReset";
+/// [`RoleWrites`](crate::RoleWrites).
+pub const ROLE_WRITES: &str = "SpeedySpec\\WpUsers\\RoleWrites";

@@ -73,3 +73,121 @@ fn network_name_defaults_to_none() {
     let sites: Box<dyn MySites> = Box::new(Fake::default());
     assert_eq!(sites.network_name(), None);
 }
+
+mod people {
+    use speedyspec_wp_sites_contracts::{
+        LANGUAGE_PACKS, LanguagePacks, SIGNUPS, SITE_MEMBERSHIP, SignupCheck, Signups, SiteError,
+        SiteMembership,
+    };
+    use speedyspec_wp_users_contracts::{UserError, UserId};
+
+    fn err() -> SiteError {
+        SiteError {
+            code: "c".into(),
+            message: "m".into(),
+            field: Some("user_name".into()),
+        }
+    }
+
+    struct Fake;
+
+    impl SiteMembership for Fake {
+        fn is_member(&self, user: UserId, blog: u64) -> Result<bool, UserError> {
+            Ok(user == UserId(1) && blog == 1)
+        }
+        fn blogs_of_user(&self, _user: UserId) -> Result<Vec<u64>, UserError> {
+            Ok(vec![1, 2])
+        }
+        fn remove_from_blog(&self, _user: UserId, _blog: u64) -> Result<bool, UserError> {
+            Ok(true)
+        }
+        fn add_existing(
+            &self,
+            _user: UserId,
+            role: &str,
+        ) -> Result<Result<(), SiteError>, UserError> {
+            Ok(if role.is_empty() { Err(err()) } else { Ok(()) })
+        }
+        fn is_large_network_users(&self) -> Result<bool, UserError> {
+            Ok(false)
+        }
+    }
+
+    impl Signups for Fake {
+        fn validate_user(&self, login: &str, email: &str) -> Result<SignupCheck, UserError> {
+            Ok(SignupCheck {
+                login: login.into(),
+                email: email.into(),
+                errors: vec![err()],
+            })
+        }
+        fn signup_user(&self, _l: &str, _e: &str, _b: u64, _r: &str) -> Result<(), UserError> {
+            Ok(())
+        }
+        fn activation_key(&self, _l: &str, _e: &str) -> Result<Option<String>, UserError> {
+            Ok(Some("key".into()))
+        }
+        fn activate(&self, key: &str) -> Result<Result<UserId, SiteError>, UserError> {
+            Ok(if key == "key" {
+                Ok(UserId(5))
+            } else {
+                Err(err())
+            })
+        }
+    }
+
+    impl LanguagePacks for Fake {
+        fn can_install(&self) -> Result<bool, UserError> {
+            Ok(true)
+        }
+        fn download(&self, locale: &str) -> Result<Option<String>, UserError> {
+            Ok((locale == "de_DE").then(|| "de_DE".to_string()))
+        }
+    }
+
+    #[test]
+    fn the_people_ports_are_object_safe() {
+        let m: &dyn SiteMembership = &Fake;
+        assert!(m.is_member(UserId(1), 1).unwrap());
+        assert!(!m.is_member(UserId(1), 2).unwrap());
+        assert_eq!(m.blogs_of_user(UserId(1)).unwrap(), [1, 2]);
+        assert!(m.remove_from_blog(UserId(1), 2).unwrap());
+        assert_eq!(m.add_existing(UserId(1), "").unwrap(), Err(err()));
+        assert_eq!(m.add_existing(UserId(1), "editor").unwrap(), Ok(()));
+        assert!(!m.is_large_network_users().unwrap());
+        let s: &dyn Signups = &Fake;
+        assert_eq!(
+            s.validate_user("a", "a@x.test").unwrap().errors,
+            vec![err()]
+        );
+        s.signup_user("a", "a@x.test", 1, "editor").unwrap();
+        assert_eq!(
+            s.activation_key("a", "a@x.test").unwrap().as_deref(),
+            Some("key")
+        );
+        assert_eq!(s.activate("key").unwrap(), Ok(UserId(5)));
+        let l: &dyn LanguagePacks = &Fake;
+        assert!(l.can_install().unwrap());
+        assert_eq!(l.download("de_DE").unwrap().as_deref(), Some("de_DE"));
+        assert_eq!(l.download("xx").unwrap(), None);
+    }
+
+    #[test]
+    fn the_people_values_are_clone_debug_and_equal() {
+        let check = SignupCheck {
+            login: "a".into(),
+            email: "e".into(),
+            errors: vec![err()],
+        };
+        assert_eq!(check.clone(), check);
+        assert!(format!("{check:?}").contains("user_name"));
+        assert_eq!(err().clone(), err());
+    }
+
+    #[test]
+    fn the_people_keys_are_the_container_names() {
+        assert_eq!(SITE_MEMBERSHIP, "SpeedySpec\\WpSites\\SiteMembership");
+        assert_eq!(SIGNUPS, "SpeedySpec\\WpSites\\Signups");
+        assert_eq!(LANGUAGE_PACKS, "SpeedySpec\\WpSites\\LanguagePacks");
+    }
+}

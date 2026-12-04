@@ -42,6 +42,10 @@
 //!   [`NewUserNotification`] are the ports the writes reach code they don't own through; [`Formatting`] gains
 //!   `sanitize_title()`, `is_email()`, `wp_specialchars_decode()` and `sanitize_text_field()`.
 
+//! - [`UserSessions`], [`ApplicationPasswords`] ([`ApplicationPassword`], [`NewApplicationPassword`],
+//!   [`AuthorizeRequest`]), [`PasswordReset`] and [`RoleWrites`] are the people ports the admin's users screens read
+//!   through.
+
 mod auth;
 mod avatars;
 mod capabilities;
@@ -51,6 +55,7 @@ mod error;
 mod keys;
 mod names;
 mod nonces;
+mod people;
 mod profiles;
 mod users;
 
@@ -66,18 +71,14 @@ pub use capabilities::{
 };
 pub use error::UserError;
 pub use keys::{
-    ACTION_COUNTS, ADMIN_NOTICES, AUTH_COOKIE_REFRESH, AUTHENTICATION, AVATARS, CACHE_CLEANERS,
-    CAPABILITIES, CAPABILITY_POSTS, CAPABILITY_TERMS, COMMENTS, CONSTANTS, COUNT_SCHEDULE,
-    CURRENT_USER, CURRENT_USER_GETTER, CURRENT_USER_SETTER, ERROR_OBJECTS, FILE_MODS, FORMATTING,
-    IDENTITY, LINKS, LOCALES, LOGGED_IN_CHECK, MAILER, META_REGISTRATION, MICROTIME,
-    NEW_USER_NOTIFICATION, NONCES, NOTICES, OBJECT_META, PASSWORD_SETTER, PASSWORDS,
-    REQUEST_VALUES, ROLE_STORE, ROLES, SESSION_CHANGES, SESSION_TOKENS, SITES, SQL_TEXT,
-    TRANSLATOR, URLS, USER_BY_FIELD, USER_BY_ID, USER_CACHE_WARMER, USER_COUNTS, USER_LOOKUP,
-    USER_POSTS, USER_PROFILES, USER_QUERIES, USER_QUERY_CLAUSES, USER_QUERY_POSTS, USER_REPOSITORY,
-    USER_WRITES, USERS,
+    ACTION_COUNTS, ADMIN_NOTICES, APPLICATION_PASSWORDS, AUTHENTICATION, AUTH_COOKIE_REFRESH, AVATARS, CACHE_CLEANERS, CAPABILITIES, CAPABILITY_POSTS, CAPABILITY_TERMS, COMMENTS, CONSTANTS, COUNT_SCHEDULE, CURRENT_USER, CURRENT_USER_GETTER, CURRENT_USER_SETTER, ERROR_OBJECTS, FILE_MODS, FORMATTING, IDENTITY, LINKS, LOCALES, LOGGED_IN_CHECK, MAILER, META_REGISTRATION, MICROTIME, NEW_USER_NOTIFICATION, NONCES, NOTICES, OBJECT_META, PASSWORDS, PASSWORD_RESET, PASSWORD_SETTER, REQUEST_VALUES, ROLES, ROLE_STORE, ROLE_WRITES, SESSION_CHANGES, SESSION_TOKENS, SITES, SQL_TEXT, TRANSLATOR, URLS, USERS, USER_BY_FIELD, USER_BY_ID, USER_CACHE_WARMER, USER_COUNTS, USER_LOOKUP, USER_POSTS, USER_PROFILES, USER_QUERIES, USER_QUERY_CLAUSES, USER_QUERY_POSTS, USER_REPOSITORY, USER_SESSIONS, USER_WRITES,
 };
 pub use names::{RoleName, SiteId, UserId};
 pub use nonces::Nonces;
+pub use people::{
+    ApplicationPassword, ApplicationPasswords, AuthorizeRequest, NewApplicationPassword,
+    PasswordReset, RoleWrites, UserSessions,
+};
 pub use profiles::UserProfiles;
 pub use users::{
     ActionCounts, AdminNotices, AuthCookieRefresh, CacheCleaners, CountSchedule, CurrentUser,

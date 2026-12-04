@@ -50,10 +50,12 @@ Part of the [SpeedySpec platform](https://github.com/SpeedySpec/speedyspec-platf
   `Urls`, `ErrorObjects`, `RequestValues`, `AdminNotices`, `MetaRegistration`, `AuthCookieRefresh` and
   `NewUserNotification`, plus `sanitize_title()`, `is_email()`, `wp_specialchars_decode()` and
   `sanitize_text_field()` on `Formatting`.
+- The people ports: `UserSessions`, `ApplicationPasswords` (`ApplicationPassword`, `NewApplicationPassword`,
+  `AuthorizeRequest`), `PasswordReset` and `RoleWrites`.
 - One container key per surface and port, `UserError` for failures, `UserWriteError` for `WP_Error` values, and
   `conformance` suites for `RoleStore` and `UserRepository`.
 
-`Credentials`, `SignedIn`, `WpSession`, `SessionClaims`, `UserChanges` and `UserState` write their `Debug` by hand: a
+`NewApplicationPassword` prints its password as `Redacted(..)`. `Credentials`, `SignedIn`, `WpSession`, `SessionClaims`, `UserChanges` and `UserState` write their `Debug` by hand: a
 password, a password hash, an activation key, a session verifier or a `Set-Cookie` line never prints.
 
 ## Install
@@ -99,7 +101,8 @@ your own by implementing a surface or port and binding it in its place.
 `Locales`, `LoggedInCheck`, `Mailer`, `MetaRegistration`, `NewUserNotification`, `Notices`, `ObjectMeta`,
 `PasswordSetter`, `Passwords`, `RequestValues`, `Sites`, `SqlText`, `Translator`, `Urls`, `UserLookup`, `UserPosts`,
 `UserQueryClauses`, `UserQueryPosts`; and, for the admin shell, `Authentication`,
-`Nonces`, `SessionChanges`, `SessionTokens` and `UserProfiles`.
+`Nonces`, `SessionChanges`, `SessionTokens` and `UserProfiles`; and, for the people screens,
+`ApplicationPasswords`, `PasswordReset`, `RoleWrites` and `UserSessions`.
 
 ## Versioning
 
