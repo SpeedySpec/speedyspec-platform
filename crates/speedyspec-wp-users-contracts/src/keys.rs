@@ -79,3 +79,31 @@ pub const SESSION_CHANGES: &str = "SpeedySpec\\WpUsers\\SessionChanges";
 pub const SESSION_TOKENS: &str = "SpeedySpec\\WpUsers\\SessionTokens";
 /// [`Nonces`](crate::Nonces).
 pub const NONCES: &str = "SpeedySpec\\WpUsers\\Nonces";
+/// The write surface ([`UserWrites`](crate::UserWrites)).
+pub const USER_WRITES: &str = "SpeedySpec\\WpUsers\\UserWrites";
+/// pluggable.php's `wp_set_password()` ([`PasswordSetter`](crate::PasswordSetter)).
+pub const PASSWORD_SETTER: &str = "SpeedySpec\\WpUsers\\PasswordSetter";
+/// [`Passwords`](crate::Passwords).
+pub const PASSWORDS: &str = "SpeedySpec\\WpUsers\\Passwords";
+/// [`Mailer`](crate::Mailer).
+pub const MAILER: &str = "SpeedySpec\\WpUsers\\Mailer";
+/// [`Links`](crate::Links).
+pub const LINKS: &str = "SpeedySpec\\WpUsers\\Links";
+/// [`UserPosts`](crate::UserPosts).
+pub const USER_POSTS: &str = "SpeedySpec\\WpUsers\\UserPosts";
+/// [`Locales`](crate::Locales).
+pub const LOCALES: &str = "SpeedySpec\\WpUsers\\Locales";
+/// [`Urls`](crate::Urls).
+pub const URLS: &str = "SpeedySpec\\WpUsers\\Urls";
+/// [`ErrorObjects`](crate::ErrorObjects).
+pub const ERROR_OBJECTS: &str = "SpeedySpec\\WpUsers\\ErrorObjects";
+/// [`RequestValues`](crate::RequestValues).
+pub const REQUEST_VALUES: &str = "SpeedySpec\\WpUsers\\RequestValues";
+/// [`AdminNotices`](crate::AdminNotices).
+pub const ADMIN_NOTICES: &str = "SpeedySpec\\WpUsers\\AdminNotices";
+/// [`MetaRegistration`](crate::MetaRegistration).
+pub const META_REGISTRATION: &str = "SpeedySpec\\WpUsers\\MetaRegistration";
+/// [`AuthCookieRefresh`](crate::AuthCookieRefresh).
+pub const AUTH_COOKIE_REFRESH: &str = "SpeedySpec\\WpUsers\\AuthCookieRefresh";
+/// [`NewUserNotification`](crate::NewUserNotification).
+pub const NEW_USER_NOTIFICATION: &str = "SpeedySpec\\WpUsers\\NewUserNotification";
