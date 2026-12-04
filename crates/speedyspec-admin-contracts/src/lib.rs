@@ -18,6 +18,7 @@ mod registry;
 mod route;
 mod screen;
 mod unavailable;
+mod write;
 
 pub use classic::{
     CapturedOutput, ClassicAdmin, ClassicEnvironment, FormPost, Interrupted, ScreenEntry,
@@ -36,6 +37,7 @@ pub use registry::{PageRegistry, Registrar, RouteRegistry};
 pub use route::{AdminCall, AdminReply, AdminRoute, PlainRouteHandler, RouteHandler};
 pub use screen::{CapturedAsset, CapturedAssets, ScreenRender};
 pub use unavailable::{UNAVAILABLE_CODE, UNAVAILABLE_MESSAGE, unavailable_reply, with_unavailable};
+pub use write::{BulkActions, BulkOutcome, PrivacyStep, StepEnd, WriteScope};
 
 /// The admin API's REST namespace.
 pub const NAMESPACE: &str = "ss-admin-api/v1";

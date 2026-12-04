@@ -24,6 +24,8 @@ Part of the [SpeedySpec platform](https://github.com/SpeedySpec/speedyspec-platf
 - `ClassicEnvironment`, `ScreenScope`, `ClassicAdmin`, `ScreenCallback`, `ScreenEntry`, `FormPost`,
   `CapturedOutput`, `CapturedAsset(s)`, `Interrupted`, `ScreenRender` and `RedirectTarget`: the classic admin's
   ports and values.
+- `WriteScope`, `BulkActions`, `BulkOutcome`, `PrivacyStep` and `StepEnd`: the write scope, bulk actions and
+  privacy-step ports.
 - `unavailable_reply` and `with_unavailable`: what a caller sees when a WordPress area a route needs is not
   converted yet.
 
@@ -54,8 +56,9 @@ Implementations live in speedyspec-server and are bound in the service container
 your own by implementing a port and binding it in their place; a PHP implementation replaces it through the
 seam's PHP twin.
 
-**Ports:** `ClassicAdmin`, `ClassicEnvironment`, `MenuSource`, `PageCapabilityFilter`, `PageDataSource`,
-`PageRegistry`, `PlainRouteHandler`, `RouteRegistry`, `ScreenCallback`, `ScreenScope`.
+**Ports:** `BulkActions`, `ClassicAdmin`, `ClassicEnvironment`, `MenuSource`, `PageCapabilityFilter`, `PageDataSource`,
+`PageRegistry`, `PlainRouteHandler`, `PrivacyStep`, `RouteRegistry`, `ScreenCallback`, `ScreenScope`,
+`WriteScope`.
 
 ## Versioning
 

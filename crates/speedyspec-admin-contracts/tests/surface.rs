@@ -5,12 +5,12 @@ use std::collections::BTreeMap;
 use std::rc::Rc;
 
 use speedyspec_admin_contracts::{
-    AdminCall, AdminContext, AdminError, AdminPath, CapturedAsset, CapturedAssets, CapturedOutput,
-    ClassicAdmin, ClassicEnvironment, ComponentId, ComponentReplacement, ContractId, FormPost,
-    Interrupted, MenuEntry, MenuPlacement, MenuSource, MenuTree, OriginPattern,
-    PageCapabilityFilter, PageDataSource, PageRegistry, PlainRouteHandler, RedirectTarget,
-    Registrar, RouteName, RouteRegistry, ScreenCallback, ScreenEntry, ScreenScope,
-    unavailable_reply, with_unavailable,
+    AdminCall, AdminContext, AdminError, AdminPath, BulkActions, BulkOutcome, CapturedAsset,
+    CapturedAssets, CapturedOutput, ClassicAdmin, ClassicEnvironment, ComponentId,
+    ComponentReplacement, ContractId, FormPost, Interrupted, MenuEntry, MenuPlacement, MenuSource,
+    MenuTree, OriginPattern, PageCapabilityFilter, PageDataSource, PageRegistry, PlainRouteHandler,
+    PrivacyStep, RedirectTarget, Registrar, RouteName, RouteRegistry, ScreenCallback, ScreenEntry,
+    ScreenScope, StepEnd, WriteScope, unavailable_reply, with_unavailable,
 };
 use speedyspec_operation_contracts::Value;
 use speedyspec_rest_contracts::RestMethod;
@@ -384,4 +384,105 @@ fn captured_asset_keys_follow_the_reference() {
     ];
     assert_eq!(keys, want);
     assert_eq!(map["sameOrigin"], Value::Bool(true));
+}
+
+struct FakeWrite;
+impl WriteScope for FakeWrite {
+    fn run(
+        &self,
+        prefix: &str,
+        write: &mut dyn FnMut() -> Result<Value, AdminError>,
+    ) -> Result<Value, AdminError> {
+        let _ = prefix;
+        write()
+    }
+}
+
+struct FakeBulk;
+impl BulkActions for FakeBulk {
+    fn run(
+        &self,
+        screen_id: &str,
+        _query: &BTreeMap<String, String>,
+        args: &[Value],
+    ) -> Result<BulkOutcome, AdminError> {
+        Ok(BulkOutcome {
+            result: Value::from(format!("{screen_id}:{}", args.len())),
+            redirect: Some("edit.php".to_string()),
+        })
+    }
+}
+
+struct FakeStep;
+impl PrivacyStep for FakeStep {
+    fn run(&self, step: &mut dyn FnMut() -> Result<Value, StepEnd>) -> Result<StepEnd, AdminError> {
+        Ok(match step() {
+            Ok(v) => StepEnd::Answered(v),
+            Err(end) => end,
+        })
+    }
+}
+
+#[test]
+fn write_scope_runs_the_write_through_a_trait_object() {
+    let scope: &dyn WriteScope = &FakeWrite;
+    let out = scope.run("users", &mut || Ok(Value::from(7))).unwrap();
+    assert_eq!(out, Value::from(7));
+}
+
+#[test]
+fn bulk_actions_are_object_safe() {
+    let bulk: &dyn BulkActions = &FakeBulk;
+    let out = bulk
+        .run("edit-post", &BTreeMap::new(), &[Value::Null])
+        .unwrap();
+    assert_eq!(out.result, Value::from("edit-post:1"));
+    assert_eq!(out.redirect.as_deref(), Some("edit.php"));
+}
+
+#[test]
+fn privacy_step_is_object_safe() {
+    let step: &dyn PrivacyStep = &FakeStep;
+    let end = step.run(&mut || Ok(Value::from(1))).unwrap();
+    assert_eq!(end, StepEnd::Answered(Value::from(1)));
+    let end = step
+        .run(&mut || {
+            Err(StepEnd::Died {
+                message: String::new(),
+            })
+        })
+        .unwrap();
+    assert_eq!(
+        end,
+        StepEnd::Died {
+            message: String::new()
+        }
+    );
+}
+
+#[test]
+fn outcome_and_step_end_are_clone_debug_partial_eq() {
+    let o = BulkOutcome {
+        result: Value::Null,
+        redirect: None,
+    };
+    assert_eq!(o.clone(), o);
+    assert!(!format!("{o:?}").is_empty());
+    for e in [
+        StepEnd::Answered(Value::Null),
+        StepEnd::Refused {
+            message: "m".into(),
+            data: Value::Null,
+        },
+        StepEnd::Sent {
+            success: true,
+            data: Value::Null,
+        },
+        StepEnd::Died {
+            message: "x".into(),
+        },
+    ] {
+        assert_eq!(e.clone(), e);
+        assert!(!format!("{e:?}").is_empty());
+    }
 }
