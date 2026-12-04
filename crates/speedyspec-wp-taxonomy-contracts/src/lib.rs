@@ -11,6 +11,7 @@
 //! - [`Translator`], [`Formatting`], [`Notices`], [`RequestContext`], [`Rewrite`], [`RestControllers`],
 //!   [`ThemeSupports`], [`DefaultTerms`] and [`Attachments`] are the ports the implementations call out through.
 
+mod choices;
 #[cfg(feature = "conformance")]
 pub mod conformance;
 mod error;
@@ -20,10 +21,11 @@ mod ports;
 mod source;
 mod state;
 
+pub use choices::{TermChoice, TermChoices};
 pub use error::{TaxonomyError, TermError};
 pub use keys::{
     ATTACHMENTS, DEFAULT_TERMS, FORMATTING, NOTICES, REQUEST_CONTEXT, REST_CONTROLLERS, REWRITE,
-    TAXONOMIES, THEME_SUPPORTS, TRANSLATOR,
+    TAXONOMIES, TERM_CHOICES, THEME_SUPPORTS, TRANSLATOR,
 };
 pub use names::TaxonomyName;
 pub use ports::{

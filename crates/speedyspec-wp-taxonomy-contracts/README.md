@@ -18,6 +18,7 @@ Part of the [SpeedySpec platform](https://github.com/SpeedySpec/speedyspec-platf
   request, or the Rust registry on a native path.
 - The ports to code that is not ported yet: `Translator`, `Formatting`, `Notices`, `RequestContext`, `Rewrite`,
   `RestControllers`, `ThemeSupports`, `DefaultTerms` and `Attachments`.
+- `TermChoices` and `TermChoice`: a taxonomy's terms as a dropdown, for the settings screens.
 - `TAXONOMIES` and one container key per port.
 - `TaxonomyError` for failures, `TermError` for the `WP_Error`s WordPress answers (codes and messages of 7.2-RC2),
   and a `conformance` suite for `Taxonomies`.
@@ -53,7 +54,7 @@ Implementations live in speedyspec-server and are bound in the service container
 your own by implementing a port and binding it in its place.
 
 **Ports:** `Attachments`, `DefaultTerms`, `Formatting`, `Notices`, `RequestContext`, `RestControllers`, `Rewrite`,
-`Taxonomies`, `ThemeSupports`, `Translator`.
+`Taxonomies`, `TermChoices`, `ThemeSupports`, `Translator`.
 
 ## Versioning
 
