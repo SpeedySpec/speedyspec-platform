@@ -9,10 +9,12 @@
 //! ([`UserRequests`]); Value Object ([`UserRequest`], [`RequestId`]).
 
 mod personal_data;
+mod policy;
 mod requests;
 
 pub mod keys;
 
-pub use keys::{PERSONAL_DATA_PAGES, USER_REQUESTS};
+pub use keys::{PERSONAL_DATA_PAGES, PRIVACY_POLICY, USER_REQUESTS};
 pub use personal_data::{PersonalDataPages, StepEnded};
+pub use policy::PrivacyPolicy;
 pub use requests::{PortError, PrivacyError, RequestId, RequestType, UserRequest, UserRequests};
