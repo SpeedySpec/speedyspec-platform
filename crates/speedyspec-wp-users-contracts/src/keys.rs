@@ -107,3 +107,27 @@ pub const META_REGISTRATION: &str = "SpeedySpec\\WpUsers\\MetaRegistration";
 pub const AUTH_COOKIE_REFRESH: &str = "SpeedySpec\\WpUsers\\AuthCookieRefresh";
 /// [`NewUserNotification`](crate::NewUserNotification).
 pub const NEW_USER_NOTIFICATION: &str = "SpeedySpec\\WpUsers\\NewUserNotification";
+/// The keys' Rust surface ([`Keys`](crate::Keys)).
+pub const KEYS: &str = "SpeedySpec\\WpUsers\\Keys";
+/// `wp_salt()` ([`SaltSource`](crate::SaltSource)).
+pub const SALT_SOURCE: &str = "SpeedySpec\\WpUsers\\SaltSource";
+/// `wp_hash()` ([`KeyedHasher`](crate::KeyedHasher)).
+pub const KEYED_HASHER: &str = "SpeedySpec\\WpUsers\\KeyedHasher";
+/// `wp_nonce_tick()` ([`NonceTick`](crate::NonceTick)).
+pub const NONCE_TICK: &str = "SpeedySpec\\WpUsers\\NonceTick";
+/// `wp_create_nonce()` ([`NonceCreator`](crate::NonceCreator)).
+pub const NONCE_CREATOR: &str = "SpeedySpec\\WpUsers\\NonceCreator";
+/// `wp_verify_nonce()` ([`NonceVerifier`](crate::NonceVerifier)).
+pub const NONCE_VERIFIER: &str = "SpeedySpec\\WpUsers\\NonceVerifier";
+/// `check_admin_referer()` ([`AdminRefererCheck`](crate::AdminRefererCheck)).
+pub const ADMIN_REFERER_CHECK: &str = "SpeedySpec\\WpUsers\\AdminRefererCheck";
+/// `check_ajax_referer()` ([`AjaxRefererCheck`](crate::AjaxRefererCheck)).
+pub const AJAX_REFERER_CHECK: &str = "SpeedySpec\\WpUsers\\AjaxRefererCheck";
+/// `wp_get_session_token()` ([`SessionTokenSource`](crate::SessionTokenSource)).
+pub const SESSION_TOKEN_SOURCE: &str = "SpeedySpec\\WpUsers\\SessionTokenSource";
+/// PHP's `hash_hmac()` and `hash_hmac_algos()` ([`HashHmac`](crate::HashHmac)).
+pub const HASH_HMAC: &str = "SpeedySpec\\WpUsers\\HashHmac";
+/// `admin_url()` and `wp_get_referer()` ([`Redirects`](crate::Redirects)).
+pub const REDIRECTS: &str = "SpeedySpec\\WpUsers\\Redirects";
+/// `wp_nonce_ays()`, `wp_die()`, `die` and `wp_doing_ajax()` ([`Die`](crate::Die)).
+pub const DIE: &str = "SpeedySpec\\WpUsers\\Die";

@@ -41,6 +41,11 @@ Part of the [SpeedySpec platform](https://github.com/SpeedySpec/speedyspec-platf
 - `SessionTokens`: the admin shell's JWT session tokens (`SessionClaims`, `SessionMethod`, `TokenIssueError`,
   `TokenRejected`), and `SessionChanges`, the users whose sessions changed since a cursor (`ChangeSet`).
 - `Nonces`: `wp_create_nonce()` and `wp_verify_nonce()`.
+- `Keys`: `wp_salt()` and `wp_hash()` from Rust, failing closed on a stand-in key. `SaltSource`, `KeyedHasher`,
+  `NonceTick`, `NonceCreator`, `NonceVerifier`, `AdminRefererCheck` and `AjaxRefererCheck` are pluggable.php's
+  functions as ports PHP may rebind; `SessionTokenSource`, `HashHmac`, `Redirects` and `Die` are the ports they reach
+  unported code through. `Constants`, `Sites` and `RequestValues` gain `constant()`, `get_current_network_id()` and
+  `$_REQUEST`, each with a default body.
 - Writing users: `UserChanges`, the column map `wp_pre_insert_user_data` answers, which `UserRepository`'s `insert`,
   `update`, `delete` and `nicename_owner` take; `UserWrites`, user.php's and wp-admin/includes/user.php's writing
   functions from Rust (`UserWriteResult`); and `PasswordSetter`, pluggable.php's `wp_set_password()` as a port PHP
@@ -91,14 +96,16 @@ assert_eq!(roles.to_php(), stored);
 Implementations live in speedyspec-server and are bound in the service container (`speedyspec-container`). Bind
 your own by implementing a surface or port and binding it in its place.
 
-**Surfaces:** `Capabilities`, `CurrentUser`, `RoleStore`, `Roles`, `UserCounts`, `UserQueries`, `UserWrites`, `Users`.
+**Surfaces:** `Capabilities`, `CurrentUser`, `Keys`, `RoleStore`, `Roles`, `UserCounts`, `UserQueries`, `UserWrites`, `Users`.
 
 **Ports:** `ActionCounts`, `AdminNotices`, `AuthCookieRefresh`, `CapabilityPosts`, `CapabilityTerms`, `Comments`,
 `Constants`, `CountSchedule`, `CurrentUserGetter`, `CurrentUserSetter`, `ErrorObjects`, `FileMods`, `Links`,
 `Locales`, `LoggedInCheck`, `Mailer`, `MetaRegistration`, `NewUserNotification`, `Notices`, `ObjectMeta`,
 `PasswordSetter`, `Passwords`, `RequestValues`, `Sites`, `SqlText`, `Translator`, `Urls`, `UserLookup`, `UserPosts`,
-`UserQueryClauses`, `UserQueryPosts`; and, for the admin shell, `Authentication`,
-`Nonces`, `SessionChanges`, `SessionTokens` and `UserProfiles`.
+`UserQueryClauses`, `UserQueryPosts`; for keys and nonces, `AdminRefererCheck`, `AjaxRefererCheck`, `Die`,
+`HashHmac`, `KeyedHasher`, `NonceCreator`, `NonceTick`, `NonceVerifier`, `Redirects`, `SaltSource` and
+`SessionTokenSource`; and, for the admin shell, `Authentication`, `Nonces`, `SessionChanges`, `SessionTokens` and
+`UserProfiles`.
 
 ## Versioning
 

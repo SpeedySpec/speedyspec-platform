@@ -121,6 +121,13 @@ pub trait RequestValues {
     fn global(&self, name: &str) -> Result<HookValue, UserError>;
     /// `$GLOBALS[ $name ] = $value`.
     fn set_global(&self, name: &str, value: &HookValue) -> Result<(), UserError>;
+
+    /// `$_REQUEST[ $key ]`, as `check_admin_referer()` and `check_ajax_referer()` read the nonce (pluggable.php
+    /// L1359-L1465). Defaults to `None`, unset.
+    fn request(&self, key: &str) -> Result<Option<PhpValue>, UserError> {
+        let _ = key;
+        Ok(None)
+    }
 }
 
 /// `wp_admin_notice( $message, $args )` (wp-admin/includes/misc.php).
