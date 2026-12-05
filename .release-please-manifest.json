@@ -56,5 +56,6 @@
   "crates/speedyspec-wp-screen-contracts": "0.1.0",
   "crates/speedyspec-wp-scripts-contracts": "0.1.0",
   "crates/speedyspec-wp-sites-contracts": "0.1.0",
-  "crates/speedyspec-wp-settings-contracts": "0.1.0"
+  "crates/speedyspec-wp-settings-contracts": "0.1.0",
+  "crates/speedyspec-wp-list-tables-contracts": "0.1.0"
 }

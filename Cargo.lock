@@ -2034,6 +2034,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "speedyspec-wp-list-tables-contracts"
+version = "0.1.0"
+dependencies = [
+ "speedyspec-operation-contracts",
+]
+
+[[package]]
 name = "speedyspec-wp-media-contracts"
 version = "0.5.0"
 
