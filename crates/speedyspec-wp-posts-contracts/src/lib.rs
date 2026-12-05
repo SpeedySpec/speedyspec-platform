@@ -20,7 +20,7 @@ mod values;
 mod write;
 
 pub use choices::{PageChoice, PageChoices, PostFormats};
-pub use editing::{EditRefused, PostEditing, PostLocks};
+pub use editing::{BulkEditDone, EditRefused, PostEditing, PostLocks};
 pub use entity::Post;
 pub use error::{PostError, PostTypeError, PostWriteError};
 pub use keys::{

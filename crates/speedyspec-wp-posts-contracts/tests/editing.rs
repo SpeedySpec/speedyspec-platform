@@ -1,7 +1,8 @@
 //! The editing ports stay object-safe, the keys match the server's and `EditRefused` compares.
 
 use speedyspec_wp_posts_contracts::{
-    EditRefused, POST_EDITING, POST_LOCKS, POST_QUERY, POST_WRITES, POSTS, PostEditing, PostLocks,
+    BulkEditDone, EditRefused, POST_EDITING, POST_LOCKS, POST_QUERY, POST_WRITES, POSTS,
+    PostEditing, PostLocks,
 };
 
 fn _locks_object_safe(_: &dyn PostLocks) {}
@@ -30,4 +31,27 @@ fn edit_refused_is_clone_debug_and_eq() {
     };
     assert_ne!(died, error);
     assert!(format!("{error:?}").contains("Error"));
+}
+
+#[test]
+fn bulk_edit_done_is_clone_debug_eq_and_default() {
+    let done = BulkEditDone {
+        updated: vec![1],
+        skipped: vec![2],
+        locked: vec![3],
+    };
+    assert_eq!(done.clone(), done);
+    assert_ne!(done, BulkEditDone::default());
+    assert!(BulkEditDone::default().updated.is_empty());
+    assert!(format!("{done:?}").contains("locked"));
+}
+
+#[allow(dead_code)]
+fn _the_added_methods_exist(e: &dyn PostEditing) {
+    let _ = e.bulk_edit_posts(speedyspec_php_serialize::PhpValue::Null);
+    let _: Result<String, _> = e.unique_post_slug("s", 1, "publish", "post", 0);
+    let _: Result<(), _> = e.previous_status_on_untrash(true);
+    let _: Result<Vec<u64>, _> = e.ids_to_empty("post", "trash");
+    let _: Result<Vec<u64>, _> = e.object_term_ids(1, "category");
+    let _: Result<Option<String>, _> = e.terms_to_edit(1, "post_tag");
 }
