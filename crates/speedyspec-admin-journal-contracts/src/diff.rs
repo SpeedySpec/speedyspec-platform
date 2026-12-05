@@ -142,7 +142,10 @@ impl FieldDiff {
             base: value.get("base").cloned().unwrap_or(Value::Null),
             current: value.get("current").cloned().unwrap_or(Value::Null),
             offline: value.get("offline").cloned().unwrap_or(Value::Null),
-            merged: value.get("merged").cloned(),
+            merged: match value.get("merged") {
+                None | Some(Value::Null) => None,
+                Some(merged) => Some(merged.clone()),
+            },
             conflict: matches!(value.get("conflict"), Some(Value::Bool(true))),
             hunks,
         })

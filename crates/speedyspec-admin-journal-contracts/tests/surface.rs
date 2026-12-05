@@ -507,3 +507,90 @@ fn ports_are_object_safe() {
         })
     );
 }
+
+// --- stored results read back; time edge cases ---
+
+#[test]
+fn result_round_trips() {
+    let full = EntryResult {
+        id: id(),
+        status: EntryStatus::NeedsReview,
+        as_of_ms: 1_796_284_800_123,
+        result: Some(AdminReply::ok(Value::map([("saved", Value::Bool(true))]))),
+        diff: Some(vec![diff()]),
+        error: Some(Value::map([("code", s("ss_admin_journal_conflict"))])),
+    };
+    assert_eq!(EntryResult::from_value(&full.to_value()).unwrap(), full);
+    let bare = EntryResult {
+        result: None,
+        diff: None,
+        error: None,
+        status: EntryStatus::Failed,
+        ..full.clone()
+    };
+    assert_eq!(EntryResult::from_value(&bare.to_value()).unwrap(), bare);
+    let applying = EntryResult {
+        status: EntryStatus::Applying,
+        ..bare
+    };
+    let read = EntryResult::from_value(&applying.to_value()).unwrap();
+    assert_eq!(read.status, EntryStatus::Duplicate);
+    assert!(EntryResult::from_value(&s("x")).is_err());
+    assert!(EntryResult::from_value(&without(&full.to_value(), "asOf")).is_err());
+    assert!(EntryResult::from_value(&with(&full.to_value(), "status", s("nope"))).is_err());
+}
+
+#[test]
+fn diff_null_merged_is_none() {
+    let json = with(&diff().to_value(), "merged", Value::Null);
+    assert_eq!(FieldDiff::from_value(&json).unwrap().merged, None);
+}
+
+fn created(text: &str) -> Option<i64> {
+    JournalEntry::from_value(&with(&entry_json(false), "createdAt", s(text)))
+        .ok()
+        .map(|e| e.created_at_ms)
+}
+
+#[test]
+fn time_leap_days() {
+    assert!(created("2024-02-29T00:00:00Z").is_some());
+    assert!(created("2000-02-29T00:00:00Z").is_some());
+    assert!(created("2100-02-29T00:00:00Z").is_none());
+    assert!(created("2023-02-29T00:00:00Z").is_none());
+}
+
+#[test]
+fn time_fraction_truncates_past_millis() {
+    assert_eq!(created("1970-01-01T00:00:00.123987Z"), Some(123));
+    assert_eq!(created("1970-01-01T00:00:00.9999999999Z"), Some(999));
+    assert_eq!(created("1970-01-01T00:00:00.Z"), None);
+}
+
+#[test]
+fn time_offset_crosses_midnight() {
+    assert_eq!(
+        created("2026-12-03T01:00:00+02:00"),
+        created("2026-12-02T23:00:00Z")
+    );
+    assert_eq!(
+        created("2026-12-02T23:30:00-01:00"),
+        created("2026-12-03T00:30:00Z")
+    );
+}
+
+#[test]
+fn time_rejects_bad_offsets_and_leap_seconds() {
+    for bad in [
+        "2026-12-03T10:00:00+24:00",
+        "2026-12-03T10:00:00+02:60",
+        "2026-12-03T10:00:00+0200",
+        "2026-12-03T10:00:00+02",
+        "2026-12-03T10:00:00",
+        "2026-12-03T10:00:60Z",
+        "2026-12-03T24:00:00Z",
+    ] {
+        assert_eq!(created(bad), None, "{bad}");
+    }
+    assert!(created("2026-12-03T10:00:00+23:59").is_some());
+}

@@ -37,7 +37,7 @@ fn digits(s: &[u8]) -> Option<i64> {
 }
 
 /// Parses an RFC 3339 timestamp with an offset (`Z` or `±hh:mm`, optional fraction) into UTC milliseconds since the
-/// epoch. Fractions finer than a millisecond are truncated.
+/// epoch. Fractions finer than a millisecond are truncated; a leap second (`:60`) is rejected.
 pub fn parse_rfc3339_ms(text: &str) -> Option<i64> {
     let b = text.as_bytes();
     if b.len() < 20 || b[4] != b'-' || b[7] != b'-' || !matches!(b[10], b'T' | b't' | b' ') {

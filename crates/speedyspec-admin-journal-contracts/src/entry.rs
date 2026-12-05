@@ -342,4 +342,60 @@ impl EntryResult {
         }
         Value::map(entries)
     }
+
+    /// Reads a result back from its JSON, as [`to_value`](EntryResult::to_value) wrote it. A `duplicate` status
+    /// reads as [`EntryStatus::Duplicate`]: an `Applying` entry is served as one, so the two cannot be told apart.
+    pub fn from_value(value: &Value) -> Result<Self, JournalError> {
+        if !matches!(value, Value::Map(_)) {
+            return Err(invalid("result"));
+        }
+        let id = match value.get("id") {
+            Some(Value::String(text)) => EntryId::parse(text)?,
+            _ => return Err(invalid("id")),
+        };
+        let status = match value.get("status") {
+            Some(Value::String(word)) => {
+                EntryStatus::parse(word).ok_or_else(|| invalid("status"))?
+            }
+            _ => return Err(invalid("status")),
+        };
+        let reply = match value.get("result") {
+            None | Some(Value::Null) => None,
+            Some(reply @ Value::Map(_)) => {
+                let code = match reply.get("status") {
+                    Some(Value::Int(n)) => {
+                        u16::try_from(*n).map_err(|_| invalid("result.status"))?
+                    }
+                    _ => return Err(invalid("result.status")),
+                };
+                Some(AdminReply {
+                    status: code,
+                    body: reply.get("body").cloned().unwrap_or(Value::Null),
+                    headers: Vec::new(),
+                })
+            }
+            Some(_) => return Err(invalid("result")),
+        };
+        let diff = match value.get("diff") {
+            None | Some(Value::Null) => None,
+            Some(Value::List(items)) => Some(
+                items
+                    .iter()
+                    .map(FieldDiff::from_value)
+                    .collect::<Result<Vec<_>, _>>()?,
+            ),
+            Some(_) => return Err(invalid("diff")),
+        };
+        Ok(EntryResult {
+            id,
+            status,
+            as_of_ms: required_time(value, "asOf")?,
+            result: reply,
+            diff,
+            error: match value.get("error") {
+                None | Some(Value::Null) => None,
+                Some(error) => Some(error.clone()),
+            },
+        })
+    }
 }
