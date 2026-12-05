@@ -127,7 +127,7 @@ pub trait Constants {
     }
 
     /// `constant( $name )` when it is defined, as `wp_salt()` reads `AUTH_KEY` and its siblings (pluggable.php
-    /// L2561-L2708). Defaults to `None`, nothing defined.
+    /// L2594-L2707). Defaults to `None`, nothing defined.
     fn value(&self, name: &str) -> Result<Option<PhpValue>, UserError> {
         let _ = name;
         Ok(None)
@@ -205,7 +205,7 @@ pub trait Sites {
     }
 
     /// `get_current_network_id()` (load.php L1534-L1546), which `wp_salt()` reads on multisite (pluggable.php
-    /// L2561-L2708). Defaults to `1`, the one network of a single site.
+    /// L2594-L2707). Defaults to `1`, the one network of a single site.
     fn current_network_id(&self) -> Result<u64, UserError> {
         Ok(1)
     }

@@ -10,11 +10,11 @@ use crate::{Redacted, UserError};
 /// Where WordPress falls back to a stored option and then to a constant default, this surface fails closed: a key
 /// that is only a stand-in is never answered.
 pub trait Keys {
-    /// `wp_salt( $scheme )` (pluggable.php L2561-L2708) after the `salt` filter. [`UserError::Secrets`] when the key is a
+    /// `wp_salt( $scheme )` (pluggable.php L2594-L2707) after the `salt` filter. [`UserError::Secrets(_)`] when the key is a
     /// stand-in, such as the default `put your unique phrase here`, never the stand-in itself.
     fn salt(&self, scheme: &str) -> Result<Redacted, UserError>;
 
-    /// `wp_hash( $data, $scheme, $algo )` (pluggable.php L2710-L2747): the keyed hash of `data` under the `scheme`'s
+    /// `wp_hash( $data, $scheme, $algo )` (pluggable.php L2730-L2746): the keyed hash of `data` under the `scheme`'s
     /// salt, as lowercase hex. Fails as [`Keys::salt`] does.
     fn hash(&self, data: &[u8], scheme: &str, algo: &str) -> Result<String, UserError>;
 
@@ -23,14 +23,14 @@ pub trait Keys {
     fn available(&self) -> Result<bool, UserError>;
 }
 
-/// `wp_salt( $scheme )` (pluggable.php L2561-L2708) as a port PHP may rebind. The neutral answer, when PHP binds
+/// `wp_salt( $scheme )` (pluggable.php L2594-L2707) as a port PHP may rebind. The neutral answer, when PHP binds
 /// nothing, is that the Rust [`Keys`] computes it.
 pub trait SaltSource {
     /// What `wp_salt()` returns for `scheme`, as the caller passed it.
     fn wp_salt(&self, scheme: &HookValue) -> Result<HookValue, UserError>;
 }
 
-/// `wp_hash( $data, $scheme, $algo )` (pluggable.php L2710-L2747) as a port PHP may rebind. The neutral answer, when
+/// `wp_hash( $data, $scheme, $algo )` (pluggable.php L2730-L2746) as a port PHP may rebind. The neutral answer, when
 /// PHP binds nothing, is that the Rust [`Keys`] computes it.
 pub trait KeyedHasher {
     /// What `wp_hash()` returns for the arguments, as the caller passed them.

@@ -123,7 +123,7 @@ pub trait RequestValues {
     fn set_global(&self, name: &str, value: &HookValue) -> Result<(), UserError>;
 
     /// `$_REQUEST[ $key ]`, as `check_admin_referer()` and `check_ajax_referer()` read the nonce (pluggable.php
-    /// L1359-L1465). Defaults to `None`, unset.
+    /// L1380-L1464). Defaults to `None`, unset.
     fn request(&self, key: &str) -> Result<Option<PhpValue>, UserError> {
         let _ = key;
         Ok(None)

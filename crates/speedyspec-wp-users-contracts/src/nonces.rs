@@ -15,21 +15,21 @@ pub trait Nonces {
     fn verify(&self, nonce: &str, action: &str) -> Option<u8>;
 }
 
-/// `wp_nonce_tick( $action )` (pluggable.php L2438-L2465) as a port PHP may rebind. The neutral answer, when PHP binds
+/// `wp_nonce_tick( $action )` (pluggable.php L2451-L2464) as a port PHP may rebind. The neutral answer, when PHP binds
 /// nothing, is that the Rust nonces compute it.
 pub trait NonceTick {
     /// What `wp_nonce_tick()` returns, as the caller passed `action`.
     fn wp_nonce_tick(&self, action: &HookValue) -> Result<HookValue, UserError>;
 }
 
-/// `wp_create_nonce( $action )` (pluggable.php L2533-L2559) as a port PHP may rebind. The neutral answer, when PHP
+/// `wp_create_nonce( $action )` (pluggable.php L2546-L2558) as a port PHP may rebind. The neutral answer, when PHP
 /// binds nothing, is that the Rust [`Nonces`] create it.
 pub trait NonceCreator {
     /// What `wp_create_nonce()` returns, as the caller passed `action`.
     fn wp_create_nonce(&self, action: &HookValue) -> Result<HookValue, UserError>;
 }
 
-/// `wp_verify_nonce( $nonce, $action )` (pluggable.php L2467-L2531) as a port PHP may rebind. The neutral answer, when
+/// `wp_verify_nonce( $nonce, $action )` (pluggable.php L2481-L2530) as a port PHP may rebind. The neutral answer, when
 /// PHP binds nothing, is that the Rust [`Nonces`] verify it.
 pub trait NonceVerifier {
     /// What `wp_verify_nonce()` returns (`1`, `2` or `false`), as the caller passed the arguments.
@@ -40,7 +40,7 @@ pub trait NonceVerifier {
     ) -> Result<HookValue, UserError>;
 }
 
-/// `check_admin_referer( $action, $query_arg )` (pluggable.php L1359-L1407) as a port PHP may rebind. The neutral
+/// `check_admin_referer( $action, $query_arg )` (pluggable.php L1380-L1406) as a port PHP may rebind. The neutral
 /// answer, when PHP binds nothing, is that the Rust checks run.
 pub trait AdminRefererCheck {
     /// What `check_admin_referer()` returns (`1`, `2` or `false`), as the caller passed the arguments.
@@ -51,7 +51,7 @@ pub trait AdminRefererCheck {
     ) -> Result<HookValue, UserError>;
 }
 
-/// `check_ajax_referer( $action, $query_arg, $stop )` (pluggable.php L1409-L1465) as a port PHP may rebind. The
+/// `check_ajax_referer( $action, $query_arg, $stop )` (pluggable.php L1427-L1464) as a port PHP may rebind. The
 /// neutral answer, when PHP binds nothing, is that the Rust checks run.
 pub trait AjaxRefererCheck {
     /// What `check_ajax_referer()` returns (`1`, `2` or `false`), as the caller passed the arguments.
@@ -70,7 +70,7 @@ pub trait SessionTokenSource {
     fn token(&self) -> Result<PhpValue, UserError>;
 }
 
-/// PHP's `hash_hmac()` and `hash_hmac_algos()`, which `wp_hash()` and `wp_salt()` call (pluggable.php L2561-L2747).
+/// PHP's `hash_hmac()` and `hash_hmac_algos()`, which `wp_hash()` and `wp_salt()` call (pluggable.php L2594-L2746).
 pub trait HashHmac {
     /// `hash_hmac_algos()`. The neutral answer, when PHP binds nothing, is `md5`, `sha1` and `sha256`.
     fn algos(&self) -> Result<Vec<Vec<u8>>, UserError>;
