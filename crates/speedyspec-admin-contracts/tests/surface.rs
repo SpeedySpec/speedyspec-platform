@@ -5,10 +5,11 @@ use std::collections::BTreeMap;
 use std::rc::Rc;
 
 use speedyspec_admin_contracts::{
-    AdminCall, AdminContext, AdminError, AdminPath, BulkActions, BulkOutcome, CapturedAsset,
-    CapturedAssets, CapturedOutput, ClassicAdmin, ClassicEnvironment, ComponentId,
-    ComponentReplacement, ContractId, FormPost, Interrupted, MenuEntry, MenuPlacement, MenuSource,
-    MenuTree, OriginPattern, PageCapabilityFilter, PageDataSource, PageRegistry, PlainRouteHandler,
+    AdminCall, AdminContext, AdminError, AdminPath, AnswerBuilders, AnswerFamily, BuiltAnswer,
+    BulkActions, BulkHandlers, BulkOutcome, BulkRun, CapturedAsset, CapturedAssets, CapturedOutput,
+    ClassicAdmin, ClassicEnvironment, ComponentId, ComponentReplacement, ContractId, CoreBuilder,
+    DieCapture, FormPost, Interrupted, MenuEntry, MenuPlacement, MenuSource, MenuTree,
+    OriginPattern, PageCapabilityFilter, PageDataSource, PageRegistry, PlainRouteHandler,
     PrivacyStep, RedirectTarget, Registrar, RouteName, RouteRegistry, ScreenCallback, ScreenEntry,
     ScreenScope, StepEnd, WriteScope, unavailable_reply, with_unavailable,
 };
@@ -396,6 +397,13 @@ impl WriteScope for FakeWrite {
         let _ = prefix;
         write()
     }
+
+    fn without_posted_body(
+        &self,
+        write: &mut dyn FnMut() -> Result<Value, AdminError>,
+    ) -> Result<Value, AdminError> {
+        write()
+    }
 }
 
 struct FakeBulk;
@@ -410,6 +418,26 @@ impl BulkActions for FakeBulk {
             result: Value::from(format!("{screen_id}:{}", args.len())),
             redirect: Some("edit.php".to_string()),
         })
+    }
+
+    fn in_screen(
+        &self,
+        _screen_id: &str,
+        _query: &[(String, String)],
+        _hook_name: Option<&str>,
+        run: &mut dyn FnMut(&dyn BulkHandlers) -> Result<Value, AdminError>,
+    ) -> Result<BulkRun, AdminError> {
+        Ok(BulkRun {
+            result: run(&FakeHandlers),
+            redirect: None,
+        })
+    }
+}
+
+struct FakeHandlers;
+impl BulkHandlers for FakeHandlers {
+    fn apply(&self, args: &[Value]) -> Result<Value, AdminError> {
+        Ok(Value::from(args.len() as i64))
     }
 }
 
@@ -485,4 +513,62 @@ fn outcome_and_step_end_are_clone_debug_partial_eq() {
         assert_eq!(e.clone(), e);
         assert!(!format!("{e:?}").is_empty());
     }
+}
+
+#[test]
+fn bulk_in_screen_hands_the_closure_the_handlers() {
+    let bulk: &dyn BulkActions = &FakeBulk;
+    let query = vec![("post_type".to_string(), "post".to_string())];
+    let run = bulk
+        .in_screen(
+            "edit-post",
+            &query,
+            Some("handle_bulk_actions-edit-post"),
+            &mut |h| h.apply(&[Value::Null, Value::Null]),
+        )
+        .unwrap();
+    assert_eq!(run.result, Ok(Value::from(2)));
+    assert_eq!(run.redirect, None);
+}
+
+#[test]
+fn write_scope_without_posted_body_runs_the_write() {
+    let scope: &dyn WriteScope = &FakeWrite;
+    let out = scope
+        .without_posted_body(&mut || Ok(Value::from(3)))
+        .unwrap();
+    assert_eq!(out, Value::from(3));
+}
+
+#[test]
+fn die_capture_and_answer_builders_are_object_safe() {
+    fn _die(_: &dyn DieCapture) {}
+    fn _answers(_: &dyn AnswerBuilders) {}
+    fn _handlers(_: &dyn BulkHandlers) {}
+}
+
+#[test]
+fn answer_families_name_their_filters() {
+    assert_eq!(AnswerFamily::Post.filter(), "wp_admin_post_answer_builders");
+    assert_eq!(AnswerFamily::Term.filter(), "wp_admin_term_answer_builders");
+    assert_eq!(
+        AnswerFamily::Comment.filter(),
+        "wp_admin_comment_answer_builders"
+    );
+}
+
+#[test]
+fn built_answers_compare_and_clone() {
+    fn needs<T: Clone + std::fmt::Debug + PartialEq>() {}
+    needs::<BuiltAnswer>();
+    needs::<BulkRun>();
+    let core = CoreBuilder {
+        screen: "edit-posts",
+        function: "wp_admin_posts_list_answer",
+    };
+    assert_eq!(
+        BuiltAnswer::Core(core.function),
+        BuiltAnswer::Core("wp_admin_posts_list_answer")
+    );
+    assert_ne!(BuiltAnswer::Core("a"), BuiltAnswer::Plugin(Value::Null));
 }
