@@ -11,6 +11,7 @@ mod rpc;
 
 pub mod codes;
 pub mod keys;
+pub mod routes;
 
 pub use ports::{LiveCredential, LiveDispatch, LiveGuard, LiveOutcome, ResolvedCall};
 pub use rpc::{Frame, LiveParams, RpcCall, RpcError, RpcId, RpcReply};

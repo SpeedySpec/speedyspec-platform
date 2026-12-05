@@ -3,7 +3,7 @@
 use indexmap::IndexMap;
 use speedyspec_live_contracts::{
     LiveCredential, LiveDispatch, LiveGuard, LiveParams, RpcCall, RpcError, RpcId, RpcReply, codes,
-    keys,
+    keys, routes,
 };
 use speedyspec_operation_contracts::Value;
 
@@ -141,4 +141,11 @@ fn secrets_never_print() {
 fn ports_are_object_safe() {
     fn _d(_: &dyn LiveDispatch) {}
     fn _g(_: &dyn LiveGuard) {}
+}
+
+#[test]
+fn live_routes_are_admin_route_names() {
+    assert_eq!(routes::LIVE_ROUTE, "ss-admin-api/live");
+    assert_eq!(routes::LIVE_FRAME_ROUTE, "ss-admin-api/live-frame");
+    assert_eq!(routes::LIVE_FEATURE, "live");
 }
