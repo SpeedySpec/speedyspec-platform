@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.1.1](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-wp-sites-contracts-v0.1.0...speedyspec-wp-sites-contracts-v0.1.1) (2026-12-05)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * speedyspec-wp-users-contracts bumped from 0.5.0 to 0.6.0
+
 ## 0.1.0 (2026-12-03)
 
 

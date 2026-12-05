@@ -1745,7 +1745,7 @@ dependencies = [
 
 [[package]]
 name = "speedyspec-admin-members-contracts"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "serde",
  "serde_json",
@@ -1929,7 +1929,7 @@ dependencies = [
 
 [[package]]
 name = "speedyspec-secrets-contracts"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "proptest",
  "speedyspec-wp-hooks-contracts",
@@ -2145,7 +2145,7 @@ dependencies = [
 
 [[package]]
 name = "speedyspec-wp-sites-contracts"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "speedyspec-wp-users-contracts",
 ]
@@ -2212,7 +2212,7 @@ dependencies = [
 
 [[package]]
 name = "speedyspec-wp-tokens-contracts"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "serde",
  "serde_json",
@@ -2238,7 +2238,7 @@ dependencies = [
 
 [[package]]
 name = "speedyspec-wp-users-contracts"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "speedyspec-php-serialize",
  "speedyspec-wp-hooks-contracts",

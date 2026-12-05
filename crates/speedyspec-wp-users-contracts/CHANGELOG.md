@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.6.0](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-wp-users-contracts-v0.5.0...speedyspec-wp-users-contracts-v0.6.0) (2026-12-05)
+
+
+### Features
+
+* **secrets-contracts:** the SecretsStore surface, get and get_or_create ([0f9dfea](https://github.com/SpeedySpec/speedyspec-platform/commit/0f9dfea0d405b55431ccbddf04f023aaa01a0ee6))
+* **users-contracts:** keys, nonces and referer checks, as pluggable ports ([0f9dfea](https://github.com/SpeedySpec/speedyspec-platform/commit/0f9dfea0d405b55431ccbddf04f023aaa01a0ee6))
+
 ## [0.5.0](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-wp-users-contracts-v0.4.1...speedyspec-wp-users-contracts-v0.5.0) (2026-12-03)
 
 
