@@ -18,8 +18,10 @@ pub struct PluginFile(String);
 impl PluginFile {
     /// Wraps a path `validate_plugin()` accepted.
     ///
-    /// Only a [`Plugins`] implementation calls this, after `validate_plugin()` succeeded. Callers get a file from
+    /// For [`Plugins`] implementations and test fakes; enable the `implement` feature only in adapter crates. Only
+    /// an implementation calls this, after `validate_plugin()` succeeded. Callers get a file from
     /// [`Plugins::validate`].
+    #[cfg(feature = "implement")]
     #[must_use]
     pub fn from_validated(file: String) -> Self {
         Self(file)
@@ -114,7 +116,8 @@ pub trait Plugins {
     /// Hooks inside: as [`Plugins::all`].
     fn in_folder(&self, folder: &str) -> Vec<PluginData>;
 
-    /// `get_plugin_data( WP_PLUGIN_DIR/file )`, with markup off and translation on.
+    /// `get_plugin_data( WP_PLUGIN_DIR/file )` with its defaults (`$markup = true`, `$translate = true`), which is
+    /// where `title` and `author_name` come from.
     ///
     /// Hooks inside: `extra_plugin_headers`.
     fn data(&self, file: &PluginFile) -> PluginData;

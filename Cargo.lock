@@ -1949,7 +1949,7 @@ dependencies = [
 name = "speedyspec-wp-filesystem-contracts"
 version = "0.1.0"
 dependencies = [
- "serde_json",
+ "speedyspec-php-serialize",
 ]
 
 [[package]]
@@ -2080,7 +2080,7 @@ dependencies = [
 name = "speedyspec-wp-plugins-contracts"
 version = "0.1.0"
 dependencies = [
- "serde_json",
+ "speedyspec-php-serialize",
  "speedyspec-wp-filesystem-contracts",
  "speedyspec-wp-plugins-contracts",
 ]
@@ -2173,7 +2173,7 @@ dependencies = [
 name = "speedyspec-wp-themes-contracts"
 version = "0.1.0"
 dependencies = [
- "serde_json",
+ "speedyspec-php-serialize",
  "speedyspec-wp-filesystem-contracts",
 ]
 

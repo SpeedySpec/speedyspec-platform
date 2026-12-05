@@ -1,5 +1,6 @@
 //! The theme and plugin file editor, `wp_edit_theme_plugin_file()`.
 
+use speedyspec_php_serialize::PhpValue;
 use std::fmt;
 
 use crate::credentials::Secret;
@@ -52,7 +53,7 @@ pub struct EditError {
     /// The `WP_Error` message.
     pub message: String,
     /// The error's data; it keeps `type`, `file`, `line` and `code` when PHP reported a problem in the file.
-    pub data: serde_json::Value,
+    pub data: PhpValue,
 }
 
 /// The theme and plugin file editor.

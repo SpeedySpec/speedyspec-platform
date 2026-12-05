@@ -2,6 +2,8 @@
 
 use std::cell::RefCell;
 
+use speedyspec_php_serialize::{PhpKey, PhpValue};
+
 use speedyspec_wp_filesystem_contracts::{
     ConnectionType, EditError, EditTarget, FILE_EDITOR, FILESYSTEM, FileEdit, FileEditor,
     Filesystem, FsConstants, FsContext, FsCredentials, FsError, FsMethod, LoopbackAuth, Resolved,
@@ -61,7 +63,17 @@ impl FileEditor for Editor {
             return Err(EditError {
                 code: "php_error".to_owned(),
                 message: "no loopback".to_owned(),
-                data: serde_json::json!({ "type": "E_ERROR", "file": edit.file, "line": 3 }),
+                data: PhpValue::Array(vec![
+                    (
+                        PhpKey::Str(b"type".to_vec()),
+                        PhpValue::Str(b"E_ERROR".to_vec()),
+                    ),
+                    (
+                        PhpKey::Str(b"file".to_vec()),
+                        PhpValue::Str(edit.file.clone().into_bytes()),
+                    ),
+                    (PhpKey::Str(b"line".to_vec()), PhpValue::Int(3)),
+                ]),
             });
         }
         Ok(())
@@ -109,7 +121,15 @@ fn ports_are_object_safe_and_keyed() {
         nonce: "n".to_owned(),
     };
     let error = editor.edit(&edit, None).unwrap_err();
-    assert_eq!(error.data["line"], 3);
+    let PhpValue::Array(fields) = &error.data else {
+        panic!("the error data is an array");
+    };
+    assert!(matches!(
+        fields
+            .iter()
+            .find(|(k, _)| *k == PhpKey::Str(b"line".to_vec())),
+        Some((_, PhpValue::Int(3)))
+    ));
     let auth = LoopbackAuth {
         cookie_name: "c".to_owned(),
         cookie_value: Secret::new("v".to_owned()),

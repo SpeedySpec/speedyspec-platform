@@ -2,6 +2,8 @@
 
 use std::rc::Rc;
 
+use speedyspec_php_serialize::PhpValue;
+
 use speedyspec_wp_filesystem_contracts::Resolved;
 use speedyspec_wp_plugins_contracts::{
     DeleteOutcome, PLUGINS, PluginData, PluginError, PluginFile, Plugins, keys,
@@ -27,7 +29,7 @@ impl Plugins for Fake {
             return Err(PluginError {
                 code: "plugin_invalid".to_owned(),
                 message: "Invalid plugin path.".to_owned(),
-                data: serde_json::Value::Null,
+                data: PhpValue::Null,
             });
         }
         Ok(PluginFile::from_validated(file.to_owned()))

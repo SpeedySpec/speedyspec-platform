@@ -64,8 +64,8 @@ pub trait Themes {
 
     /// `wp_get_themes()`: the themes that load without errors.
     ///
-    /// Hooks inside: `wp_theme_directories` (through `search_theme_directories()`) and the
-    /// `theme_root` filters of the directory scan.
+    /// Hooks inside: `wp_cache_themes_persistently` (in `search_theme_directories()`, which reads and writes the
+    /// `theme_roots` site transient, and in `WP_Theme`'s constructor).
     fn all(&self) -> Vec<ThemeData>;
 
     /// `wp_get_themes( array( 'errors' => true ) )`: the themes that have errors.
@@ -75,17 +75,17 @@ pub trait Themes {
 
     /// `get_stylesheet()`: the active theme's stylesheet.
     ///
-    /// Hooks inside: `stylesheet`, `pre_option_stylesheet`.
+    /// Hooks inside: `stylesheet`, and the option read hooks of `get_option( 'stylesheet' )`.
     fn stylesheet(&self) -> String;
 
     /// `get_template()`: the active theme's template (its parent's stylesheet, or its own).
     ///
-    /// Hooks inside: `template`, `pre_option_template`.
+    /// Hooks inside: `template`, and the option read hooks of `get_option( 'template' )`.
     fn template(&self) -> String;
 
     /// `search_theme_directories()`, keys without a `/`: the theme directories installed.
     ///
-    /// Hooks inside: `wp_theme_directories` (through `get_theme_roots()`).
+    /// Hooks inside: `wp_cache_themes_persistently` (it reads and writes the `theme_roots` site transient).
     fn installed_folders(&self) -> Vec<String>;
 
     /// `validate_theme_requirements( $stylesheet )`: whether the theme needs a newer WordPress or PHP.
@@ -95,13 +95,16 @@ pub trait Themes {
 
     /// `wp_get_sidebars_widgets()` when the sidebars are unset, then `switch_theme( $stylesheet )`.
     ///
-    /// Hooks inside: `switch_theme`, and the option hooks of the `template`, `stylesheet`, `current_theme` and
-    /// `theme_mods_*` writes. `after_switch_theme` fires on the next load.
+    /// Hooks inside: first `validate_theme_requirements` (`switch_theme()` runs `validate_theme_requirements()`
+    /// and `wp_die()`s on an error), then `switch_theme`, and the option hooks of the `template`, `stylesheet`,
+    /// `current_theme` and `theme_mods_*` writes. `after_switch_theme` fires on the next load.
     fn switch(&self, stylesheet: &str) -> Result<(), ThemeError>;
 
-    /// `resume_theme( $stylesheet, $redirect )`: loads the paused theme's `functions.php`, then switches to it.
+    /// `resume_theme( $stylesheet, $redirect )`: when `$redirect` is not empty, loads the paused theme's
+    /// `functions.php` to see whether it is fatal, then removes the theme from the paused themes. It does not
+    /// switch themes. The error is `could_not_resume_theme`.
     ///
-    /// Hooks inside: those of [`Themes::switch`], and the theme's own load-time hooks.
+    /// Hooks inside: none of its own besides `wp_redirect`'s and the theme's own load-time hooks.
     fn resume(&self, stylesheet: &str, redirect: &str) -> Result<(), ThemeError>;
 
     /// `delete_theme( $stylesheet )`. Its `request_filesystem_credentials` call still fires and is answered with
@@ -118,6 +121,7 @@ pub trait Themes {
 
     /// `WP_Theme::get_files()` over the extensions of `wp_get_theme_file_editable_extensions()`.
     ///
-    /// Hooks inside: `editable_extensions`.
+    /// Hooks inside: `wp_theme_editor_filetypes` (in `wp_get_theme_file_editable_extensions()`) and
+    /// `theme_scandir_exclusions` (in `WP_Theme::get_files()`).
     fn editable_files(&self, stylesheet: &str) -> Vec<String>;
 }

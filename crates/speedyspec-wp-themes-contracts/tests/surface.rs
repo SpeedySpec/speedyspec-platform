@@ -2,6 +2,8 @@
 
 use std::rc::Rc;
 
+use speedyspec_php_serialize::PhpValue;
+
 use speedyspec_wp_filesystem_contracts::Resolved;
 use speedyspec_wp_themes_contracts::{
     THEMES, ThemeData, ThemeDeleteOutcome, ThemeError, Themes, keys,
@@ -38,7 +40,7 @@ impl Themes for Fake {
         Err(ThemeError {
             code: "theme_not_found".to_owned(),
             message: format!("{stylesheet} is missing."),
-            data: serde_json::Value::Null,
+            data: PhpValue::Null,
         })
     }
     fn resume(&self, _stylesheet: &str, _redirect: &str) -> Result<(), ThemeError> {
