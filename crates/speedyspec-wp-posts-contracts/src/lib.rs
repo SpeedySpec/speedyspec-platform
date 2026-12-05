@@ -8,6 +8,7 @@
 mod choices;
 #[cfg(feature = "conformance")]
 pub mod conformance;
+mod editing;
 mod entity;
 mod error;
 mod keys;
@@ -19,9 +20,12 @@ mod values;
 mod write;
 
 pub use choices::{PageChoice, PageChoices, PostFormats};
+pub use editing::{EditRefused, PostEditing, PostLocks};
 pub use entity::Post;
 pub use error::{PostError, PostTypeError, PostWriteError};
-pub use keys::{PAGE_CHOICES, POST_FORMATS, POST_WRITES};
+pub use keys::{
+    PAGE_CHOICES, POST_EDITING, POST_FORMATS, POST_LOCKS, POST_QUERY, POST_WRITES, POSTS,
+};
 pub use ports::{
     BadSlugs, Clock, CurrentPost, PageRow, PostQuery, PostReader, PostRepository, PostStatuses,
     PostTypeSupports, PostTypes, RewriteContext, SlugTruncation, TitleSanitizer, Translator,
