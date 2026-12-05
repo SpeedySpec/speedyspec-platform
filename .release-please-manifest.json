@@ -51,6 +51,7 @@
   "crates/speedyspec-wp-filesystem-contracts": "0.1.0",
   "crates/speedyspec-wp-plugins-contracts": "0.1.0",
   "crates/speedyspec-wp-themes-contracts": "0.1.0",
+  "crates/speedyspec-wp-upgrader-contracts": "0.1.0",
   "crates/speedyspec-wp-options-contracts": "0.2.1",
   "crates/speedyspec-wp-query-contracts": "0.2.3",
   "crates/speedyspec-wp-taxonomy-contracts": "0.1.2",

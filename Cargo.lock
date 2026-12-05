@@ -2186,6 +2186,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "speedyspec-wp-upgrader-contracts"
+version = "0.1.0"
+dependencies = [
+ "speedyspec-php-serialize",
+ "speedyspec-wp-filesystem-contracts",
+]
+
+[[package]]
 name = "speedyspec-wp-users-contracts"
 version = "0.5.0"
 dependencies = [
