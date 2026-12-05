@@ -63,7 +63,7 @@ pub enum ReviewMode {
     /// Only when the merge leaves conflicts (the default).
     #[default]
     Conflicts,
-    /// Every entry whose resource changed since its base.
+    /// Every entry with a `base` is held for review, even when the merge is clean.
     Always,
 }
 
@@ -80,8 +80,11 @@ impl ReviewMode {
 #[derive(Clone, Debug, PartialEq)]
 pub struct EntryParams {
     /// The HTTP method; `None` takes the route's own.
+    /// The HTTP method; `None` takes the route's own.
     pub method: Option<RestMethod>,
+    /// The route's path parameters.
     pub path: BTreeMap<String, Value>,
+    /// The route's query parameters.
     pub query: BTreeMap<String, Value>,
     /// Always a map.
     pub body: Value,
@@ -91,21 +94,28 @@ pub struct EntryParams {
 #[derive(Clone, Debug, PartialEq)]
 pub struct EntryBase {
     /// The resource name (`option:blogname`).
+    /// The resource name (`option:blogname`).
     pub resource: String,
+    /// The field values the client last saw.
     pub fields: BTreeMap<String, Value>,
 }
 
 /// One queued admin route call.
 #[derive(Clone, Debug, PartialEq)]
 pub struct JournalEntry {
+    /// The entry's id; the idempotency key.
     pub id: EntryId,
+    /// The admin route the entry calls.
     pub route: RouteName,
+    /// The call's method and parameters.
     pub params: EntryParams,
     /// When the user made the edit, UTC milliseconds.
     pub created_at_ms: i64,
     /// The client's clock when it sent the entry, UTC milliseconds.
     pub client_now_ms: i64,
+    /// What the client last saw of the resource, when it sent that.
     pub base: Option<EntryBase>,
+    /// When the entry is held for review.
     pub review: ReviewMode,
 }
 
@@ -126,7 +136,7 @@ impl JournalEntry {
             _ => return Err(invalid("route")),
         };
         let params = match value.get("params") {
-            None | Some(Value::Null) => EntryParams::empty(),
+            None | Some(Value::Null) => EntryParams::default(),
             Some(params @ Value::Map(_)) => EntryParams::from_value(params)?,
             Some(_) => return Err(invalid("params")),
         };
@@ -175,8 +185,9 @@ impl JournalEntry {
     }
 }
 
-impl EntryParams {
-    fn empty() -> Self {
+impl Default for EntryParams {
+    /// No method, no parameters and an empty map body.
+    fn default() -> Self {
         EntryParams {
             method: None,
             path: BTreeMap::new(),
@@ -184,7 +195,9 @@ impl EntryParams {
             body: Value::Map(Default::default()),
         }
     }
+}
 
+impl EntryParams {
     fn from_value(value: &Value) -> Result<Self, JournalError> {
         let method = match value.get("method") {
             None | Some(Value::Null) => None,
@@ -297,7 +310,9 @@ impl EntryStatus {
 /// The outcome of replaying one entry.
 #[derive(Clone, Debug, PartialEq)]
 pub struct EntryResult {
+    /// The entry's id.
     pub id: EntryId,
+    /// Where the entry stands.
     pub status: EntryStatus,
     /// The as-of time the entry was replayed at, UTC milliseconds.
     pub as_of_ms: i64,

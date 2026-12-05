@@ -21,6 +21,11 @@ fn lines(value: &Value, key: &str) -> Result<Vec<String>, JournalError> {
     }
 }
 
+/// The value under `key`, which must be present (a present null is a value).
+fn present(value: &Value, key: &str) -> Result<Value, JournalError> {
+    value.get(key).cloned().ok_or_else(|| invalid(key))
+}
+
 fn text_list(lines: &[String]) -> Value {
     Value::List(
         lines
@@ -35,17 +40,22 @@ fn text_list(lines: &[String]) -> Value {
 pub struct LineHunk {
     /// The zero-based line of the base text the hunk starts at.
     pub base_start: usize,
+    /// The base text's lines in the hunk.
     pub base: Vec<String>,
+    /// The current text's lines in the hunk.
     pub current: Vec<String>,
+    /// The offline edit's lines in the hunk.
     pub offline: Vec<String>,
     /// The merged lines, when the merge could decide.
     pub merged: Option<Vec<String>>,
+    /// Whether the merge could not decide this hunk.
     pub conflict: bool,
 }
 
 /// One field's base, current and offline values, and what the merge made of them.
 #[derive(Clone, Debug, PartialEq)]
 pub struct FieldDiff {
+    /// The field's name.
     pub name: String,
     /// The value the client last saw.
     pub base: Value,
@@ -55,6 +65,7 @@ pub struct FieldDiff {
     pub offline: Value,
     /// The merged value, when the merge could decide.
     pub merged: Option<Value>,
+    /// Whether the merge could not decide this field.
     pub conflict: bool,
     /// The line-level hunks, for long text only.
     pub hunks: Option<Vec<LineHunk>>,
@@ -139,11 +150,14 @@ impl FieldDiff {
         };
         Ok(FieldDiff {
             name,
-            base: value.get("base").cloned().unwrap_or(Value::Null),
-            current: value.get("current").cloned().unwrap_or(Value::Null),
-            offline: value.get("offline").cloned().unwrap_or(Value::Null),
+            base: present(value, "base")?,
+            current: present(value, "current")?,
+            offline: present(value, "offline")?,
             merged: value.get("merged").cloned(),
-            conflict: matches!(value.get("conflict"), Some(Value::Bool(true))),
+            conflict: match value.get("conflict") {
+                Some(Value::Bool(conflict)) => *conflict,
+                _ => return Err(invalid("conflict")),
+            },
             hunks,
         })
     }

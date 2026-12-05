@@ -5,11 +5,13 @@ use crate::{EntryId, EntryResult, EntryStatus, JournalEntry, JournalError};
 /// An entry as stored: the entry, who sent it, and where it stands.
 #[derive(Clone, Debug, PartialEq)]
 pub struct StoredEntry {
+    /// The entry as received.
     pub entry: JournalEntry,
     /// The WordPress user id the entry belongs to.
     pub user: u64,
     /// The as-of time the entry is replayed at, in milliseconds.
     pub as_of_ms: i64,
+    /// The row's status: authoritative over `result.status` (a discarded entry keeps its held result).
     pub status: EntryStatus,
     /// The recorded result, once there is one.
     pub result: Option<EntryResult>,
@@ -42,7 +44,8 @@ pub trait JournalStore {
         now_ms: i64,
     ) -> Result<Claim, JournalError>;
 
-    /// Records the entry's final `status` and `result`.
+    /// Records the entry's final `status` and `result`. The row must exist (claimed earlier); otherwise
+    /// [`JournalError::Store`].
     fn record(
         &self,
         id: &EntryId,
@@ -54,7 +57,19 @@ pub trait JournalStore {
     /// The stored entry with this id.
     fn find(&self, id: &EntryId) -> Result<Option<StoredEntry>, JournalError>;
 
-    /// One page of `user`'s entries in any of `statuses`, with the total count.
+    /// Moves the row `id` of `user` from one of `from` to `Applying` (`updated_ms` = `now_ms`), atomically; `true`
+    /// when this caller won it, `false` when the row is missing, belongs to another user, or is in another status.
+    fn reclaim(
+        &self,
+        id: &EntryId,
+        user: u64,
+        from: &[EntryStatus],
+        now_ms: i64,
+    ) -> Result<bool, JournalError>;
+
+    /// One page of `user`'s entries in any of `statuses`, ordered by `(as_of_ms, id)` ascending, with the total
+    /// count. `page` is 1-based and `per_page` at least 1; the total counts every matching row, not just the page;
+    /// an empty `statuses` matches nothing.
     fn held(
         &self,
         user: u64,

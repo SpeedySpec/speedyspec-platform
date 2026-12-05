@@ -373,6 +373,19 @@ impl JournalStore for Store {
     fn find(&self, id: &EntryId) -> Result<Option<StoredEntry>, JournalError> {
         Ok(self.0.borrow().iter().find(|e| &e.entry.id == id).cloned())
     }
+    fn reclaim(
+        &self,
+        id: &EntryId,
+        user: u64,
+        from: &[EntryStatus],
+        _: i64,
+    ) -> Result<bool, JournalError> {
+        Ok(self
+            .0
+            .borrow()
+            .iter()
+            .any(|e| &e.entry.id == id && e.user == user && from.contains(&e.status)))
+    }
     fn held(
         &self,
         _: u64,
@@ -612,4 +625,38 @@ fn time_rejects_bad_offsets_and_leap_seconds() {
         assert_eq!(created(bad), None, "{bad}");
     }
     assert!(created("2026-12-03T10:00:00+23:59").is_some());
+}
+
+#[test]
+fn field_diff_requires_its_keys() {
+    let full = diff().to_value();
+    for key in ["name", "base", "current", "offline", "conflict"] {
+        let missing = without(&full, key);
+        match FieldDiff::from_value(&missing) {
+            Err(JournalError::Invalid(field)) => assert_eq!(field, format!("diff.{key}")),
+            other => panic!("{key}: {other:?}"),
+        }
+    }
+    // A present null is a value, not an absence.
+    let nulls = with(&with(&full, "base", Value::Null), "current", Value::Null);
+    assert!(FieldDiff::from_value(&nulls).is_ok());
+    assert!(FieldDiff::from_value(&without(&full, "hunks")).is_ok());
+}
+
+#[test]
+fn entry_params_default_has_a_map_body() {
+    let params = speedyspec_admin_journal_contracts::EntryParams::default();
+    assert_eq!(params.method, None);
+    assert!(params.path.is_empty() && params.query.is_empty());
+    assert_eq!(params.body, Value::Map(Default::default()));
+}
+
+#[test]
+fn reclaim_is_on_the_store_port() {
+    let entry = JournalEntry::from_value(&entry_json(false)).unwrap();
+    let store: Rc<dyn JournalStore> = Rc::new(Store(RefCell::new(Vec::new())));
+    assert_eq!(
+        store.reclaim(&entry.id, 1, &[EntryStatus::Refused], 5),
+        Ok(false)
+    );
 }
