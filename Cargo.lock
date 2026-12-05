@@ -1946,6 +1946,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "speedyspec-wp-extension-directory-contracts"
+version = "0.1.0"
+dependencies = [
+ "speedyspec-php-serialize",
+]
+
+[[package]]
+name = "speedyspec-wp-filesystem-contracts"
+version = "0.1.0"
+dependencies = [
+ "speedyspec-php-serialize",
+]
+
+[[package]]
 name = "speedyspec-wp-hooks"
 version = "0.2.2"
 dependencies = [
@@ -2070,6 +2084,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "speedyspec-wp-plugins-contracts"
+version = "0.1.0"
+dependencies = [
+ "speedyspec-php-serialize",
+ "speedyspec-wp-filesystem-contracts",
+]
+
+[[package]]
 name = "speedyspec-wp-posts-contracts"
 version = "0.4.2"
 dependencies = [
@@ -2154,11 +2176,35 @@ dependencies = [
 ]
 
 [[package]]
+name = "speedyspec-wp-themes-contracts"
+version = "0.1.0"
+dependencies = [
+ "speedyspec-php-serialize",
+ "speedyspec-wp-filesystem-contracts",
+]
+
+[[package]]
 name = "speedyspec-wp-token-map"
 version = "0.6.0"
 dependencies = [
  "memchr",
  "serde_json",
+]
+
+[[package]]
+name = "speedyspec-wp-updates-contracts"
+version = "0.1.0"
+dependencies = [
+ "speedyspec-php-serialize",
+ "speedyspec-wp-upgrader-contracts",
+]
+
+[[package]]
+name = "speedyspec-wp-upgrader-contracts"
+version = "0.1.0"
+dependencies = [
+ "speedyspec-php-serialize",
+ "speedyspec-wp-filesystem-contracts",
 ]
 
 [[package]]
