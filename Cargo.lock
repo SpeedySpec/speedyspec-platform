@@ -2172,6 +2172,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "speedyspec-wp-tokens-contracts"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "speedyspec-wp-users-contracts",
+ "zeroize",
+]
+
+[[package]]
 name = "speedyspec-wp-users-contracts"
 version = "0.5.0"
 dependencies = [
