@@ -49,6 +49,8 @@ speedyspec-wp-filesystem-contracts
 speedyspec-wp-plugins-contracts
 speedyspec-wp-themes-contracts
 speedyspec-wp-upgrader-contracts
+speedyspec-wp-updates-contracts
+speedyspec-wp-extension-directory-contracts
 speedyspec-wp-screen-contracts
 speedyspec-wp-scripts-contracts
 speedyspec-wp-sites-contracts

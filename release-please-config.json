@@ -254,6 +254,18 @@
       "initial-version": "0.1.0",
       "release-as": "0.1.0"
     },
+    "crates/speedyspec-wp-updates-contracts": {
+      "component": "speedyspec-wp-updates-contracts",
+      "changelog-path": "CHANGELOG.md",
+      "initial-version": "0.1.0",
+      "release-as": "0.1.0"
+    },
+    "crates/speedyspec-wp-extension-directory-contracts": {
+      "component": "speedyspec-wp-extension-directory-contracts",
+      "changelog-path": "CHANGELOG.md",
+      "initial-version": "0.1.0",
+      "release-as": "0.1.0"
+    },
     "crates/speedyspec-wp-options-contracts": {
       "component": "speedyspec-wp-options-contracts",
       "changelog-path": "CHANGELOG.md"

@@ -1946,6 +1946,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "speedyspec-wp-extension-directory-contracts"
+version = "0.1.0"
+dependencies = [
+ "speedyspec-php-serialize",
+]
+
+[[package]]
 name = "speedyspec-wp-filesystem-contracts"
 version = "0.1.0"
 dependencies = [
@@ -2183,6 +2190,14 @@ version = "0.6.0"
 dependencies = [
  "memchr",
  "serde_json",
+]
+
+[[package]]
+name = "speedyspec-wp-updates-contracts"
+version = "0.1.0"
+dependencies = [
+ "speedyspec-php-serialize",
+ "speedyspec-wp-upgrader-contracts",
 ]
 
 [[package]]
