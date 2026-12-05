@@ -55,6 +55,8 @@ speedyspec-wp-screen-contracts
 speedyspec-wp-scripts-contracts
 speedyspec-wp-sites-contracts
 speedyspec-secrets-contracts
+speedyspec-admin-members-contracts
+speedyspec-wp-tokens-contracts
 speedyspec-wp-query-contracts
 speedyspec-wp-kses-lexical
 speedyspec-wp-hooks
