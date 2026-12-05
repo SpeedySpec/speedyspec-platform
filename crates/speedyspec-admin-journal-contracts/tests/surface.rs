@@ -541,9 +541,28 @@ fn result_round_trips() {
 }
 
 #[test]
-fn diff_null_merged_is_none() {
-    let json = with(&diff().to_value(), "merged", Value::Null);
-    assert_eq!(FieldDiff::from_value(&json).unwrap().merged, None);
+fn field_diff_merged_null_round_trips() {
+    let merged_null = FieldDiff {
+        merged: Some(Value::Null),
+        conflict: false,
+        hunks: None,
+        ..diff()
+    };
+    let json = merged_null.to_value();
+    assert_eq!(json.get("merged"), Some(&Value::Null));
+    assert_eq!(
+        FieldDiff::from_value(&json).unwrap().merged,
+        Some(Value::Null)
+    );
+    let absent = FieldDiff {
+        merged: None,
+        ..merged_null
+    };
+    assert_eq!(absent.to_value().get("merged"), None);
+    assert_eq!(
+        FieldDiff::from_value(&absent.to_value()).unwrap().merged,
+        None
+    );
 }
 
 fn created(text: &str) -> Option<i64> {
