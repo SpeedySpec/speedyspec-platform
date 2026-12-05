@@ -1,0 +1,345 @@
+//! Journal entries (Command: a serialized admin route call) and the results replaying them produces.
+
+use std::collections::BTreeMap;
+
+use speedyspec_admin_contracts::{AdminReply, RouteName};
+use speedyspec_operation_contracts::Value;
+use speedyspec_rest_contracts::RestMethod;
+
+use crate::time::{canonical_uuid, format_rfc3339_ms, parse_rfc3339_ms};
+use crate::{FieldDiff, JournalError};
+
+fn invalid(field: &str) -> JournalError {
+    JournalError::Invalid(field.to_owned())
+}
+
+/// A string-keyed map of `value` under `field`: `None` when absent or null, an error when not a map.
+fn optional_map(
+    value: &Value,
+    key: &str,
+    field: &str,
+) -> Result<Option<BTreeMap<String, Value>>, JournalError> {
+    match value.get(key) {
+        None | Some(Value::Null) => Ok(None),
+        Some(Value::Map(map)) => Ok(Some(
+            map.iter().map(|(k, v)| (k.clone(), v.clone())).collect(),
+        )),
+        Some(_) => Err(invalid(field)),
+    }
+}
+
+fn required_time(value: &Value, key: &str) -> Result<i64, JournalError> {
+    match value.get(key) {
+        Some(Value::String(text)) => parse_rfc3339_ms(text).ok_or_else(|| invalid(key)),
+        _ => Err(invalid(key)),
+    }
+}
+
+fn map_value(map: &BTreeMap<String, Value>) -> Value {
+    Value::map(map.iter().map(|(k, v)| (k.clone(), v.clone())))
+}
+
+/// An entry's id: a UUID of any version, held in its canonical lower-case form.
+#[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct EntryId(String);
+
+impl EntryId {
+    /// `text` as an id; upper-case digits are lower-cased.
+    pub fn parse(text: &str) -> Result<Self, JournalError> {
+        canonical_uuid(text)
+            .map(EntryId)
+            .ok_or_else(|| invalid("id"))
+    }
+
+    /// The id as text.
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+/// When a replayed entry is held for the user's review.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum ReviewMode {
+    /// Only when the merge leaves conflicts (the default).
+    #[default]
+    Conflicts,
+    /// Every entry whose resource changed since its base.
+    Always,
+}
+
+impl ReviewMode {
+    fn as_str(self) -> &'static str {
+        match self {
+            ReviewMode::Conflicts => "conflicts",
+            ReviewMode::Always => "always",
+        }
+    }
+}
+
+/// The route call an entry makes.
+#[derive(Clone, Debug, PartialEq)]
+pub struct EntryParams {
+    /// The HTTP method; `None` takes the route's own.
+    pub method: Option<RestMethod>,
+    pub path: BTreeMap<String, Value>,
+    pub query: BTreeMap<String, Value>,
+    /// Always a map.
+    pub body: Value,
+}
+
+/// What the client last saw of the resource the entry edits.
+#[derive(Clone, Debug, PartialEq)]
+pub struct EntryBase {
+    /// The resource name (`option:blogname`).
+    pub resource: String,
+    pub fields: BTreeMap<String, Value>,
+}
+
+/// One queued admin route call.
+#[derive(Clone, Debug, PartialEq)]
+pub struct JournalEntry {
+    pub id: EntryId,
+    pub route: RouteName,
+    pub params: EntryParams,
+    /// When the user made the edit, UTC milliseconds.
+    pub created_at_ms: i64,
+    /// The client's clock when it sent the entry, UTC milliseconds.
+    pub client_now_ms: i64,
+    pub base: Option<EntryBase>,
+    pub review: ReviewMode,
+}
+
+impl JournalEntry {
+    /// Parses an entry from its request JSON. Rejects, as `Invalid(<field>)`: a non-UUID `id`; a `route` that is not a
+    /// [`RouteName`]; `createdAt` or `clientNow` missing or not RFC 3339 with an offset; `params.body` not a map;
+    /// `params.method` not a method; `base.fields` not a map; `review` not `conflicts` or `always`.
+    pub fn from_value(value: &Value) -> Result<Self, JournalError> {
+        if !matches!(value, Value::Map(_)) {
+            return Err(invalid("entry"));
+        }
+        let id = match value.get("id") {
+            Some(Value::String(text)) => EntryId::parse(text)?,
+            _ => return Err(invalid("id")),
+        };
+        let route = match value.get("route") {
+            Some(Value::String(text)) => RouteName::new(text).map_err(|_| invalid("route"))?,
+            _ => return Err(invalid("route")),
+        };
+        let params = match value.get("params") {
+            None | Some(Value::Null) => EntryParams::empty(),
+            Some(params @ Value::Map(_)) => EntryParams::from_value(params)?,
+            Some(_) => return Err(invalid("params")),
+        };
+        let base = match value.get("base") {
+            None | Some(Value::Null) => None,
+            Some(base @ Value::Map(_)) => Some(EntryBase::from_value(base)?),
+            Some(_) => return Err(invalid("base")),
+        };
+        let review = match value.get("review") {
+            None | Some(Value::Null) => ReviewMode::Conflicts,
+            Some(Value::String(word)) if word == "conflicts" => ReviewMode::Conflicts,
+            Some(Value::String(word)) if word == "always" => ReviewMode::Always,
+            Some(_) => return Err(invalid("review")),
+        };
+        Ok(JournalEntry {
+            id,
+            route,
+            params,
+            created_at_ms: required_time(value, "createdAt")?,
+            client_now_ms: required_time(value, "clientNow")?,
+            base,
+            review,
+        })
+    }
+
+    /// The entry as JSON, times in UTC with milliseconds; [`from_value`](JournalEntry::from_value) reads it back.
+    pub fn to_value(&self) -> Value {
+        let mut entries = vec![
+            ("id", Value::from(self.id.as_str())),
+            ("route", Value::from(self.route.as_str())),
+            ("params", self.params.to_value()),
+            (
+                "createdAt",
+                Value::from(format_rfc3339_ms(self.created_at_ms)),
+            ),
+            (
+                "clientNow",
+                Value::from(format_rfc3339_ms(self.client_now_ms)),
+            ),
+            ("review", Value::from(self.review.as_str())),
+        ];
+        if let Some(base) = &self.base {
+            entries.push(("base", base.to_value()));
+        }
+        Value::map(entries)
+    }
+}
+
+impl EntryParams {
+    fn empty() -> Self {
+        EntryParams {
+            method: None,
+            path: BTreeMap::new(),
+            query: BTreeMap::new(),
+            body: Value::Map(Default::default()),
+        }
+    }
+
+    fn from_value(value: &Value) -> Result<Self, JournalError> {
+        let method = match value.get("method") {
+            None | Some(Value::Null) => None,
+            Some(Value::String(name)) => {
+                Some(RestMethod::parse(name).ok_or_else(|| invalid("params.method"))?)
+            }
+            Some(_) => return Err(invalid("params.method")),
+        };
+        let body = match value.get("body") {
+            None | Some(Value::Null) => Value::Map(Default::default()),
+            Some(body @ Value::Map(_)) => body.clone(),
+            Some(_) => return Err(invalid("params.body")),
+        };
+        Ok(EntryParams {
+            method,
+            path: optional_map(value, "path", "params.path")?.unwrap_or_default(),
+            query: optional_map(value, "query", "params.query")?.unwrap_or_default(),
+            body,
+        })
+    }
+
+    fn to_value(&self) -> Value {
+        let mut entries = Vec::new();
+        if let Some(method) = self.method {
+            entries.push(("method", Value::from(method.as_str())));
+        }
+        entries.push(("path", map_value(&self.path)));
+        entries.push(("query", map_value(&self.query)));
+        entries.push(("body", self.body.clone()));
+        Value::map(entries)
+    }
+}
+
+impl EntryBase {
+    fn from_value(value: &Value) -> Result<Self, JournalError> {
+        let resource = match value.get("resource") {
+            Some(Value::String(text)) => text.clone(),
+            _ => return Err(invalid("base.resource")),
+        };
+        let fields =
+            optional_map(value, "fields", "base.fields")?.ok_or_else(|| invalid("base.fields"))?;
+        Ok(EntryBase { resource, fields })
+    }
+
+    fn to_value(&self) -> Value {
+        Value::map([
+            ("resource", Value::from(self.resource.as_str())),
+            ("fields", map_value(&self.fields)),
+        ])
+    }
+}
+
+/// Where an entry stands.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum EntryStatus {
+    /// Claimed, running.
+    Applying,
+    /// Replayed as sent.
+    Applied,
+    /// Replayed with the offline edit merged into newer values.
+    Merged,
+    /// Already known: the stored result is returned.
+    Duplicate,
+    /// Held: the merge needs the user's decision.
+    NeedsReview,
+    /// Held: the journal cannot replay it yet.
+    Refused,
+    /// Replayed and the route failed; nothing saved.
+    Failed,
+    /// The user dropped it.
+    Discarded,
+}
+
+impl EntryStatus {
+    /// The status word stored and served (`needs-review`).
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            EntryStatus::Applying => "applying",
+            EntryStatus::Applied => "applied",
+            EntryStatus::Merged => "merged",
+            EntryStatus::Duplicate => "duplicate",
+            EntryStatus::NeedsReview => "needs-review",
+            EntryStatus::Refused => "refused",
+            EntryStatus::Failed => "failed",
+            EntryStatus::Discarded => "discarded",
+        }
+    }
+
+    /// The status a word names.
+    pub fn parse(word: &str) -> Option<Self> {
+        Some(match word {
+            "applying" => EntryStatus::Applying,
+            "applied" => EntryStatus::Applied,
+            "merged" => EntryStatus::Merged,
+            "duplicate" => EntryStatus::Duplicate,
+            "needs-review" => EntryStatus::NeedsReview,
+            "refused" => EntryStatus::Refused,
+            "failed" => EntryStatus::Failed,
+            "discarded" => EntryStatus::Discarded,
+            _ => return None,
+        })
+    }
+
+    /// Whether the entry waits for the user: `NeedsReview` or `Refused`.
+    pub fn is_held(&self) -> bool {
+        matches!(self, EntryStatus::NeedsReview | EntryStatus::Refused)
+    }
+}
+
+/// The outcome of replaying one entry.
+#[derive(Clone, Debug, PartialEq)]
+pub struct EntryResult {
+    pub id: EntryId,
+    pub status: EntryStatus,
+    /// The as-of time the entry was replayed at, UTC milliseconds.
+    pub as_of_ms: i64,
+    /// The replayed route's answer.
+    pub result: Option<AdminReply>,
+    /// The per-field diff, for a held or merged entry.
+    pub diff: Option<Vec<FieldDiff>>,
+    /// `{ code, message, data: { status, … } }`.
+    pub error: Option<Value>,
+}
+
+impl EntryResult {
+    /// The result as JSON: `{ id, status, asOf, result?, diff?, error? }`. An `Applying` entry is only ever seen
+    /// by a second request, so it is served as `duplicate`.
+    pub fn to_value(&self) -> Value {
+        let status = match self.status {
+            EntryStatus::Applying => EntryStatus::Duplicate,
+            other => other,
+        };
+        let mut entries = vec![
+            ("id", Value::from(self.id.as_str())),
+            ("status", Value::from(status.as_str())),
+            ("asOf", Value::from(format_rfc3339_ms(self.as_of_ms))),
+        ];
+        if let Some(reply) = &self.result {
+            entries.push((
+                "result",
+                Value::map([
+                    ("status", Value::Int(i64::from(reply.status))),
+                    ("body", reply.body.clone()),
+                ]),
+            ));
+        }
+        if let Some(diff) = &self.diff {
+            entries.push((
+                "diff",
+                Value::List(diff.iter().map(FieldDiff::to_value).collect()),
+            ));
+        }
+        if let Some(error) = &self.error {
+            entries.push(("error", error.clone()));
+        }
+        Value::map(entries)
+    }
+}
