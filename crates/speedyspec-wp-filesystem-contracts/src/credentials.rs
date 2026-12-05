@@ -3,6 +3,8 @@
 use std::fmt;
 
 /// A secret string (a password, a key, a cookie value). `Debug` prints `[redacted]`; it has no `Serialize`.
+///
+/// This is not `speedyspec_secrets_contracts::Secret`: it only redacts `Debug` and does not zeroize.
 #[derive(Clone)]
 pub struct Secret(String);
 

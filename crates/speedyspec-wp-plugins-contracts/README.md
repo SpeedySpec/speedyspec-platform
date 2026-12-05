@@ -14,6 +14,11 @@ Part of the [SpeedySpec platform](https://github.com/SpeedySpec/speedyspec-platf
 - `Plugins`: the plugin functions the admin's extension routes call. Each method names the WordPress function it stands for and the hooks that function fires.
 - `keys::PLUGINS`: the container key.
 
+## Features
+
+- `implement`: `PluginFile::from_validated`, for `Plugins` implementations and test fakes. Enable it only in adapter crates.
+- `testing`: `PluginFile::for_tests`, so tests can build a file without a `Plugins` implementation.
+
 ## Install
 
 ```sh

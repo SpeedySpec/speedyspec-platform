@@ -48,8 +48,8 @@ pub trait UpdateChecks {
 
     /// `wp_get_update_data()['counts']`.
     ///
-    /// Reads the `update_core`, `update_plugins` and `update_themes` transients (the last two only when the current
-    /// user can `update_plugins` or `update_themes`), then fires `wp_get_update_data`; the counts are the filtered
+    /// Reads the `update_plugins`, `update_themes` and core updates (`get_core_updates()`), each only when the current
+    /// user can `update_plugins`, `update_themes` or `update_core`, then fires `wp_get_update_data`; the counts are the filtered
     /// ones.
     fn counts(&self) -> UpdateCounts;
 }

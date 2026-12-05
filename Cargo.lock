@@ -2089,7 +2089,6 @@ version = "0.1.0"
 dependencies = [
  "speedyspec-php-serialize",
  "speedyspec-wp-filesystem-contracts",
- "speedyspec-wp-plugins-contracts",
 ]
 
 [[package]]

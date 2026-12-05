@@ -55,6 +55,7 @@ pub trait UploadedPackages {
     /// `_wp_admin_package_file()`: `get_post()`, `_wp_attachment_context` and `get_attached_file()`.
     fn find(&self, id: u64) -> Option<StoredPackage>;
 
-    /// `WP_Upgrader`'s cleanup through `wp_delete_attachment()`.
+    /// `wp_delete_attachment( $file['id'] )`: the cleanup `wp_admin_install_uploaded_plugin()` and
+    /// `wp_admin_install_uploaded_theme()` run on the stored package.
     fn delete(&self, id: u64) -> bool;
 }
