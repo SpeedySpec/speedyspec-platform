@@ -22,9 +22,10 @@ master key (no salt fallback) and reads that capabilities do not gate.
   fingerprint, and there is no `Display`, `Clone` or `Serialize`.
 - `DataKey`: a boxed 32-byte key, zeroized on drop, that never hands out a copy and whose `Debug` never shows it.
 - `WrappedKey`, `SealedSecret` and `SealedRecord`, with a versioned byte encoding (`to_bytes`, `from_bytes`).
+- `SecretsStore`: the Rust surface, `get` and `get_or_create` (replicas race on a compare-and-swap and all answer the winner), bound at `SECRETS_STORE`.
 - `SecretStorage` (with compare-and-swap `store_if`), `Keyring`, `Cipher` and `KeyDerivation`: the ports.
 - `SecretsError`, which never carries plaintext and keeps a callback's PHP exception whole.
-- Feature `conformance`: `storage_suite` and `keyring_suite`, the checks every adapter passes.
+- Feature `conformance`: `storage_suite`, `keyring_suite` and `secrets_store_suite`, the checks every adapter passes.
 
 ## Install
 
@@ -59,7 +60,7 @@ Implementations live in speedyspec-server and are bound in the service container
 your own by implementing a port and binding it in their place; a PHP implementation replaces it through the
 seam's PHP twin (`SpeedySpec\Secrets\SecretStorage`, `SpeedySpec\Secrets\Keyring`).
 
-**Ports:** `Cipher`, `KeyDerivation`, `Keyring`, `SecretStorage`.
+**Ports:** `Cipher`, `KeyDerivation`, `Keyring`, `SecretStorage`. **Surface:** `SecretsStore`.
 
 ## Versioning
 
