@@ -1744,6 +1744,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "speedyspec-admin-members-contracts"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "speedyspec-secrets-contracts",
+ "uuid",
+]
+
+[[package]]
 name = "speedyspec-cache"
 version = "0.3.0"
 
@@ -1955,6 +1965,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "speedyspec-wp-extension-directory-contracts"
+version = "0.1.0"
+dependencies = [
+ "speedyspec-php-serialize",
+]
+
+[[package]]
+name = "speedyspec-wp-filesystem-contracts"
+version = "0.1.0"
+dependencies = [
+ "speedyspec-php-serialize",
+]
+
+[[package]]
 name = "speedyspec-wp-hooks"
 version = "0.2.2"
 dependencies = [
@@ -2079,6 +2103,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "speedyspec-wp-plugins-contracts"
+version = "0.1.0"
+dependencies = [
+ "speedyspec-php-serialize",
+ "speedyspec-wp-filesystem-contracts",
+]
+
+[[package]]
 name = "speedyspec-wp-posts-contracts"
 version = "0.4.2"
 dependencies = [
@@ -2163,11 +2195,45 @@ dependencies = [
 ]
 
 [[package]]
+name = "speedyspec-wp-themes-contracts"
+version = "0.1.0"
+dependencies = [
+ "speedyspec-php-serialize",
+ "speedyspec-wp-filesystem-contracts",
+]
+
+[[package]]
 name = "speedyspec-wp-token-map"
 version = "0.6.0"
 dependencies = [
  "memchr",
  "serde_json",
+]
+
+[[package]]
+name = "speedyspec-wp-tokens-contracts"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "speedyspec-wp-users-contracts",
+ "zeroize",
+]
+
+[[package]]
+name = "speedyspec-wp-updates-contracts"
+version = "0.1.0"
+dependencies = [
+ "speedyspec-php-serialize",
+ "speedyspec-wp-upgrader-contracts",
+]
+
+[[package]]
+name = "speedyspec-wp-upgrader-contracts"
+version = "0.1.0"
+dependencies = [
+ "speedyspec-php-serialize",
+ "speedyspec-wp-filesystem-contracts",
 ]
 
 [[package]]
@@ -2543,6 +2609,16 @@ name = "utf8-zero"
 version = "0.8.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b8c0a043c9540bae7c578c88f91dda8bd82e59ae27c21baca69c8b191aaf5a6e"
+
+[[package]]
+name = "uuid"
+version = "1.29.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3c14b15dffa2f4bd712103e857140aa04a4f2ff6e955c77d7eb8e53ee02a3b64"
+dependencies = [
+ "js-sys",
+ "wasm-bindgen",
+]
 
 [[package]]
 name = "vcpkg"
