@@ -1926,6 +1926,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "speedyspec-wp-comments-contracts"
+version = "0.1.0"
+dependencies = [
+ "speedyspec-php-serialize",
+]
+
+[[package]]
 name = "speedyspec-wp-cron-contracts"
 version = "0.5.1"
 dependencies = [
