@@ -51,6 +51,7 @@ speedyspec-wp-sites-contracts
 speedyspec-wp-settings-contracts
 speedyspec-wp-list-tables-contracts
 speedyspec-wp-comments-contracts
+speedyspec-wp-links-contracts
 speedyspec-wp-privacy-contracts
 speedyspec-secrets-contracts
 speedyspec-wp-query-contracts

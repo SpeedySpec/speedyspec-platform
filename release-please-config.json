@@ -224,6 +224,12 @@
       "initial-version": "0.1.0",
       "release-as": "0.1.0"
     },
+    "crates/speedyspec-wp-links-contracts": {
+      "component": "speedyspec-wp-links-contracts",
+      "changelog-path": "CHANGELOG.md",
+      "initial-version": "0.1.0",
+      "release-as": "0.1.0"
+    },
     "crates/speedyspec-wp-screen-contracts": {
       "component": "speedyspec-wp-screen-contracts",
       "changelog-path": "CHANGELOG.md",
