@@ -60,6 +60,12 @@
       "component": "speedyspec-admin-contracts",
       "changelog-path": "CHANGELOG.md"
     },
+    "crates/speedyspec-admin-journal-contracts": {
+      "component": "speedyspec-admin-journal-contracts",
+      "changelog-path": "CHANGELOG.md",
+      "initial-version": "0.1.0",
+      "release-as": "0.1.0"
+    },
     "crates/speedyspec-cache": {
       "component": "speedyspec-cache",
       "changelog-path": "CHANGELOG.md"

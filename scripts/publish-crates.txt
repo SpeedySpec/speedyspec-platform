@@ -33,6 +33,7 @@ speedyspec-transport-contracts
 speedyspec-routing
 speedyspec-rest-contracts
 speedyspec-admin-contracts
+speedyspec-admin-journal-contracts
 speedyspec-php-serialize
 speedyspec-cqrs
 speedyspec-php
