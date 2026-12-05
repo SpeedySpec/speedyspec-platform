@@ -19,9 +19,9 @@ pub enum MembersError {
         area: &'static str,
     },
     /// The member store failed; a fixed description.
-    Storage(String),
+    Storage(&'static str),
     /// The secret store failed; a fixed description.
-    Secrets(String),
+    Secrets(&'static str),
     /// The member's local user could not be linked, created or updated.
     LocalUser {
         /// A stable machine code.

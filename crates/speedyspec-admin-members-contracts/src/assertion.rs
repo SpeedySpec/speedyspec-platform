@@ -12,7 +12,7 @@ use crate::{InstallationId, MemberId};
 pub enum EffectiveRole {
     /// A network super admin.
     SuperAdmin,
-    /// A role by slug.
+    /// A role by slug. The slug `super-admin` is reserved: it deserializes as [`EffectiveRole::SuperAdmin`].
     Role(String),
 }
 

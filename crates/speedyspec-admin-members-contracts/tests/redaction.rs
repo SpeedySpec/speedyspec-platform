@@ -16,13 +16,13 @@ fn link_request_debug_elides_email() {
 }
 
 #[test]
-fn storage_error_carries_only_its_description() {
-    let secret = "hunter2-password";
-    let e = MembersError::Storage("the member store failed".into());
-    assert!(!format!("{e:?}").contains(secret));
-    assert!(!e.to_string().contains(secret));
-    let e = MembersError::Secrets("the secret store failed".into());
-    assert!(!format!("{e:?}").contains(secret));
+fn storage_and_secrets_errors_show_exactly_their_description() {
+    let e = MembersError::Storage("database unavailable");
+    assert_eq!(e.to_string(), "storage failed: database unavailable");
+    assert_eq!(format!("{e:?}"), "Storage(\"database unavailable\")");
+    let e = MembersError::Secrets("secret store unavailable");
+    assert_eq!(e.to_string(), "secrets failed: secret store unavailable");
+    assert_eq!(format!("{e:?}"), "Secrets(\"secret store unavailable\")");
 }
 
 #[test]
