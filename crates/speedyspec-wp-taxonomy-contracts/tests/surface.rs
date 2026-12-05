@@ -4,7 +4,9 @@
 use speedyspec_php_serialize::{PhpKey, PhpValue};
 use speedyspec_wp_taxonomy_contracts::{
     Attachments, DefaultTerms, Formatting, Notices, PROPERTIES, RequestContext, RestControllers,
-    Rewrite, Taxonomies, TaxonomyName, TaxonomyState, TermError, ThemeSupports, Translator,
+    Rewrite, TERM_WRITES, TERMS, Taxonomies, TaxonomyName, TaxonomyState, Term, TermDeleted,
+    TermError, TermIds, TermLookup, TermRefusal, TermWriteError, TermWrites, Terms, ThemeSupports,
+    Translator,
 };
 
 fn s(text: &str) -> PhpValue {
@@ -167,4 +169,46 @@ fn traits_are_object_safe() {
     fn _theme(_: &dyn ThemeSupports) {}
     fn _defaults(_: &dyn DefaultTerms) {}
     fn _attachments(_: &dyn Attachments) {}
+}
+
+#[test]
+fn term_ports_are_object_safe() {
+    fn _terms(_: &dyn Terms) {}
+    fn _writes(_: &dyn TermWrites) {}
+}
+
+#[test]
+fn term_keys_values() {
+    assert_eq!(TERMS, "SpeedySpec\\WpTaxonomy\\Terms");
+    assert_eq!(TERM_WRITES, "SpeedySpec\\WpTaxonomy\\TermWrites");
+}
+
+#[test]
+fn term_values_traits() {
+    fn value<T: Clone + std::fmt::Debug + PartialEq>() {}
+    fn plain<T: Copy + Eq>() {}
+    value::<Term>();
+    value::<TermLookup>();
+    value::<TermRefusal>();
+    value::<TermIds>();
+    value::<TermDeleted>();
+    plain::<TermIds>();
+    plain::<TermDeleted>();
+}
+
+#[test]
+fn term_write_error_refused_keeps_data() {
+    let refusal = TermRefusal {
+        code: "term_exists".into(),
+        message: "A term with the name provided already exists in this taxonomy.".into(),
+        data: PhpValue::Int(7),
+    };
+    let error = TermWriteError::Refused(refusal.clone());
+    match error {
+        TermWriteError::Refused(got) => {
+            assert_eq!(got, refusal);
+            assert_eq!(got.data, PhpValue::Int(7));
+        }
+        TermWriteError::Failed(_) => panic!("a refusal stays a refusal"),
+    }
 }
