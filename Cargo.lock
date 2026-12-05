@@ -1946,6 +1946,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "speedyspec-wp-filesystem-contracts"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+]
+
+[[package]]
 name = "speedyspec-wp-hooks"
 version = "0.2.2"
 dependencies = [
