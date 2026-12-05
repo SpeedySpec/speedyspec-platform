@@ -63,5 +63,6 @@
   "crates/speedyspec-wp-plugins-contracts": "0.1.0",
   "crates/speedyspec-wp-themes-contracts": "0.1.0",
   "crates/speedyspec-wp-updates-contracts": "0.1.0",
-  "crates/speedyspec-wp-upgrader-contracts": "0.1.0"
+  "crates/speedyspec-wp-upgrader-contracts": "0.1.0",
+  "crates/speedyspec-admin-journal-contracts": "0.1.0"
 }
