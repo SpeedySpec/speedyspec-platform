@@ -50,8 +50,9 @@ impl ApplicationPasswords for Fake {
             item: item(),
         }))
     }
-    fn chunk(&self, password: &Redacted) -> String {
-        String::from_utf8_lossy(password.expose()).into_owned()
+    fn chunk(&self, password: &Redacted) -> Redacted {
+        let groups: Vec<&[u8]> = password.expose().chunks(4).collect();
+        Redacted::new(groups.join(&b' '))
     }
     fn validate_authorize(
         &self,
@@ -88,7 +89,7 @@ fn every_port_is_object_safe() {
     assert!(!apps.available_for_user(UserId(2)).unwrap());
     assert_eq!(apps.list(UserId(1)).unwrap(), vec![item()]);
     let made = apps.create(UserId(1), "n", "a").unwrap().unwrap();
-    assert_eq!(apps.chunk(&made.password), "abcd");
+    assert_eq!(apps.chunk(&made.password).expose(), b"abcd");
     let request = AuthorizeRequest {
         app_name: "App".into(),
         app_id: "a".into(),
@@ -114,6 +115,16 @@ fn values_are_clone_debug_partial_eq() {
     };
     assert_eq!(made.clone(), made);
     assert_eq!(item().clone(), item());
+}
+
+#[test]
+fn chunked_password_stays_redacted() {
+    let apps: &dyn ApplicationPasswords = &Fake;
+    let chunked = apps.chunk(&Redacted::new(b"abcdefgh".to_vec()));
+    assert_eq!(chunked.expose(), b"abcd efgh");
+    let text = format!("{chunked:?}");
+    assert!(!text.contains("abcd") && !text.contains("efgh"), "{text}");
+    assert_eq!(text, "Redacted(..)");
 }
 
 #[test]
