@@ -60,6 +60,12 @@
       "component": "speedyspec-admin-contracts",
       "changelog-path": "CHANGELOG.md"
     },
+    "crates/speedyspec-admin-journal-contracts": {
+      "component": "speedyspec-admin-journal-contracts",
+      "changelog-path": "CHANGELOG.md",
+      "initial-version": "0.1.0",
+      "release-as": "0.1.0"
+    },
     "crates/speedyspec-cache": {
       "component": "speedyspec-cache",
       "changelog-path": "CHANGELOG.md"
@@ -224,12 +230,60 @@
       "initial-version": "0.1.0",
       "release-as": "0.1.0"
     },
+    "crates/speedyspec-admin-members-contracts": {
+      "component": "speedyspec-admin-members-contracts",
+      "changelog-path": "CHANGELOG.md",
+      "initial-version": "0.1.0",
+      "release-as": "0.1.0"
+    },
+    "crates/speedyspec-wp-tokens-contracts": {
+      "component": "speedyspec-wp-tokens-contracts",
+      "changelog-path": "CHANGELOG.md",
+      "initial-version": "0.1.0",
+      "release-as": "0.1.0"
+    },
     "crates/speedyspec-wp-sites-contracts": {
       "component": "speedyspec-wp-sites-contracts",
       "changelog-path": "CHANGELOG.md"
     },
     "crates/speedyspec-wp-privacy-contracts": {
       "component": "speedyspec-wp-privacy-contracts",
+      "changelog-path": "CHANGELOG.md",
+      "initial-version": "0.1.0",
+      "release-as": "0.1.0"
+    },
+    "crates/speedyspec-wp-filesystem-contracts": {
+      "component": "speedyspec-wp-filesystem-contracts",
+      "changelog-path": "CHANGELOG.md",
+      "initial-version": "0.1.0",
+      "release-as": "0.1.0"
+    },
+    "crates/speedyspec-wp-plugins-contracts": {
+      "component": "speedyspec-wp-plugins-contracts",
+      "changelog-path": "CHANGELOG.md",
+      "initial-version": "0.1.0",
+      "release-as": "0.1.0"
+    },
+    "crates/speedyspec-wp-themes-contracts": {
+      "component": "speedyspec-wp-themes-contracts",
+      "changelog-path": "CHANGELOG.md",
+      "initial-version": "0.1.0",
+      "release-as": "0.1.0"
+    },
+    "crates/speedyspec-wp-upgrader-contracts": {
+      "component": "speedyspec-wp-upgrader-contracts",
+      "changelog-path": "CHANGELOG.md",
+      "initial-version": "0.1.0",
+      "release-as": "0.1.0"
+    },
+    "crates/speedyspec-wp-updates-contracts": {
+      "component": "speedyspec-wp-updates-contracts",
+      "changelog-path": "CHANGELOG.md",
+      "initial-version": "0.1.0",
+      "release-as": "0.1.0"
+    },
+    "crates/speedyspec-wp-extension-directory-contracts": {
+      "component": "speedyspec-wp-extension-directory-contracts",
       "changelog-path": "CHANGELOG.md",
       "initial-version": "0.1.0",
       "release-as": "0.1.0"

@@ -32,7 +32,11 @@
 //!   sessions ([`WpSession`]); [`SessionTokens`] issues and verifies the admin shell's JWT session tokens
 //!   ([`SessionClaims`], [`SessionMethod`], [`TokenIssueError`], [`TokenRejected`]); [`SessionChanges`] answers which
 //!   users' sessions changed ([`ChangeSet`]).
-//! - [`Nonces`] creates and verifies WordPress's nonces.
+//! - [`Nonces`] creates and verifies WordPress's nonces. [`Keys`] is `wp_salt()` and `wp_hash()` from Rust and fails
+//!   closed; [`SaltSource`], [`KeyedHasher`], [`NonceTick`], [`NonceCreator`], [`NonceVerifier`], [`AdminRefererCheck`]
+//!   and [`AjaxRefererCheck`] are pluggable.php's functions as ports PHP may rebind; [`SessionTokenSource`],
+//!   [`HashHmac`], [`Redirects`] and [`Die`] are the ports they reach unported code through; [`Constants`], [`Sites`]
+//!   and [`RequestValues`] gain `constant()`, `get_current_network_id()` and `$_REQUEST`, each with a default body.
 //! - [`UserChanges`] is the column map a repository write receives (`wp_pre_insert_user_data`'s answer);
 //!   [`UserRepository`] inserts, updates and deletes rows and finds a nicename's owner. [`UserWrites`] is user.php's
 //!   and wp-admin/includes/user.php's writing functions from Rust, answering [`UserWriteResult`];
@@ -56,6 +60,7 @@ mod names;
 mod nonces;
 mod people;
 mod profiles;
+mod salts;
 mod users;
 
 pub use auth::{
@@ -69,23 +74,29 @@ pub use capabilities::{
 };
 pub use error::UserError;
 pub use keys::{
-    ACTION_COUNTS, ADMIN_NOTICES, APPLICATION_PASSWORDS, AUTH_COOKIE_REFRESH, AUTHENTICATION,
-    CACHE_CLEANERS, CAPABILITIES, CAPABILITY_POSTS, CAPABILITY_TERMS, COMMENTS, CONSTANTS,
-    COUNT_SCHEDULE, CURRENT_USER, CURRENT_USER_GETTER, CURRENT_USER_SETTER, ERROR_OBJECTS,
-    FILE_MODS, FORMATTING, IDENTITY, LINKS, LOCALES, LOGGED_IN_CHECK, MAILER, META_REGISTRATION,
-    MICROTIME, NEW_USER_NOTIFICATION, NONCES, NOTICES, OBJECT_META, PASSWORD_RESET,
-    PASSWORD_SETTER, PASSWORDS, REQUEST_VALUES, ROLE_STORE, ROLE_WRITES, ROLES, SESSION_CHANGES,
-    SESSION_TOKENS, SITES, SQL_TEXT, TRANSLATOR, URLS, USER_BY_FIELD, USER_BY_ID,
-    USER_CACHE_WARMER, USER_COUNTS, USER_LOOKUP, USER_POSTS, USER_PROFILES, USER_QUERIES,
-    USER_QUERY_CLAUSES, USER_QUERY_POSTS, USER_REPOSITORY, USER_SESSIONS, USER_WRITES, USERS,
+    ACTION_COUNTS, ADMIN_NOTICES, ADMIN_REFERER_CHECK, AJAX_REFERER_CHECK, APPLICATION_PASSWORDS,
+    AUTH_COOKIE_REFRESH, AUTHENTICATION, CACHE_CLEANERS, CAPABILITIES, CAPABILITY_POSTS,
+    CAPABILITY_TERMS, COMMENTS, CONSTANTS, COUNT_SCHEDULE, CURRENT_USER, CURRENT_USER_GETTER,
+    CURRENT_USER_SETTER, DIE, ERROR_OBJECTS, FILE_MODS, FORMATTING, HASH_HMAC, IDENTITY,
+    KEYED_HASHER, KEYS, LINKS, LOCALES, LOGGED_IN_CHECK, MAILER, META_REGISTRATION, MICROTIME,
+    NEW_USER_NOTIFICATION, NONCE_CREATOR, NONCE_TICK, NONCE_VERIFIER, NONCES, NOTICES, OBJECT_META,
+    PASSWORD_RESET, PASSWORD_SETTER, PASSWORDS, REDIRECTS, REQUEST_VALUES, ROLE_STORE, ROLE_WRITES,
+    ROLES, SALT_SOURCE, SESSION_CHANGES, SESSION_TOKEN_SOURCE, SESSION_TOKENS, SITES, SQL_TEXT,
+    TRANSLATOR, URLS, USER_BY_FIELD, USER_BY_ID, USER_CACHE_WARMER, USER_COUNTS, USER_LOOKUP,
+    USER_POSTS, USER_PROFILES, USER_QUERIES, USER_QUERY_CLAUSES, USER_QUERY_POSTS, USER_REPOSITORY,
+    USER_SESSIONS, USER_WRITES, USERS,
 };
 pub use names::{RoleName, SiteId, UserId};
-pub use nonces::Nonces;
+pub use nonces::{
+    AdminRefererCheck, AjaxRefererCheck, Die, HashHmac, NonceCreator, NonceTick, NonceVerifier,
+    Nonces, Redirects, SessionTokenSource,
+};
 pub use people::{
     ApplicationPassword, ApplicationPasswords, AuthorizeRequest, NewApplicationPassword,
     PasswordReset, RoleWrites, UserSessions,
 };
 pub use profiles::UserProfiles;
+pub use salts::{KeyedHasher, Keys, SaltSource};
 pub use users::{
     ActionCounts, AdminNotices, AuthCookieRefresh, CacheCleaners, CountSchedule, CurrentUser,
     CurrentUserGetter, CurrentUserSetter, ErrorObjects, Formatting, Links, Locales, LoggedInCheck,

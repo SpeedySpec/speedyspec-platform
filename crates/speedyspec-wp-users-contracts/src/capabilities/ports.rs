@@ -125,6 +125,13 @@ pub trait Constants {
         let _ = name;
         Ok(false)
     }
+
+    /// `constant( $name )` when it is defined, as `wp_salt()` reads `AUTH_KEY` and its siblings (pluggable.php
+    /// L2594-L2707). Defaults to `None`, nothing defined.
+    fn value(&self, name: &str) -> Result<Option<PhpValue>, UserError> {
+        let _ = name;
+        Ok(None)
+    }
 }
 
 /// The site and network, for multisite.
@@ -195,6 +202,12 @@ pub trait Sites {
     /// (class-wp-user-query.php L722). Defaults to `false`.
     fn is_large_network_users(&self) -> Result<bool, UserError> {
         Ok(false)
+    }
+
+    /// `get_current_network_id()` (load.php L1534-L1546), which `wp_salt()` reads on multisite (pluggable.php
+    /// L2594-L2707). Defaults to `1`, the one network of a single site.
+    fn current_network_id(&self) -> Result<u64, UserError> {
+        Ok(1)
     }
 }
 
