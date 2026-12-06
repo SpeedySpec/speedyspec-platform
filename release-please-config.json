@@ -226,9 +226,7 @@
     },
     "crates/speedyspec-wp-sites-contracts": {
       "component": "speedyspec-wp-sites-contracts",
-      "changelog-path": "CHANGELOG.md",
-      "initial-version": "0.1.0",
-      "release-as": "0.1.0"
+      "changelog-path": "CHANGELOG.md"
     },
     "crates/speedyspec-wp-privacy-contracts": {
       "component": "speedyspec-wp-privacy-contracts",
