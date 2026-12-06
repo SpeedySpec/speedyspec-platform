@@ -159,7 +159,7 @@ impl ScenarioRunner for Reports {
 #[test]
 fn a_field_break_tolerates_only_that_field() {
     let mut fixture = fixture();
-    let recorded = vec![
+    let recorded = [
         report(json!("rows"), json!(1)),
         report(json!("rows"), json!(2)),
         report(json!("rows"), json!(3)),
