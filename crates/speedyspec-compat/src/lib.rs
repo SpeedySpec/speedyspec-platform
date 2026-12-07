@@ -153,21 +153,79 @@ pub struct Breaks {
     pub breaks: Vec<Break>,
 }
 
-/// A step allowed to differ from WordPress (every step of the scenario when `step` is absent).
+/// A step allowed to differ from WordPress (every step of the scenario when `step` is absent), or, with `field`,
+/// only that top-level field of the step: the rest of the step is still compared.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Break {
     pub scenario: String,
     #[serde(default)]
     pub step: Option<usize>,
+    /// The one field allowed to differ: a member of [`StepResult`] (`returned`, `invocations`, `globals`, `state`,
+    /// `snapshot`, `cron`), or else a top-level key of what the step returned (an object's key, or a key of the
+    /// driver's `{"array": [[key, value], ..]}` pairs). Absent, the whole step may differ.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub field: Option<String>,
     pub why: String,
 }
 
 impl Breaks {
-    fn allows(&self, scenario: &str, step: usize) -> bool {
+    fn matching(&self, scenario: &str, step: usize) -> impl Iterator<Item = &Break> {
         self.breaks
             .iter()
-            .any(|b| b.scenario == scenario && b.step.is_none_or(|s| s == step))
+            .filter(move |b| b.scenario == scenario && b.step.is_none_or(|s| s == step))
     }
+
+    /// Whether the whole of `scenario`'s step `step` may differ: a matching break names no field.
+    pub fn allows_step(&self, scenario: &str, step: usize) -> bool {
+        self.matching(scenario, step).any(|b| b.field.is_none())
+    }
+
+    /// The fields of `scenario`'s step `step` that may differ (the matching breaks that name one).
+    pub fn fields(&self, scenario: &str, step: usize) -> Vec<&str> {
+        self.matching(scenario, step)
+            .filter_map(|b| b.field.as_deref())
+            .collect()
+    }
+}
+
+/// `step` with each of `fields` taken out, so the rest of it can be compared: a [`StepResult`] member is emptied
+/// (null, or no invocations), and any other name is removed from the top level of what the step returned.
+pub fn without_fields(step: &StepResult, fields: &[&str]) -> StepResult {
+    let mut step = step.clone();
+    for field in fields {
+        match *field {
+            "returned" => step.returned = Value::Null,
+            "invocations" => step.invocations.clear(),
+            "globals" => {
+                step.globals = Globals {
+                    wp_filter: Value::Null,
+                    wp_actions: Value::Null,
+                    wp_filters: Value::Null,
+                    wp_current_filter: Value::Null,
+                }
+            }
+            "state" => step.state = Value::Null,
+            "snapshot" => step.snapshot = Value::Null,
+            "cron" => step.cron = Value::Null,
+            key => remove_key(&mut step.returned, key),
+        }
+    }
+    step
+}
+
+/// Removes `key` from the top level of a returned value: an object's member, or the driver's `{"array": [[key,
+/// value], ..]}` pair of that key.
+fn remove_key(returned: &mut Value, key: &str) {
+    let Value::Object(map) = returned else {
+        return;
+    };
+    if map.len() == 1
+        && let Some(Value::Array(pairs)) = map.get_mut("array")
+    {
+        pairs.retain(|pair| pair.get(0).and_then(Value::as_str) != Some(key));
+        return;
+    }
+    map.remove(key);
 }
 
 /// Runs scenarios on one side (WordPress's code, or a port).
@@ -305,10 +363,15 @@ pub fn replay_with(
             }
         };
         for step in 0..expected.len().max(actual.len()) {
-            if breaks.allows(&scenario.name, step) {
+            if breaks.allows_step(&scenario.name, step) {
                 continue;
             }
-            let (want, got) = (expected.get(step), actual.get(step));
+            let fields = breaks.fields(&scenario.name, step);
+            let (want, got) = (
+                expected.get(step).map(|s| without_fields(s, &fields)),
+                actual.get(step).map(|s| without_fields(s, &fields)),
+            );
+            let (want, got) = (want.as_ref(), got.as_ref());
             if want == got {
                 continue;
             }
