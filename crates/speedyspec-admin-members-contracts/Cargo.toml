@@ -1,6 +1,6 @@
 [package]
 name = "speedyspec-admin-members-contracts"
-version = "0.1.0"
+version = "0.1.1"
 description = "SpeedySpec's connected-installations contracts: members, grants, links, connection secrets and the signed identity assertion."
 edition.workspace = true
 rust-version.workspace = true
@@ -23,7 +23,7 @@ role = "contracts"
 
 [dependencies]
 serde = { version = "1", features = ["derive"] }
-speedyspec-secrets-contracts = { path = "../speedyspec-secrets-contracts", version = "0.1.1" }
+speedyspec-secrets-contracts = { path = "../speedyspec-secrets-contracts", version = "0.2.0" }
 uuid = { version = "1", default-features = false, features = ["std"] }
 
 [dev-dependencies]

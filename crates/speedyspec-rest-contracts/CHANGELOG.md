@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-rest-contracts-v0.3.0...speedyspec-rest-contracts-v0.4.0) (2026-12-07)
+
+
+### Features
+
+* **rest-contracts:** the DispatchingRequests port ([#74](https://github.com/SpeedySpec/speedyspec-platform/issues/74)) ([e0c3d7e](https://github.com/SpeedySpec/speedyspec-platform/commit/e0c3d7eacec703c8e4ffa43b96e47cd33b985fbb))
+
 ## [0.3.0](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-rest-contracts-v0.2.0...speedyspec-rest-contracts-v0.3.0) (2026-12-01)
 
 
