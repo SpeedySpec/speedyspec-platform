@@ -1,0 +1,30 @@
+[package]
+name = "speedyspec-wp-plugins-contracts"
+version = "0.1.0"
+description = "WordPress's plugin API contracts: the plugin ports the admin calls, from reading plugin headers to activating, resuming and deleting."
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+readme = "README.md"
+keywords = ["speedyspec", "wordpress", "plugins", "contracts"]
+categories = ["web-programming"]
+
+[package.metadata.docs.rs]
+targets = ["x86_64-unknown-linux-gnu"]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]
+
+[package.metadata.speedyspec]
+seam = "plugins"
+role = "contracts"
+
+[features]
+# `PluginFile::for_tests`, so tests can build a file without a `Plugins` implementation.
+testing = []
+# `PluginFile::from_validated`, for `Plugins` implementations and test fakes; enable only in adapter crates.
+implement = []
+
+[dependencies]
+speedyspec-php-serialize = { path = "../speedyspec-php-serialize", version = "0.3.1" }
+speedyspec-wp-filesystem-contracts = { path = "../speedyspec-wp-filesystem-contracts", version = "0.1.0" }

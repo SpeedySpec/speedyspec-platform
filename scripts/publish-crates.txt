@@ -33,6 +33,7 @@ speedyspec-transport-contracts
 speedyspec-routing
 speedyspec-rest-contracts
 speedyspec-admin-contracts
+speedyspec-admin-journal-contracts
 speedyspec-php-serialize
 speedyspec-cqrs
 speedyspec-php
@@ -46,10 +47,18 @@ speedyspec-wp-meta-contracts
 speedyspec-wp-users-contracts
 speedyspec-wp-options-contracts
 speedyspec-live-contracts
+speedyspec-wp-filesystem-contracts
+speedyspec-wp-plugins-contracts
+speedyspec-wp-themes-contracts
+speedyspec-wp-upgrader-contracts
+speedyspec-wp-updates-contracts
+speedyspec-wp-extension-directory-contracts
 speedyspec-wp-screen-contracts
 speedyspec-wp-scripts-contracts
 speedyspec-wp-sites-contracts
 speedyspec-secrets-contracts
+speedyspec-admin-members-contracts
+speedyspec-wp-tokens-contracts
 speedyspec-wp-query-contracts
 speedyspec-wp-kses-lexical
 speedyspec-wp-hooks

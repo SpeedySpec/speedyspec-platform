@@ -1,12 +1,14 @@
-//! The checks every storage and keyring adapter passes, so the options, Vault and memory adapters answer alike.
+//! The checks every storage, keyring and secrets-store adapter passes, so the options, Vault and memory adapters
+//! answer alike.
 
+use std::cell::Cell;
 use std::rc::Rc;
 
 use zeroize::Zeroizing;
 
 use crate::{
-    DATA_KEY_LEN, DataKey, Keyring, Scope, SealedRecord, SealedSecret, SecretName, SecretStorage,
-    SecretsError, WrappedKey,
+    DATA_KEY_LEN, DataKey, Keyring, Scope, SealedRecord, SealedSecret, Secret, SecretName,
+    SecretStorage, SecretsError, SecretsStore, WrappedKey,
 };
 
 fn ensure(kind: &str, check: &str, ok: bool, detail: impl FnOnce() -> String) {
@@ -372,4 +374,94 @@ pub fn keyring_suite(make: impl Fn() -> Rc<dyn Keyring>) {
     check("fingerprint_stable", fp == same && fp != other, &|| {
         format!("{fp} {same} {other}")
     });
+}
+
+/// A generator answering `value`, counting its calls.
+fn generator<'a>(
+    value: &'a [u8],
+    calls: &'a Cell<u32>,
+) -> impl Fn() -> Result<Zeroizing<Vec<u8>>, SecretsError> + 'a {
+    move || {
+        calls.set(calls.get() + 1);
+        Ok(Zeroizing::new(value.to_vec()))
+    }
+}
+
+/// Runs every secrets-store check. `make` gives a fresh, empty store each time. Panics naming the failing check.
+pub fn secrets_store_suite(make: impl Fn() -> Rc<dyn SecretsStore>) {
+    let check =
+        |c: &str, ok: bool, detail: &dyn Fn() -> String| ensure("secrets store", c, ok, detail);
+    let key = name("generated_key");
+
+    // get_absent_is_none
+    let store = make();
+    let got = store.get(&SITE, &key).expect("get");
+    check("get_absent_is_none", got.is_none(), &|| format!("{got:?}"));
+
+    // create_then_get_same
+    let calls = Cell::new(0);
+    let made = store
+        .get_or_create(&SITE, &key, &generator(b"first-value", &calls))
+        .expect("get_or_create");
+    let read = store.get(&SITE, &key).expect("get");
+    check(
+        "create_then_get_same",
+        made.reveal() == b"first-value"
+            && read.as_ref().map(Secret::reveal) == Some(&b"first-value"[..])
+            && read.as_ref().map(Secret::fingerprint) == Some(made.fingerprint()),
+        &|| format!("{made:?} {read:?}"),
+    );
+
+    // second_create_keeps_first: the second generator is never called
+    let second_calls = Cell::new(0);
+    let again = store
+        .get_or_create(&SITE, &key, &generator(b"second-value", &second_calls))
+        .expect("get_or_create");
+    check(
+        "second_create_keeps_first",
+        again.reveal() == b"first-value" && second_calls.get() == 0 && calls.get() == 1,
+        &|| format!("{again:?} generator calls {}", second_calls.get()),
+    );
+
+    // generator_error_stores_nothing
+    let store = make();
+    let refused = store.get_or_create(&SITE, &key, &|| {
+        Err(SecretsError::Unavailable("no entropy".to_owned()))
+    });
+    let after = store.get(&SITE, &key).expect("get");
+    check(
+        "generator_error_stores_nothing",
+        matches!(refused, Err(SecretsError::Unavailable(_))) && after.is_none(),
+        &|| format!("{} {after:?}", refused_label(&refused)),
+    );
+
+    // names_are_scoped: a site and a network secret of one name are apart
+    let store = make();
+    let calls = Cell::new(0);
+    let site = store
+        .get_or_create(&SITE, &key, &generator(b"site-value", &calls))
+        .expect("get_or_create");
+    let network = store
+        .get_or_create(&NETWORK, &key, &generator(b"network-value", &calls))
+        .expect("get_or_create");
+    let site_read = store.get(&SITE, &key).expect("get");
+    let network_read = store.get(&NETWORK, &key).expect("get");
+    let other_site = store.get(&OTHER_SITE, &key).expect("get");
+    check(
+        "names_are_scoped",
+        site.reveal() == b"site-value"
+            && network.reveal() == b"network-value"
+            && site_read.as_ref().map(Secret::reveal) == Some(&b"site-value"[..])
+            && network_read.as_ref().map(Secret::reveal) == Some(&b"network-value"[..])
+            && other_site.is_none()
+            && calls.get() == 2,
+        &|| format!("{site:?} {network:?} {other_site:?}"),
+    );
+}
+
+fn refused_label(got: &Result<Secret, SecretsError>) -> String {
+    match got {
+        Ok(s) => format!("accepted {s:?}"),
+        Err(e) => format!("{e:?}"),
+    }
 }
