@@ -42,7 +42,10 @@ fn a_handler_reads_the_request_and_answers_it() {
     let mut created = RestResponse::ok(Value::from("made"));
     created.status = 201;
     port.answer(created);
-    assert_eq!(dispatching.answered.borrow().as_ref().map(|r| r.status), Some(201));
+    assert_eq!(
+        dispatching.answered.borrow().as_ref().map(|r| r.status),
+        Some(201)
+    );
 }
 
 #[test]
