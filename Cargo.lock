@@ -1838,6 +1838,16 @@ name = "speedyspec-http"
 version = "0.2.0"
 
 [[package]]
+name = "speedyspec-live-contracts"
+version = "0.1.0"
+dependencies = [
+ "indexmap",
+ "speedyspec-admin-contracts",
+ "speedyspec-operation-contracts",
+ "speedyspec-rest-contracts",
+]
+
+[[package]]
 name = "speedyspec-native-stage"
 version = "0.2.0"
 

@@ -46,6 +46,7 @@ speedyspec-wp-taxonomy-contracts
 speedyspec-wp-meta-contracts
 speedyspec-wp-users-contracts
 speedyspec-wp-options-contracts
+speedyspec-live-contracts
 speedyspec-wp-filesystem-contracts
 speedyspec-wp-plugins-contracts
 speedyspec-wp-themes-contracts
