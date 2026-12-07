@@ -2121,6 +2121,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "speedyspec-wp-privacy-contracts"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+]
+
+[[package]]
 name = "speedyspec-wp-query-contracts"
 version = "0.2.3"
 dependencies = [

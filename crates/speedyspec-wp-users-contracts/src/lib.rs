@@ -46,6 +46,10 @@
 //!   [`NewUserNotification`] are the ports the writes reach code they don't own through; [`Formatting`] gains
 //!   `sanitize_title()`, `is_email()`, `wp_specialchars_decode()` and `sanitize_text_field()`.
 
+//! - [`UserSessions`], [`ApplicationPasswords`] ([`ApplicationPassword`], [`NewApplicationPassword`],
+//!   [`AuthorizeRequest`]), [`PasswordReset`] and [`RoleWrites`] are the people ports the admin's users screens read
+//!   through.
+
 mod auth;
 mod capabilities;
 #[cfg(feature = "conformance")]
@@ -54,6 +58,7 @@ mod error;
 mod keys;
 mod names;
 mod nonces;
+mod people;
 mod profiles;
 mod salts;
 mod users;
@@ -69,21 +74,26 @@ pub use capabilities::{
 };
 pub use error::UserError;
 pub use keys::{
-    ACTION_COUNTS, ADMIN_NOTICES, ADMIN_REFERER_CHECK, AJAX_REFERER_CHECK, AUTH_COOKIE_REFRESH,
-    AUTHENTICATION, CACHE_CLEANERS, CAPABILITIES, CAPABILITY_POSTS, CAPABILITY_TERMS, COMMENTS,
-    CONSTANTS, COUNT_SCHEDULE, CURRENT_USER, CURRENT_USER_GETTER, CURRENT_USER_SETTER, DIE,
-    ERROR_OBJECTS, FILE_MODS, FORMATTING, HASH_HMAC, IDENTITY, KEYED_HASHER, KEYS, LINKS, LOCALES,
-    LOGGED_IN_CHECK, MAILER, META_REGISTRATION, MICROTIME, NEW_USER_NOTIFICATION, NONCE_CREATOR,
-    NONCE_TICK, NONCE_VERIFIER, NONCES, NOTICES, OBJECT_META, PASSWORD_SETTER, PASSWORDS,
-    REDIRECTS, REQUEST_VALUES, ROLE_STORE, ROLES, SALT_SOURCE, SESSION_CHANGES,
-    SESSION_TOKEN_SOURCE, SESSION_TOKENS, SITES, SQL_TEXT, TRANSLATOR, URLS, USER_BY_FIELD,
-    USER_BY_ID, USER_CACHE_WARMER, USER_COUNTS, USER_LOOKUP, USER_POSTS, USER_PROFILES,
-    USER_QUERIES, USER_QUERY_CLAUSES, USER_QUERY_POSTS, USER_REPOSITORY, USER_WRITES, USERS,
+    ACTION_COUNTS, ADMIN_NOTICES, ADMIN_REFERER_CHECK, AJAX_REFERER_CHECK, APPLICATION_PASSWORDS,
+    AUTH_COOKIE_REFRESH, AUTHENTICATION, CACHE_CLEANERS, CAPABILITIES, CAPABILITY_POSTS,
+    CAPABILITY_TERMS, COMMENTS, CONSTANTS, COUNT_SCHEDULE, CURRENT_USER, CURRENT_USER_GETTER,
+    CURRENT_USER_SETTER, DIE, ERROR_OBJECTS, FILE_MODS, FORMATTING, HASH_HMAC, IDENTITY,
+    KEYED_HASHER, KEYS, LINKS, LOCALES, LOGGED_IN_CHECK, MAILER, META_REGISTRATION, MICROTIME,
+    NEW_USER_NOTIFICATION, NONCE_CREATOR, NONCE_TICK, NONCE_VERIFIER, NONCES, NOTICES, OBJECT_META,
+    PASSWORD_RESET, PASSWORD_SETTER, PASSWORDS, REDIRECTS, REQUEST_VALUES, ROLE_STORE, ROLE_WRITES,
+    ROLES, SALT_SOURCE, SESSION_CHANGES, SESSION_TOKEN_SOURCE, SESSION_TOKENS, SITES, SQL_TEXT,
+    TRANSLATOR, URLS, USER_BY_FIELD, USER_BY_ID, USER_CACHE_WARMER, USER_COUNTS, USER_LOOKUP,
+    USER_POSTS, USER_PROFILES, USER_QUERIES, USER_QUERY_CLAUSES, USER_QUERY_POSTS, USER_REPOSITORY,
+    USER_SESSIONS, USER_WRITES, USERS,
 };
 pub use names::{RoleName, SiteId, UserId};
 pub use nonces::{
     AdminRefererCheck, AjaxRefererCheck, Die, HashHmac, NonceCreator, NonceTick, NonceVerifier,
     Nonces, Redirects, SessionTokenSource,
+};
+pub use people::{
+    ApplicationPassword, ApplicationPasswords, AuthorizeRequest, NewApplicationPassword,
+    PasswordReset, RoleWrites, UserSessions,
 };
 pub use profiles::UserProfiles;
 pub use salts::{KeyedHasher, Keys, SaltSource};

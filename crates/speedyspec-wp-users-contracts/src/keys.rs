@@ -131,3 +131,11 @@ pub const HASH_HMAC: &str = "SpeedySpec\\WpUsers\\HashHmac";
 pub const REDIRECTS: &str = "SpeedySpec\\WpUsers\\Redirects";
 /// `wp_nonce_ays()`, `wp_die()`, `die` and `wp_doing_ajax()` ([`Die`](crate::Die)).
 pub const DIE: &str = "SpeedySpec\\WpUsers\\Die";
+/// [`UserSessions`](crate::UserSessions).
+pub const USER_SESSIONS: &str = "SpeedySpec\\WpUsers\\UserSessions";
+/// [`ApplicationPasswords`](crate::ApplicationPasswords).
+pub const APPLICATION_PASSWORDS: &str = "SpeedySpec\\WpUsers\\ApplicationPasswords";
+/// [`PasswordReset`](crate::PasswordReset).
+pub const PASSWORD_RESET: &str = "SpeedySpec\\WpUsers\\PasswordReset";
+/// [`RoleWrites`](crate::RoleWrites).
+pub const ROLE_WRITES: &str = "SpeedySpec\\WpUsers\\RoleWrites";
