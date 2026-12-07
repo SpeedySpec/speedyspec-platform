@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.0](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-compat-v0.11.3...speedyspec-compat-v0.12.0) (2026-12-07)
+
+
+### Features
+
+* **compat:** a break may name one field of a step ([#73](https://github.com/SpeedySpec/speedyspec-platform/issues/73)) ([665cc13](https://github.com/SpeedySpec/speedyspec-platform/commit/665cc135fb704e9dbd7eaf52801e98a87dffe034))
+
 ## [0.11.3](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-compat-v0.11.2...speedyspec-compat-v0.11.3) (2026-12-03)
 
 

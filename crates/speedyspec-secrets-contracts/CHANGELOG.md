@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.0](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-secrets-contracts-v0.1.1...speedyspec-secrets-contracts-v0.2.0) (2026-12-07)
+
+
+### Features
+
+* **secrets-contracts:** the SecretsStore surface, get and get_or_create ([0f9dfea](https://github.com/SpeedySpec/speedyspec-platform/commit/0f9dfea0d405b55431ccbddf04f023aaa01a0ee6))
+* **users-contracts:** keys, nonces and referer checks, as pluggable ports ([0f9dfea](https://github.com/SpeedySpec/speedyspec-platform/commit/0f9dfea0d405b55431ccbddf04f023aaa01a0ee6))
+
 ## [0.1.1](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-secrets-contracts-v0.1.0...speedyspec-secrets-contracts-v0.1.1) (2026-12-03)
 
 

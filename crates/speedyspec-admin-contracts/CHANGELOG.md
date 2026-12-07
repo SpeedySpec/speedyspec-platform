@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.3.0](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-admin-contracts-v0.2.0...speedyspec-admin-contracts-v0.3.0) (2026-12-07)
+
+
+### Features
+
+* people contracts (admin write scopes, users people ports, sites membership, privacy) ([#75](https://github.com/SpeedySpec/speedyspec-platform/issues/75)) ([4dbabbb](https://github.com/SpeedySpec/speedyspec-platform/commit/4dbabbbb8acd5e4bdfc69b069710386d575479d1))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * speedyspec-rest-contracts bumped from 0.3.0 to 0.4.0
+
 ## [0.2.0](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-admin-contracts-v0.1.1...speedyspec-admin-contracts-v0.2.0) (2026-12-03)
 
 
