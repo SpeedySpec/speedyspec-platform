@@ -1728,10 +1728,29 @@ dependencies = [
 
 [[package]]
 name = "speedyspec-admin-contracts"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "speedyspec-operation-contracts",
  "speedyspec-rest-contracts",
+]
+
+[[package]]
+name = "speedyspec-admin-journal-contracts"
+version = "0.1.0"
+dependencies = [
+ "speedyspec-admin-contracts",
+ "speedyspec-operation-contracts",
+ "speedyspec-rest-contracts",
+]
+
+[[package]]
+name = "speedyspec-admin-members-contracts"
+version = "0.1.1"
+dependencies = [
+ "serde",
+ "serde_json",
+ "speedyspec-secrets-contracts",
+ "uuid",
 ]
 
 [[package]]
@@ -1740,7 +1759,7 @@ version = "0.3.0"
 
 [[package]]
 name = "speedyspec-compat"
-version = "0.11.3"
+version = "0.12.0"
 dependencies = [
  "flate2",
  "serde",
@@ -1819,6 +1838,16 @@ name = "speedyspec-http"
 version = "0.2.0"
 
 [[package]]
+name = "speedyspec-live-contracts"
+version = "0.1.0"
+dependencies = [
+ "indexmap",
+ "speedyspec-admin-contracts",
+ "speedyspec-operation-contracts",
+ "speedyspec-rest-contracts",
+]
+
+[[package]]
 name = "speedyspec-native-stage"
 version = "0.2.0"
 
@@ -1886,7 +1915,7 @@ dependencies = [
 
 [[package]]
 name = "speedyspec-rest-contracts"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "indexmap",
  "speedyspec-operation-contracts",
@@ -1901,7 +1930,7 @@ dependencies = [
 
 [[package]]
 name = "speedyspec-runtime-contract"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "semver",
  "serde",
@@ -1910,7 +1939,7 @@ dependencies = [
 
 [[package]]
 name = "speedyspec-secrets-contracts"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "proptest",
  "speedyspec-wp-hooks-contracts",
@@ -1946,6 +1975,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "speedyspec-wp-extension-directory-contracts"
+version = "0.1.0"
+dependencies = [
+ "speedyspec-php-serialize",
+]
+
+[[package]]
+name = "speedyspec-wp-filesystem-contracts"
+version = "0.1.0"
+dependencies = [
+ "speedyspec-php-serialize",
+]
+
+[[package]]
 name = "speedyspec-wp-hooks"
 version = "0.2.2"
 dependencies = [
@@ -1977,7 +2020,7 @@ dependencies = [
 
 [[package]]
 name = "speedyspec-wp-hooks-php"
-version = "0.2.7"
+version = "0.2.8"
 dependencies = [
  "serde_json",
  "sha2 0.10.9",
@@ -2070,6 +2113,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "speedyspec-wp-plugins-contracts"
+version = "0.1.0"
+dependencies = [
+ "speedyspec-php-serialize",
+ "speedyspec-wp-filesystem-contracts",
+]
+
+[[package]]
 name = "speedyspec-wp-posts-contracts"
 version = "0.4.2"
 dependencies = [
@@ -2077,6 +2128,13 @@ dependencies = [
  "speedyspec-php-serialize",
  "speedyspec-wp-hooks-contracts",
  "speedyspec-wp-object-cache-contracts",
+]
+
+[[package]]
+name = "speedyspec-wp-privacy-contracts"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
 ]
 
 [[package]]
@@ -2108,7 +2166,7 @@ dependencies = [
 
 [[package]]
 name = "speedyspec-wp-sites-contracts"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "speedyspec-wp-users-contracts",
 ]
@@ -2158,6 +2216,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "speedyspec-wp-themes-contracts"
+version = "0.1.0"
+dependencies = [
+ "speedyspec-php-serialize",
+ "speedyspec-wp-filesystem-contracts",
+]
+
+[[package]]
 name = "speedyspec-wp-token-map"
 version = "0.6.0"
 dependencies = [
@@ -2166,8 +2232,34 @@ dependencies = [
 ]
 
 [[package]]
+name = "speedyspec-wp-tokens-contracts"
+version = "0.1.1"
+dependencies = [
+ "serde",
+ "serde_json",
+ "speedyspec-wp-users-contracts",
+ "zeroize",
+]
+
+[[package]]
+name = "speedyspec-wp-updates-contracts"
+version = "0.1.0"
+dependencies = [
+ "speedyspec-php-serialize",
+ "speedyspec-wp-upgrader-contracts",
+]
+
+[[package]]
+name = "speedyspec-wp-upgrader-contracts"
+version = "0.1.0"
+dependencies = [
+ "speedyspec-php-serialize",
+ "speedyspec-wp-filesystem-contracts",
+]
+
+[[package]]
 name = "speedyspec-wp-users-contracts"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "speedyspec-php-serialize",
  "speedyspec-wp-hooks-contracts",
@@ -2538,6 +2630,16 @@ name = "utf8-zero"
 version = "0.8.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b8c0a043c9540bae7c578c88f91dda8bd82e59ae27c21baca69c8b191aaf5a6e"
+
+[[package]]
+name = "uuid"
+version = "1.29.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3c14b15dffa2f4bd712103e857140aa04a4f2ff6e955c77d7eb8e53ee02a3b64"
+dependencies = [
+ "js-sys",
+ "wasm-bindgen",
+]
 
 [[package]]
 name = "vcpkg"
