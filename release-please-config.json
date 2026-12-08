@@ -226,15 +226,11 @@
     },
     "crates/speedyspec-wp-screen-contracts": {
       "component": "speedyspec-wp-screen-contracts",
-      "changelog-path": "CHANGELOG.md",
-      "initial-version": "0.1.0",
-      "release-as": "0.1.0"
+      "changelog-path": "CHANGELOG.md"
     },
     "crates/speedyspec-wp-scripts-contracts": {
       "component": "speedyspec-wp-scripts-contracts",
-      "changelog-path": "CHANGELOG.md",
-      "initial-version": "0.1.0",
-      "release-as": "0.1.0"
+      "changelog-path": "CHANGELOG.md"
     },
     "crates/speedyspec-admin-members-contracts": {
       "component": "speedyspec-admin-members-contracts",
