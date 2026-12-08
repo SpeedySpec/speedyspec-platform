@@ -2054,7 +2054,7 @@ dependencies = [
 
 [[package]]
 name = "speedyspec-wp-i18n-contracts"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "speedyspec-hooks",
 ]
@@ -2078,7 +2078,7 @@ dependencies = [
 
 [[package]]
 name = "speedyspec-wp-media-contracts"
-version = "0.5.0"
+version = "0.6.0"
 
 [[package]]
 name = "speedyspec-wp-meta-contracts"
@@ -2122,7 +2122,7 @@ dependencies = [
 
 [[package]]
 name = "speedyspec-wp-posts-contracts"
-version = "0.4.2"
+version = "0.5.0"
 dependencies = [
  "speedyspec-hooks",
  "speedyspec-php-serialize",
@@ -2166,14 +2166,14 @@ dependencies = [
 
 [[package]]
 name = "speedyspec-wp-sites-contracts"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "speedyspec-wp-users-contracts",
 ]
 
 [[package]]
 name = "speedyspec-wp-taxonomy-contracts"
-version = "0.1.2"
+version = "0.2.0"
 dependencies = [
  "speedyspec-php-serialize",
  "speedyspec-wp-hooks-contracts",
@@ -2233,7 +2233,7 @@ dependencies = [
 
 [[package]]
 name = "speedyspec-wp-tokens-contracts"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "serde",
  "serde_json",
@@ -2259,7 +2259,7 @@ dependencies = [
 
 [[package]]
 name = "speedyspec-wp-users-contracts"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "speedyspec-php-serialize",
  "speedyspec-wp-hooks-contracts",
