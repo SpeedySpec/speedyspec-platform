@@ -14,6 +14,7 @@ Part of the [SpeedySpec platform](https://github.com/SpeedySpec/speedyspec-platf
 - `WorkerSpec`: what the server tells a PHP worker to run (app, socket, release, `php.ini` settings), with `check`.
 - `WorkerReport`: what a worker reports after each request, as a prefixed `FCGI_STDERR` record.
 - `RuntimeManifest` and `CONTRACT_MAJOR`: which contract versions a runtime speaks, and its PHP, sodium and FFmpeg versions.
+- `live`: the subprotocol, headers, limits and close codes of the admin API's WebSocket and WebTransport relay.
 
 ## Install
 

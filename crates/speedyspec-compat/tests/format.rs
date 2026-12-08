@@ -3,7 +3,7 @@
 use serde_json::json;
 use speedyspec_compat::{
     Breaks, Catalogue, Fixture, Globals, Invocation, Mismatch, Scenario, ScenarioRunner,
-    StepResult, replay_with,
+    StepResult, replay_with, without_fields,
 };
 
 fn result(returned: serde_json::Value) -> StepResult {
@@ -136,6 +136,88 @@ fn listed_break_is_tolerated_and_unlisted_is_not() {
     assert_eq!(
         (mismatches[0].scenario.as_str(), mismatches[0].step),
         ("two", 0)
+    );
+}
+
+/// A report as the driver returns it: `{"array": [[key, value], ..]}` pairs.
+fn report(options: serde_json::Value, result: serde_json::Value) -> serde_json::Value {
+    json!({ "array": [["result", result], ["options", options]] })
+}
+
+/// Answers each step of `one` with the given report.
+struct Reports(Vec<serde_json::Value>);
+
+impl ScenarioRunner for Reports {
+    fn run(&mut self, scenario: &Scenario) -> Result<Vec<StepResult>, String> {
+        if scenario.name == "one" {
+            return Ok(self.0.iter().cloned().map(result).collect());
+        }
+        Ok(fixture().results.remove(&scenario.name).unwrap())
+    }
+}
+
+#[test]
+fn a_field_break_tolerates_only_that_field() {
+    let mut fixture = fixture();
+    let recorded = [
+        report(json!("rows"), json!(1)),
+        report(json!("rows"), json!(2)),
+        report(json!("rows"), json!(3)),
+    ];
+    fixture
+        .results
+        .insert("one".into(), recorded.iter().cloned().map(result).collect());
+    let breaks: Breaks = serde_json::from_value(json!({
+        "breaks": [ { "scenario": "one", "step": 1, "field": "options", "why": "no rows are written" } ]
+    }))
+    .unwrap();
+    assert_eq!(breaks.fields("one", 1), vec!["options"]);
+    assert!(!breaks.allows_step("one", 1));
+    // The named field differs: tolerated.
+    let mut only_options = Reports(vec![
+        recorded[0].clone(),
+        report(json!("none"), json!(2)),
+        recorded[2].clone(),
+    ]);
+    assert!(replay_with(&catalogue(), &fixture, &breaks, &mut only_options).is_empty());
+    // Another field of the same step differs: still a mismatch, and the reported steps leave the named field out.
+    let mut result_too = Reports(vec![
+        recorded[0].clone(),
+        report(json!("none"), json!(9)),
+        recorded[2].clone(),
+    ]);
+    let mismatches = replay_with(&catalogue(), &fixture, &breaks, &mut result_too);
+    assert_eq!(mismatches.len(), 1, "{mismatches:?}");
+    assert_eq!(
+        (mismatches[0].scenario.as_str(), mismatches[0].step),
+        ("one", 1)
+    );
+    let shown = serde_json::to_string(&mismatches[0].actual).unwrap();
+    assert!(shown.contains('9') && !shown.contains("none"), "{shown}");
+    // The same field differing in a step the break does not name: a mismatch.
+    let mut other_step = Reports(vec![
+        recorded[0].clone(),
+        recorded[1].clone(),
+        report(json!("none"), json!(3)),
+    ]);
+    let mismatches = replay_with(&catalogue(), &fixture, &breaks, &mut other_step);
+    assert_eq!(
+        (mismatches.len(), mismatches[0].step),
+        (1, 2),
+        "{mismatches:?}"
+    );
+}
+
+#[test]
+fn without_fields_empties_members_and_removes_returned_keys() {
+    let step = result(json!({ "options": 1, "log": 2 }));
+    let stripped = without_fields(&step, &["options", "invocations"]);
+    assert_eq!(stripped.returned, json!({ "log": 2 }));
+    assert!(stripped.invocations.is_empty());
+    let pairs = result(report(json!("rows"), json!(1)));
+    assert_eq!(
+        without_fields(&pairs, &["options"]).returned,
+        json!({ "array": [["result", 1]] })
     );
 }
 

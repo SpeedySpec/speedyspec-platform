@@ -18,6 +18,11 @@ pub trait PageChoices {
     /// Whether `get_pages()` is non-empty.
     fn has_pages(&self) -> Result<bool, PostError>;
 
+    /// Whether `get_posts( array( 'post_type' => 'page', 'post_status' => $statuses, 'numberposts' => 1 ) )` is
+    /// non-empty: a page of one of `statuses` exists, whether or not the dropdown would list it (a child whose parent
+    /// it leaves out counts). The query's hooks fire as `get_posts()` fires them.
+    fn has_pages_with_status(&self, statuses: &[&str]) -> Result<bool, PostError>;
+
     /// The options of pages in `statuses`, in `Walker_PageDropdown`'s order.
     fn dropdown(&self, statuses: &[&str]) -> Result<Vec<PageChoice>, PostError>;
 }

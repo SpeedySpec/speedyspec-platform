@@ -1,5 +1,7 @@
 # Changelog
 
+## [0.2.8](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-wp-hooks-php-v0.2.7...speedyspec-wp-hooks-php-v0.2.8) (2026-12-07)
+
 ## [0.2.7](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-wp-hooks-php-v0.2.6...speedyspec-wp-hooks-php-v0.2.7) (2026-12-03)
 
 

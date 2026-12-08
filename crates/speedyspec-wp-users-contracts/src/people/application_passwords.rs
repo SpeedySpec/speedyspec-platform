@@ -61,8 +61,9 @@ pub trait ApplicationPasswords {
         app_id: &str,
     ) -> Result<Result<NewApplicationPassword, UserWriteError>, UserError>;
 
-    /// `WP_Application_Passwords::chunk_password()`.
-    fn chunk(&self, password: &Redacted) -> String;
+    /// `WP_Application_Passwords::chunk_password()`: the password in groups of four, still the secret, so it stays
+    /// [`Redacted`] (its `Debug` shows no plaintext) until the one place it goes into a response body.
+    fn chunk(&self, password: &Redacted) -> Redacted;
 
     /// `wp_is_authorize_application_password_request_valid()`: every error in order (its action fires inside).
     fn validate_authorize(

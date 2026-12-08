@@ -12,6 +12,9 @@ impl PageChoices for Fake {
     fn has_pages(&self) -> Result<bool, PostError> {
         Ok(true)
     }
+    fn has_pages_with_status(&self, statuses: &[&str]) -> Result<bool, PostError> {
+        Ok(statuses.contains(&"draft"))
+    }
     fn dropdown(&self, statuses: &[&str]) -> Result<Vec<PageChoice>, PostError> {
         Ok(statuses
             .iter()
@@ -35,6 +38,8 @@ impl PostFormats for Fake {
 fn the_ports_are_object_safe() {
     let pages: Rc<dyn PageChoices> = Rc::new(Fake);
     assert!(pages.has_pages().unwrap());
+    assert!(pages.has_pages_with_status(&["draft", "publish"]).unwrap());
+    assert!(!pages.has_pages_with_status(&["publish"]).unwrap());
     let rows = pages.dropdown(&["publish"]).unwrap();
     assert_eq!(rows[0].clone(), rows[0]);
     let formats: Rc<dyn PostFormats> = Rc::new(Fake);
