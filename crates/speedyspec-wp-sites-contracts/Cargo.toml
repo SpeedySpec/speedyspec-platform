@@ -1,6 +1,6 @@
 [package]
 name = "speedyspec-wp-sites-contracts"
-version = "0.2.0"
+version = "0.3.0"
 description = "WordPress's multisite contracts for the admin shell: a user's sites, site URLs and switching."
 edition.workspace = true
 rust-version.workspace = true
@@ -22,4 +22,4 @@ seam = "sites"
 role = "contracts"
 
 [dependencies]
-speedyspec-wp-users-contracts = { path = "../speedyspec-wp-users-contracts", version = "0.6.0" }
+speedyspec-wp-users-contracts = { path = "../speedyspec-wp-users-contracts", version = "0.7.0" }

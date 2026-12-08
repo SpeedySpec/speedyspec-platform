@@ -1,6 +1,6 @@
 [package]
 name = "speedyspec-wp-taxonomy-contracts"
-version = "0.1.2"
+version = "0.2.0"
 description = "WordPress's taxonomy contracts: the taxonomy registry's state and source, its ports and errors."
 edition.workspace = true
 rust-version.workspace = true
