@@ -51,6 +51,7 @@
 //!   through.
 
 mod auth;
+mod avatars;
 mod capabilities;
 #[cfg(feature = "conformance")]
 pub mod conformance;
@@ -67,6 +68,7 @@ pub use auth::{
     AuthFailure, Authentication, ChangeSet, Credentials, SessionChanges, SessionClaims,
     SessionMethod, SessionTokens, SignedIn, TokenIssueError, TokenRejected, WpSession,
 };
+pub use avatars::Avatars;
 pub use capabilities::{
     BlockContextFacts, Capabilities, CapabilityPosts, CapabilityTerms, Comments, Constants,
     FileMods, Notices, ObjectMeta, PostFacts, PostTypeFacts, ROLES_PROPERTIES, RoleEntry, RoleSet,
@@ -75,7 +77,7 @@ pub use capabilities::{
 pub use error::UserError;
 pub use keys::{
     ACTION_COUNTS, ADMIN_NOTICES, ADMIN_REFERER_CHECK, AJAX_REFERER_CHECK, APPLICATION_PASSWORDS,
-    AUTH_COOKIE_REFRESH, AUTHENTICATION, CACHE_CLEANERS, CAPABILITIES, CAPABILITY_POSTS,
+    AUTH_COOKIE_REFRESH, AUTHENTICATION, AVATARS, CACHE_CLEANERS, CAPABILITIES, CAPABILITY_POSTS,
     CAPABILITY_TERMS, COMMENTS, CONSTANTS, COUNT_SCHEDULE, CURRENT_USER, CURRENT_USER_GETTER,
     CURRENT_USER_SETTER, DIE, ERROR_OBJECTS, FILE_MODS, FORMATTING, HASH_HMAC, IDENTITY,
     KEYED_HASHER, KEYS, LINKS, LOCALES, LOGGED_IN_CHECK, MAILER, META_REGISTRATION, MICROTIME,

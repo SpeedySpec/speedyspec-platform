@@ -56,6 +56,7 @@ speedyspec-wp-extension-directory-contracts
 speedyspec-wp-screen-contracts
 speedyspec-wp-scripts-contracts
 speedyspec-wp-sites-contracts
+speedyspec-wp-settings-contracts
 speedyspec-wp-privacy-contracts
 speedyspec-secrets-contracts
 speedyspec-admin-members-contracts

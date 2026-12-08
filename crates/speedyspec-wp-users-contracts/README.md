@@ -36,6 +36,7 @@ Part of the [SpeedySpec platform](https://github.com/SpeedySpec/speedyspec-platf
   `wp_trigger_error()` and `wp_parse_args()` on `Sites`, `Notices` and `Formatting`, each with a default body.
 - `UserProfiles`: a user's locale, avatar URL and `wp_user_settings`; the display name is the `wp_users` row's,
   through `Users`.
+- `Avatars`: `get_avatar_url()` and `get_avatar()` by email address, for the discussion settings screen.
 - `Authentication`: `wp_signon()` (`Credentials` to `SignedIn` or `AuthFailure`), application-password sessions,
   WordPress's sessions (`WpSession`), `wp_logout()` and the logged-in cookie.
 - `SessionTokens`: the admin shell's JWT session tokens (`SessionClaims`, `SessionMethod`, `TokenIssueError`,

@@ -20,3 +20,5 @@ pub const THEME_SUPPORTS: &str = "SpeedySpec\\WpTaxonomy\\ThemeSupports";
 pub const DEFAULT_TERMS: &str = "SpeedySpec\\WpTaxonomy\\DefaultTerms";
 /// [`Attachments`](crate::Attachments).
 pub const ATTACHMENTS: &str = "SpeedySpec\\WpTaxonomy\\Attachments";
+/// [`TermChoices`](crate::TermChoices).
+pub const TERM_CHOICES: &str = "SpeedySpec\\WpTaxonomy\\TermChoices";

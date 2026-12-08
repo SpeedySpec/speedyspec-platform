@@ -15,6 +15,7 @@ Part of the [SpeedySpec platform](https://github.com/SpeedySpec/speedyspec-platf
 - `MediaInfo` and `Tree`: the library-neutral description of a media file.
 - `ProbeLimits` and `Limit`: what a read may cost; `ReadError`.
 - Ports for content sniffing, tag sanitizing and time parsing.
+- `SiteIcons` (bound under `SITE_ICONS`): the site icon's URL and alt text, for the settings screens.
 
 ## Install
 
