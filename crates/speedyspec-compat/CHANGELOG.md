@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.12.1](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-compat-v0.12.0...speedyspec-compat-v0.12.1) (2026-12-09)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * speedyspec-php bumped from 0.8.4 to 0.9.0
+
 ## [0.12.0](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-compat-v0.11.3...speedyspec-compat-v0.12.0) (2026-12-07)
 
 
