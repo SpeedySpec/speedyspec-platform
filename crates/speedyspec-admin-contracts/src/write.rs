@@ -36,6 +36,20 @@ pub trait DieCapture {
         default_status: u16,
         write: &mut dyn FnMut() -> Result<Value, AdminError>,
     ) -> Result<Value, AdminError>;
+
+    /// The bracket of `WP_REST_Admin_Media_Controller::upload_item()`: as [`DieCapture::run`], but the die handlers
+    /// are put back once the last `wp_handle_upload_prefilter` callback ran (the capture's own, at `PHP_INT_MAX`), so
+    /// only a prefilter's `wp_die()` (`check_upload_size()` over the quota) is caught; a later one is WordPress's own.
+    /// A caught die becomes `Err(Handler { code, message, status: the die's response when >= 400, else
+    /// default_status })`, its message raw (markup kept, for the caller's one text pass) without the trailing
+    /// `<a href="javascript:history.go(-1)">…</a>` Back link. `$_POST` and `$_FILES` are left alone; output is
+    /// buffered and discarded. Other errors pass through.
+    fn run_until_prefilters(
+        &self,
+        code: &str,
+        default_status: u16,
+        write: &mut dyn FnMut() -> Result<Value, AdminError>,
+    ) -> Result<Value, AdminError>;
 }
 
 /// What a bulk action ended with.

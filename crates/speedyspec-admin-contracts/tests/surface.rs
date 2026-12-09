@@ -540,6 +540,59 @@ fn write_scope_without_posted_body_runs_the_write() {
     assert_eq!(out, Value::from(3));
 }
 
+/// A die capture whose write "dies" during the upload prefilters when `prefilter_die` is set.
+struct FakeUploadDie {
+    prefilter_die: Option<&'static str>,
+}
+impl DieCapture for FakeUploadDie {
+    fn run(
+        &self,
+        _code: &str,
+        _default_status: u16,
+        write: &mut dyn FnMut() -> Result<Value, AdminError>,
+    ) -> Result<Value, AdminError> {
+        write()
+    }
+
+    fn run_until_prefilters(
+        &self,
+        code: &str,
+        default_status: u16,
+        write: &mut dyn FnMut() -> Result<Value, AdminError>,
+    ) -> Result<Value, AdminError> {
+        match self.prefilter_die {
+            Some(message) => Err(AdminError::Handler {
+                code: code.to_owned(),
+                message: message.to_owned(),
+                status: default_status,
+            }),
+            None => write(),
+        }
+    }
+}
+
+#[test]
+fn die_capture_until_prefilters_answers_a_prefilter_die() {
+    let quiet: &dyn DieCapture = &FakeUploadDie {
+        prefilter_die: None,
+    };
+    assert_eq!(
+        quiet.run_until_prefilters("upload_error", 400, &mut || Ok(Value::from(12))),
+        Ok(Value::from(12))
+    );
+    let over_quota: &dyn DieCapture = &FakeUploadDie {
+        prefilter_die: Some("Not enough space to upload."),
+    };
+    assert_eq!(
+        over_quota.run_until_prefilters("upload_error", 400, &mut || Ok(Value::Null)),
+        Err(AdminError::Handler {
+            code: "upload_error".into(),
+            message: "Not enough space to upload.".into(),
+            status: 400,
+        })
+    );
+}
+
 #[test]
 fn die_capture_and_answer_builders_are_object_safe() {
     fn _die(_: &dyn DieCapture) {}
