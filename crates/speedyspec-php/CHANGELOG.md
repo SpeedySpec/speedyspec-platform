@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.9.0](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-php-v0.8.4...speedyspec-php-v0.9.0) (2026-12-09)
+
+
+### ⚠ BREAKING CHANGES
+
+* **php:** speedyspec-php links ext-php-rs 0.17.0. Crates that pin ext-php-rs alongside it move to =0.17.0 and follow its migration guide (guide/src/migration-guides/v0.17.md).
+
+### Features
+
+* **php:** build on ext-php-rs 0.17.0 ([#81](https://github.com/SpeedySpec/speedyspec-platform/issues/81)) ([bbcf6c0](https://github.com/SpeedySpec/speedyspec-platform/commit/bbcf6c037a7e457a64ac747b6b6d8ebdde0df5dd))
+
 ## [0.8.4](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-php-v0.8.3...speedyspec-php-v0.8.4) (2026-12-03)
 
 
