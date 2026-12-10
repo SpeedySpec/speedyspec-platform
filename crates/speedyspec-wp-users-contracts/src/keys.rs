@@ -161,3 +161,5 @@ pub const AUTH_REDIRECT: &str = "SpeedySpec\\WpUsers\\AuthRedirect";
 pub const RESPONSE_COOKIES: &str = "SpeedySpec\\WpUsers\\ResponseCookies";
 /// [`ApplicationPasswordLookup`](crate::ApplicationPasswordLookup).
 pub const APPLICATION_PASSWORD_LOOKUP: &str = "SpeedySpec\\WpUsers\\ApplicationPasswordLookup";
+/// The session store behind `WP_Session_Tokens` ([`SessionManager`](crate::SessionManager)).
+pub const SESSION_MANAGER: &str = "SpeedySpec\\WpUsers\\SessionManager";

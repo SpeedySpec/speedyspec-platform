@@ -353,3 +353,42 @@ pub trait ApplicationPasswordLookup {
     /// Whether `user` has the application password with this `uuid`.
     fn exists(&self, user: UserId, uuid: &str) -> Result<bool, UserError>;
 }
+
+/// The storage half of `WP_Session_Tokens` (class-wp-session-tokens.php L15-L290): the methods a
+/// `session_token_manager` class implements, as a port each session store implements (Strategy).
+///
+/// `WP_User_Meta_Session_Tokens` (the `session_tokens` user meta row) is WordPress's own store. The rules keep the
+/// base class's own steps (`hash_token()`, `create()`'s session, `verify()`, `update()`), and reach the store only
+/// through these methods, so a store may be replaced in part or whole (another table, a cache, or a PHP class a
+/// plugin names).
+///
+/// A session is the PHP value stored under its verifier (normally an array of `expiration`, `ip`, `ua`, `login` and
+/// what `attach_session_information` added), and a verifier is `hash( 'sha256', $token )` in lowercase hex. The raw
+/// token never reaches the store.
+pub trait SessionManager {
+    /// `get_sessions()`: the user's sessions that are still valid, as the PHP array `verifier => session`, in the
+    /// stored order. A store holding no sessions answers an empty array.
+    fn get_sessions(&self, user: UserId) -> Result<PhpValue, UserError>;
+
+    /// `get_session( $verifier )`: the session stored under `verifier`, or `None` (PHP's `null`) when there is
+    /// none.
+    fn get_session(&self, user: UserId, verifier: &str) -> Result<Option<PhpValue>, UserError>;
+
+    /// `update_session( $verifier, $session )`: stores a truthy `session` under `verifier`; `None` or a falsy
+    /// session removes it.
+    fn update_session(
+        &self,
+        user: UserId,
+        verifier: &str,
+        session: Option<PhpValue>,
+    ) -> Result<(), UserError>;
+
+    /// `destroy_other_sessions( $verifier )`: keeps only the session under `verifier`.
+    fn destroy_other_sessions(&self, user: UserId, verifier: &str) -> Result<(), UserError>;
+
+    /// `destroy_all_sessions()`: removes every session of the user.
+    fn destroy_all_sessions(&self, user: UserId) -> Result<(), UserError>;
+
+    /// `drop_sessions()`: removes every session of every user (WordPress calls it on uninstall and upgrade).
+    fn drop_sessions(&self) -> Result<(), UserError>;
+}

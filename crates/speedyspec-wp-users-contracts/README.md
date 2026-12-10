@@ -75,6 +75,9 @@ bytes with zeros when it is dropped.
 - `ResponseCookies` sets a `SetCookie`, the seven arguments of PHP's `setcookie()`; its `Debug` redacts the value.
 - `ApplicationPasswordLookup` asks whether a user's application password still exists, so an application-password
   session ends with it; it fails closed.
+- `SessionManager` is `WP_Session_Tokens`' storage methods (`get_sessions()`, `get_session()`, `update_session()`,
+  `destroy_other_sessions()`, `destroy_all_sessions()` and `drop_sessions()`) over verifiers and PHP session values,
+  so a session store can be replaced in part or whole; the raw token never reaches it.
 - Methods with default bodies on existing ports: `RequestValues::server` and `is_ssl`; `Passwords::check` and
   `needs_rehash`; `Redirects::redirect` (answering `Stop` when the request ended), `set_url_scheme`,
   `nocache_headers` and `force_ssl_admin`; `Urls::lostpassword_url` and `login_url_for`; `Sites::network` (a

@@ -53,7 +53,8 @@
 //!   [`AuthCookieParser`], [`AuthCookieSetter`], [`AuthCookieClearer`] and [`AuthRedirect`] are pluggable.php's
 //!   `wp_authenticate()`, `wp_logout()`, auth-cookie functions and `auth_redirect()` as ports PHP may rebind;
 //!   [`ResponseCookies`] sets a [`SetCookie`] through PHP's `setcookie()`; [`ApplicationPasswordLookup`] asks whether
-//!   an application password still exists. [`RequestValues`], [`Passwords`], [`Redirects`] ([`Stop`]), [`Urls`],
+//!   an application password still exists. [`SessionManager`] is `WP_Session_Tokens`' storage methods, the port a
+//!   session store implements. [`RequestValues`], [`Passwords`], [`Redirects`] ([`Stop`]), [`Urls`],
 //!   [`Sites`] ([`Network`]) and [`Constants`] gain `$_SERVER`, `is_ssl()`, `wp_check_password()`,
 //!   `wp_password_needs_rehash()`, `wp_redirect()` and `exit`, `set_url_scheme()`, `nocache_headers()`,
 //!   `force_ssl_admin()`, `wp_lostpassword_url()`, `wp_login_url()`, `get_network()`, `is_subdomain_install()` and
@@ -77,8 +78,8 @@ mod users;
 pub use auth::{
     ApplicationPasswordLookup, AuthCookieClearer, AuthCookieGenerator, AuthCookieParser,
     AuthCookieSetter, AuthCookieValidator, AuthFailure, AuthRedirect, Authentication,
-    Authenticator, ChangeSet, Credentials, Logout, SessionChanges, SessionClaims, SessionMethod,
-    SessionTokens, SignedIn, TokenIssueError, TokenRejected, WpSession,
+    Authenticator, ChangeSet, Credentials, Logout, SessionChanges, SessionClaims, SessionManager,
+    SessionMethod, SessionTokens, SignedIn, TokenIssueError, TokenRejected, WpSession,
 };
 pub use avatars::Avatars;
 pub use capabilities::{
@@ -100,10 +101,10 @@ pub use keys::{
     META_REGISTRATION, MICROTIME, NEW_USER_NOTIFICATION, NONCE_CREATOR, NONCE_TICK, NONCE_VERIFIER,
     NONCES, NOTICES, OBJECT_META, PASSWORD_RESET, PASSWORD_SETTER, PASSWORDS, REDIRECTS,
     REQUEST_VALUES, RESPONSE_COOKIES, ROLE_STORE, ROLE_WRITES, ROLES, SALT_SOURCE, SESSION_CHANGES,
-    SESSION_TOKEN_SOURCE, SESSION_TOKENS, SITES, SQL_TEXT, TRANSLATOR, URLS, USER_BY_FIELD,
-    USER_BY_ID, USER_CACHE_WARMER, USER_COUNTS, USER_LOOKUP, USER_POSTS, USER_PROFILES,
-    USER_QUERIES, USER_QUERY_CLAUSES, USER_QUERY_POSTS, USER_REPOSITORY, USER_SESSIONS,
-    USER_WRITES, USERS,
+    SESSION_MANAGER, SESSION_TOKEN_SOURCE, SESSION_TOKENS, SITES, SQL_TEXT, TRANSLATOR, URLS,
+    USER_BY_FIELD, USER_BY_ID, USER_CACHE_WARMER, USER_COUNTS, USER_LOOKUP, USER_POSTS,
+    USER_PROFILES, USER_QUERIES, USER_QUERY_CLAUSES, USER_QUERY_POSTS, USER_REPOSITORY,
+    USER_SESSIONS, USER_WRITES, USERS,
 };
 pub use names::{RoleName, SiteId, UserId};
 pub use nonces::{

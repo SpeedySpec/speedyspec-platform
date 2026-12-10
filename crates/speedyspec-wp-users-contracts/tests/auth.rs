@@ -8,8 +8,8 @@ use speedyspec_wp_users_contracts::{
     AUTH_COOKIE_SETTER, AUTH_COOKIE_VALIDATOR, AUTH_REDIRECT, AUTHENTICATOR,
     ApplicationPasswordLookup, AuthCookieClearer, AuthCookieGenerator, AuthCookieParser,
     AuthCookieSetter, AuthCookieValidator, AuthRedirect, Authenticator, Constants, LOGOUT, Logout,
-    Passwords, RESPONSE_COOKIES, Redirects, RequestValues, ResponseCookies, SetCookie, Sites, Urls,
-    UserError, UserId,
+    Passwords, RESPONSE_COOKIES, Redirects, RequestValues, ResponseCookies, SESSION_MANAGER,
+    SessionManager, SetCookie, Sites, Urls, UserError, UserId,
 };
 
 #[test]
@@ -36,6 +36,7 @@ fn auth_keys_are_stable() {
         APPLICATION_PASSWORD_LOOKUP,
         "SpeedySpec\\WpUsers\\ApplicationPasswordLookup"
     );
+    assert_eq!(SESSION_MANAGER, "SpeedySpec\\WpUsers\\SessionManager");
 }
 
 fn cookie() -> SetCookie {
@@ -149,6 +150,37 @@ impl ApplicationPasswordLookup for Stub {
     }
 }
 
+impl SessionManager for Stub {
+    fn get_sessions(&self, _user: UserId) -> Result<PhpValue, UserError> {
+        Ok(PhpValue::Array(Vec::new()))
+    }
+
+    fn get_session(&self, _user: UserId, _verifier: &str) -> Result<Option<PhpValue>, UserError> {
+        Ok(None)
+    }
+
+    fn update_session(
+        &self,
+        _user: UserId,
+        _verifier: &str,
+        _session: Option<PhpValue>,
+    ) -> Result<(), UserError> {
+        Ok(())
+    }
+
+    fn destroy_other_sessions(&self, _user: UserId, _verifier: &str) -> Result<(), UserError> {
+        Ok(())
+    }
+
+    fn destroy_all_sessions(&self, _user: UserId) -> Result<(), UserError> {
+        Ok(())
+    }
+
+    fn drop_sessions(&self) -> Result<(), UserError> {
+        Ok(())
+    }
+}
+
 #[test]
 fn traits_are_object_safe() {
     let _: Box<dyn AuthCookieGenerator> = Box::new(Stub);
@@ -161,6 +193,7 @@ fn traits_are_object_safe() {
     let _: Box<dyn AuthRedirect> = Box::new(Stub);
     let _: Box<dyn ResponseCookies> = Box::new(Stub);
     let _: Box<dyn ApplicationPasswordLookup> = Box::new(Stub);
+    let _: Box<dyn SessionManager> = Box::new(Stub);
 }
 
 /// Each existing port with only its required methods, so the new ones answer their defaults.
