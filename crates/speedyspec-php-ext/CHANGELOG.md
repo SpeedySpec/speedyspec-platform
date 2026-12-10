@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.2.6](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-php-ext-v0.2.5...speedyspec-php-ext-v0.2.6) (2026-12-10)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * speedyspec-php bumped from 0.9.0 to 0.9.1
+
+## [0.2.5](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-php-ext-v0.2.4...speedyspec-php-ext-v0.2.5) (2026-12-09)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * speedyspec-php bumped from 0.8.4 to 0.9.0
+
 ## [0.2.4](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-php-ext-v0.2.3...speedyspec-php-ext-v0.2.4) (2026-12-03)
 
 

@@ -1,6 +1,6 @@
 [package]
 name = "speedyspec-php"
-version = "0.8.4"
+version = "0.9.1"
 description = "Embedded, statically linked PHP interpreter for speedyspec."
 edition.workspace = true
 rust-version.workspace = true
@@ -32,7 +32,7 @@ embed = ["ext-php-rs/embed"]
 # ext-php-rs's `embed` feature links libphp and exposes the SAPI and engine entry points. It comes only through this
 # crate's `embed` feature (on by default), so docs.rs, whose ext-php-rs stub bindings have no embed symbols, can build
 # the docs without it.
-ext-php-rs = { version = "=0.16.5" }
+ext-php-rs = { version = "=0.17.0" }
 # The hook contract only; the backend is chosen by whoever boots PHP.
 speedyspec-hooks = { path = "../speedyspec-hooks", version = "0.2.1" }
 
