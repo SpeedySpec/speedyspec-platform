@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.1.1](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-live-contracts-v0.1.0...speedyspec-live-contracts-v0.1.1) (2026-12-10)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * speedyspec-admin-contracts bumped from 0.3.0 to 0.4.0
+
 ## [0.1.0](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-live-contracts-v0.1.0...speedyspec-live-contracts-v0.1.0) (2026-12-07)
 
 

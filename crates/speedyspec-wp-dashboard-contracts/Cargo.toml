@@ -22,5 +22,5 @@ seam = "dashboard"
 role = "contracts"
 
 [dependencies]
-speedyspec-admin-contracts = { path = "../speedyspec-admin-contracts", version = "0.3.0" }
+speedyspec-admin-contracts = { path = "../speedyspec-admin-contracts", version = "0.4.0" }
 speedyspec-operation-contracts = { path = "../speedyspec-operation-contracts", version = "0.2.0" }

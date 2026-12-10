@@ -1,6 +1,6 @@
 [package]
 name = "speedyspec-live-contracts"
-version = "0.1.0"
+version = "0.1.1"
 description = "The admin API's live transports: JSON-RPC 2.0 values and the runtime's dispatch and guard ports."
 edition.workspace = true
 rust-version.workspace = true
@@ -23,6 +23,6 @@ role = "contracts"
 
 [dependencies]
 indexmap = "2"
-speedyspec-admin-contracts = { path = "../speedyspec-admin-contracts", version = "0.3.0" }
+speedyspec-admin-contracts = { path = "../speedyspec-admin-contracts", version = "0.4.0" }
 speedyspec-operation-contracts = { path = "../speedyspec-operation-contracts", version = "0.2.0" }
 speedyspec-rest-contracts = { path = "../speedyspec-rest-contracts", version = "0.4.0" }

@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.1.3](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-wp-tokens-contracts-v0.1.2...speedyspec-wp-tokens-contracts-v0.1.3) (2026-12-10)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * speedyspec-wp-users-contracts bumped from 0.7.0 to 0.8.0
+
 ## [0.1.2](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-wp-tokens-contracts-v0.1.1...speedyspec-wp-tokens-contracts-v0.1.2) (2026-12-08)
 
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.13.0](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-compat-v0.12.2...speedyspec-compat-v0.13.0) (2026-12-10)
+
+
+### Features
+
+* **users-contracts:** sessions, auth cookies and sign-in ports (users port, phase 7) ([#85](https://github.com/SpeedySpec/speedyspec-platform/issues/85)) ([79c78c0](https://github.com/SpeedySpec/speedyspec-platform/commit/79c78c0eca155fe1c79529ada6a3ed87004154fd))
+
 ## [0.12.2](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-compat-v0.12.1...speedyspec-compat-v0.12.2) (2026-12-10)
 
 
