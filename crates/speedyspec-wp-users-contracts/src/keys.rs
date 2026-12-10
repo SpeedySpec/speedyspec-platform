@@ -141,3 +141,23 @@ pub const APPLICATION_PASSWORDS: &str = "SpeedySpec\\WpUsers\\ApplicationPasswor
 pub const PASSWORD_RESET: &str = "SpeedySpec\\WpUsers\\PasswordReset";
 /// [`RoleWrites`](crate::RoleWrites).
 pub const ROLE_WRITES: &str = "SpeedySpec\\WpUsers\\RoleWrites";
+/// `wp_generate_auth_cookie()` ([`AuthCookieGenerator`](crate::AuthCookieGenerator)).
+pub const AUTH_COOKIE_GENERATOR: &str = "SpeedySpec\\WpUsers\\AuthCookieGenerator";
+/// `wp_parse_auth_cookie()` ([`AuthCookieParser`](crate::AuthCookieParser)).
+pub const AUTH_COOKIE_PARSER: &str = "SpeedySpec\\WpUsers\\AuthCookieParser";
+/// `wp_validate_auth_cookie()` ([`AuthCookieValidator`](crate::AuthCookieValidator)).
+pub const AUTH_COOKIE_VALIDATOR: &str = "SpeedySpec\\WpUsers\\AuthCookieValidator";
+/// `wp_set_auth_cookie()` ([`AuthCookieSetter`](crate::AuthCookieSetter)).
+pub const AUTH_COOKIE_SETTER: &str = "SpeedySpec\\WpUsers\\AuthCookieSetter";
+/// `wp_clear_auth_cookie()` ([`AuthCookieClearer`](crate::AuthCookieClearer)).
+pub const AUTH_COOKIE_CLEARER: &str = "SpeedySpec\\WpUsers\\AuthCookieClearer";
+/// `wp_authenticate()` ([`Authenticator`](crate::Authenticator)).
+pub const AUTHENTICATOR: &str = "SpeedySpec\\WpUsers\\Authenticator";
+/// `wp_logout()` ([`Logout`](crate::Logout)).
+pub const LOGOUT: &str = "SpeedySpec\\WpUsers\\Logout";
+/// `auth_redirect()` ([`AuthRedirect`](crate::AuthRedirect)).
+pub const AUTH_REDIRECT: &str = "SpeedySpec\\WpUsers\\AuthRedirect";
+/// PHP's `setcookie()` ([`ResponseCookies`](crate::ResponseCookies)).
+pub const RESPONSE_COOKIES: &str = "SpeedySpec\\WpUsers\\ResponseCookies";
+/// [`ApplicationPasswordLookup`](crate::ApplicationPasswordLookup).
+pub const APPLICATION_PASSWORD_LOOKUP: &str = "SpeedySpec\\WpUsers\\ApplicationPasswordLookup";

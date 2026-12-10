@@ -132,6 +132,14 @@ pub trait Constants {
         let _ = name;
         Ok(None)
     }
+
+    /// `define( $name, $value )` when `! defined( $name )`, as `wp_cookie_constants()` and `ms_cookie_constants()`
+    /// define the cookie constants (default-constants.php L243-L341, ms-default-constants.php L52-L91): `true` when
+    /// it defined the constant, `false` when it was already defined. Defaults to `false`, nothing defined.
+    fn define(&self, name: &str, value: &PhpValue) -> Result<bool, UserError> {
+        let _ = (name, value);
+        Ok(false)
+    }
 }
 
 /// The site and network, for multisite.
@@ -209,6 +217,28 @@ pub trait Sites {
     fn current_network_id(&self) -> Result<u64, UserError> {
         Ok(1)
     }
+
+    /// `get_network()` with no argument (ms-network.php L23-L51): the current network's facts, which
+    /// `ms_cookie_constants()` reads. Defaults to `None`, no network.
+    fn network(&self) -> Result<Option<Network>, UserError> {
+        Ok(None)
+    }
+
+    /// `is_subdomain_install()` (ms-load.php L18-L24). Defaults to `false`.
+    fn is_subdomain_install(&self) -> Result<bool, UserError> {
+        Ok(false)
+    }
+}
+
+/// What `ms_cookie_constants()` reads from `get_network()`'s `WP_Network` (ms-default-constants.php L52-L91).
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct Network {
+    /// `$network->path`.
+    pub path: String,
+    /// `$network->domain`.
+    pub domain: String,
+    /// `$network->cookie_domain`.
+    pub cookie_domain: String,
 }
 
 /// The users themselves, until the users port reads them natively.

@@ -41,6 +41,19 @@ impl fmt::Debug for Redacted {
     }
 }
 
+/// Overwrites the secret with zeros before its memory is freed, so a freed hash or key isn't left behind for a later
+/// allocation to read. Volatile writes, so the compiler cannot drop them as dead stores; the crate takes no
+/// dependency (such as `zeroize`) for this.
+impl Drop for Redacted {
+    fn drop(&mut self) {
+        for byte in self.0.iter_mut() {
+            // SAFETY: `byte` is a valid, aligned, exclusive reference into the vector's initialised bytes.
+            unsafe { std::ptr::write_volatile(byte, 0) };
+        }
+        std::sync::atomic::compiler_fence(std::sync::atomic::Ordering::SeqCst);
+    }
+}
+
 /// One `wp_users` row (schema.php L192-L227): bytes, as `$wpdb` reads them, with the multisite columns where the
 /// table has them and any column a plugin added. A plain value: it knows nothing about where it is stored.
 #[derive(Debug, Clone, PartialEq, Eq)]
