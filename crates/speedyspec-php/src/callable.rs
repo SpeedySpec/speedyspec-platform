@@ -179,17 +179,19 @@ impl Callable {
                     _ => resolve(callable_ptr, cache, now),
                 };
                 let result = fcc.as_mut().map(|fcc| {
-                    let mut fci = zend_fcall_info {
-                        size: std::mem::size_of::<zend_fcall_info>(),
-                        // Left empty: the cache names the function, and zend_call_function releases a string it
-                        // finds here (a borrowed view of the callable would lose a reference on every call).
-                        function_name: Zval::new(),
-                        retval: retval_ptr,
-                        params: params_ptr,
-                        object: fcc.object,
-                        param_count: count,
-                        named_params: ptr::null_mut(),
-                    };
+                    // Zeroed first, so fields a PHP version adds (the docs.rs bindings carry `consumed_args`) start
+                    // empty whichever headers ext-php-rs was built against.
+                    // All-zero is a valid zend_fcall_info: a C struct of integers, pointers and an undef zval.
+                    let mut fci: zend_fcall_info = std::mem::zeroed();
+                    fci.size = std::mem::size_of::<zend_fcall_info>();
+                    // Left empty: the cache names the function, and zend_call_function releases a string it finds
+                    // here (a borrowed view of the callable would lose a reference on every call).
+                    fci.function_name = Zval::new();
+                    fci.retval = retval_ptr;
+                    fci.params = params_ptr;
+                    fci.object = fcc.object;
+                    fci.param_count = count;
+                    fci.named_params = ptr::null_mut();
                     zend_call_function(&raw mut fci, fcc) == ZEND_RESULT_CODE_SUCCESS
                 });
                 if installed {
