@@ -321,6 +321,10 @@ pub fn replay_for(area: &str, multisite: bool, runner: &mut dyn ScenarioRunner) 
 }
 
 /// Replays `catalogue` through `runner`, comparing each step to `fixture` exactly; at most one mismatch per scenario.
+///
+/// A break is a mismatch too when the scenario otherwise matches and the break was never needed: it is declared on a
+/// step (or field) that already matches WordPress, on a step the scenario doesn't have, or, naming no step, on a
+/// scenario none of whose steps differ. A stale break would hide a later regression, so it is reported to be removed.
 pub fn replay_with(
     catalogue: &Catalogue,
     fixture: &Fixture,
@@ -362,7 +366,22 @@ pub fn replay_with(
                 continue;
             }
         };
+        let declared: Vec<&Break> = breaks
+            .breaks
+            .iter()
+            .filter(|b| b.scenario == scenario.name)
+            .collect();
+        let mut needed = vec![false; declared.len()];
+        let mut failed = false;
         for step in 0..expected.len().max(actual.len()) {
+            let (full_want, full_got) = (expected.get(step), actual.get(step));
+            for (index, declared) in declared.iter().enumerate() {
+                if declared.step.is_none_or(|s| s == step)
+                    && break_needed(declared, breaks, &scenario.name, step, full_want, full_got)
+                {
+                    needed[index] = true;
+                }
+            }
             if breaks.allows_step(&scenario.name, step) {
                 continue;
             }
@@ -381,10 +400,59 @@ pub fn replay_with(
                 (None, _) => "the port ran a step WordPress did not".into(),
             };
             mismatches.push(mismatch(step, want, got, detail));
+            failed = true;
             break;
+        }
+        if failed {
+            continue;
+        }
+        if let Some(unused) = declared
+            .iter()
+            .zip(&needed)
+            .find_map(|(b, needed)| (!needed).then_some(*b))
+        {
+            let what = match &unused.field {
+                Some(field) => format!("field `{field}`"),
+                None => "the whole step".to_owned(),
+            };
+            let step = unused.step.unwrap_or(0);
+            mismatches.push(mismatch(
+                step,
+                expected.get(step),
+                actual.get(step),
+                format!(
+                    "breaks.json declares a break ({what}{}) where the port already matches WordPress: remove it",
+                    match unused.step {
+                        Some(_) => "",
+                        None => ", every step",
+                    }
+                ),
+            ));
         }
     }
     mismatches
+}
+
+/// Whether `declared`, a break on `scenario`'s step `step`, is needed there: without it, the step would differ.
+/// A break naming no field is needed when the steps differ at all; a break naming a field, when they differ once the
+/// step's other tolerated fields are taken out but that one is kept.
+fn break_needed(
+    declared: &Break,
+    breaks: &Breaks,
+    scenario: &str,
+    step: usize,
+    want: Option<&StepResult>,
+    got: Option<&StepResult>,
+) -> bool {
+    let Some(field) = declared.field.as_deref() else {
+        return want != got;
+    };
+    let others: Vec<&str> = breaks
+        .fields(scenario, step)
+        .into_iter()
+        .filter(|other| *other != field)
+        .collect();
+    want.map(|s| without_fields(s, &others)) != got.map(|s| without_fields(s, &others))
 }
 
 fn describe(want: &StepResult, got: &StepResult) -> String {

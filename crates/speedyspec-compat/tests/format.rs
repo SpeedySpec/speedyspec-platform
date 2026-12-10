@@ -208,6 +208,118 @@ fn a_field_break_tolerates_only_that_field() {
     );
 }
 
+/// The one mismatch `breaks` give against a clean replay: each break is declared on a step that already matches.
+fn stale(breaks: serde_json::Value) -> Vec<Mismatch> {
+    let breaks: Breaks = serde_json::from_value(breaks).unwrap();
+    replay_with(&catalogue(), &fixture(), &breaks, &mut Fake(vec![]))
+}
+
+#[test]
+fn a_break_on_a_step_that_already_matches_is_flagged() {
+    let mismatches = stale(json!({
+        "breaks": [ { "scenario": "one", "step": 1, "why": "no longer differs" } ]
+    }));
+    assert_eq!(mismatches.len(), 1, "{mismatches:?}");
+    assert_eq!(
+        (mismatches[0].scenario.as_str(), mismatches[0].step),
+        ("one", 1)
+    );
+    let text = mismatches[0].to_string();
+    assert!(
+        text.contains("breaks.json") && text.contains("already matches"),
+        "{text}"
+    );
+    // The same break, needed: no mismatch.
+    let breaks: Breaks = serde_json::from_value(json!({
+        "breaks": [ { "scenario": "one", "step": 1, "why": "differs" } ]
+    }))
+    .unwrap();
+    let mut differs = Fake(vec![("one", 1, json!("other"))]);
+    assert!(replay_with(&catalogue(), &fixture(), &breaks, &mut differs).is_empty());
+}
+
+#[test]
+fn a_field_break_on_a_field_that_already_matches_is_flagged() {
+    let mut fixture = fixture();
+    let recorded = [
+        report(json!("rows"), json!(1)),
+        report(json!("rows"), json!(2)),
+        report(json!("rows"), json!(3)),
+    ];
+    fixture
+        .results
+        .insert("one".into(), recorded.iter().cloned().map(result).collect());
+    let breaks: Breaks = serde_json::from_value(json!({
+        "breaks": [
+            { "scenario": "one", "step": 1, "field": "options", "why": "no rows are written" },
+            { "scenario": "one", "step": 1, "field": "result", "why": "no longer differs" }
+        ]
+    }))
+    .unwrap();
+    // `options` differs, `result` doesn't: the `result` break is flagged.
+    let mut only_options = Reports(vec![
+        recorded[0].clone(),
+        report(json!("none"), json!(2)),
+        recorded[2].clone(),
+    ]);
+    let mismatches = replay_with(&catalogue(), &fixture, &breaks, &mut only_options);
+    assert_eq!(mismatches.len(), 1, "{mismatches:?}");
+    assert_eq!(mismatches[0].step, 1);
+    assert!(
+        mismatches[0].detail.contains("`result`"),
+        "{}",
+        mismatches[0]
+    );
+    // Both differ: both are needed.
+    let mut both = Reports(vec![
+        recorded[0].clone(),
+        report(json!("none"), json!(9)),
+        recorded[2].clone(),
+    ]);
+    assert!(replay_with(&catalogue(), &fixture, &breaks, &mut both).is_empty());
+}
+
+#[test]
+fn a_scenario_break_no_step_needs_is_flagged() {
+    let mismatches = stale(json!({
+        "breaks": [ { "scenario": "two", "why": "no longer differs" } ]
+    }));
+    assert_eq!(mismatches.len(), 1, "{mismatches:?}");
+    assert_eq!(
+        (mismatches[0].scenario.as_str(), mismatches[0].step),
+        ("two", 0)
+    );
+    // A break on a step the scenario doesn't have is flagged too.
+    let mismatches = stale(json!({
+        "breaks": [ { "scenario": "two", "step": 4, "why": "the step was removed" } ]
+    }));
+    assert_eq!(
+        (mismatches.len(), mismatches[0].step),
+        (1, 4),
+        "{mismatches:?}"
+    );
+}
+
+#[test]
+fn a_real_mismatch_is_reported_before_a_stale_break() {
+    let breaks: Breaks = serde_json::from_value(json!({
+        "breaks": [ { "scenario": "one", "step": 0, "why": "no longer differs" } ]
+    }))
+    .unwrap();
+    let mut runner = Fake(vec![("one", 2, json!(false))]);
+    let mismatches = replay_with(&catalogue(), &fixture(), &breaks, &mut runner);
+    assert_eq!(
+        (mismatches.len(), mismatches[0].step),
+        (1, 2),
+        "{mismatches:?}"
+    );
+    assert!(
+        mismatches[0].detail.contains("returned"),
+        "{}",
+        mismatches[0]
+    );
+}
+
 #[test]
 fn without_fields_empties_members_and_removes_returned_keys() {
     let step = result(json!({ "options": 1, "log": 2 }));
