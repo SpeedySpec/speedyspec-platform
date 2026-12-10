@@ -126,7 +126,7 @@ pub trait Constants {
         Ok(false)
     }
 
-    /// `constant( $name )` when it is defined, as `wp_salt()` reads `AUTH_KEY` and its siblings (pluggable.php
+    /// `constant( $name )` when it is defined, as `wp_salt()` reads `AUTH_KEY` and its siblings (pluggable.php)
     /// L2594-L2707). Defaults to `None`, nothing defined.
     fn value(&self, name: &str) -> Result<Option<PhpValue>, UserError> {
         let _ = name;
@@ -171,6 +171,14 @@ pub trait Sites {
         self.blog_prefix(1)
     }
 
+    /// `is_user_spammy( $user )` (ms-functions.php) for a `WP_User`: its network `spam` flag, as
+    /// `wp_authenticate_spam_check()` reads it on multisite. Defaults to `false`, as on a single
+    /// site, where no user is flagged.
+    fn is_user_spammy(&self, user: &HookValue) -> Result<bool, UserError> {
+        let _ = user;
+        Ok(false)
+    }
+
     /// `switch_to_blog( $site )`: `true` when it switched. Defaults to `false`, no switch.
     ///
     /// `site` is the caller's value as it is, never turned into an int: WordPress compares it with the current site
@@ -212,7 +220,7 @@ pub trait Sites {
         Ok(false)
     }
 
-    /// `get_current_network_id()` (load.php L1534-L1546), which `wp_salt()` reads on multisite (pluggable.php
+    /// `get_current_network_id()` (load.php L1534-L1546), which `wp_salt()` reads on multisite (pluggable.php)
     /// L2594-L2707). Defaults to `1`, the one network of a single site.
     fn current_network_id(&self) -> Result<u64, UserError> {
         Ok(1)

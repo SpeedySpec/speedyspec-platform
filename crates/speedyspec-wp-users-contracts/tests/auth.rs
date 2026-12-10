@@ -7,9 +7,9 @@ use speedyspec_wp_users_contracts::{
     APPLICATION_PASSWORD_LOOKUP, AUTH_COOKIE_CLEARER, AUTH_COOKIE_GENERATOR, AUTH_COOKIE_PARSER,
     AUTH_COOKIE_SETTER, AUTH_COOKIE_VALIDATOR, AUTH_REDIRECT, AUTHENTICATOR,
     ApplicationPasswordLookup, AuthCookieClearer, AuthCookieGenerator, AuthCookieParser,
-    AuthCookieSetter, AuthCookieValidator, AuthRedirect, Authenticator, Constants, LOGOUT, Logout,
-    Passwords, RESPONSE_COOKIES, Redirects, RequestValues, ResponseCookies, SESSION_MANAGER,
-    SessionManager, SetCookie, Sites, Urls, UserError, UserId,
+    AuthCookieSetter, AuthCookieValidator, AuthRedirect, Authenticator, Constants, ErrorObjects,
+    LOGOUT, Logout, Passwords, RESPONSE_COOKIES, Redirects, RequestValues, ResponseCookies,
+    SESSION_MANAGER, SessionManager, SetCookie, Sites, Urls, UserError, UserId, UserProfiles,
 };
 
 #[test]
@@ -281,6 +281,47 @@ impl Sites for Minimal {
     }
 }
 
+impl ErrorObjects for Minimal {
+    fn new_error(&self) -> Result<HookValue, UserError> {
+        Ok(HookValue::Null)
+    }
+    fn add(
+        &self,
+        _error: &HookValue,
+        _code: &str,
+        _message: &PhpValue,
+        _data: &PhpValue,
+    ) -> Result<(), UserError> {
+        Ok(())
+    }
+    fn has_errors(&self, _error: &HookValue) -> Result<bool, UserError> {
+        Ok(false)
+    }
+    fn is_error(&self, _value: &HookValue) -> Result<bool, UserError> {
+        Ok(false)
+    }
+}
+
+impl UserProfiles for Minimal {
+    fn user_locale(&self, _user: UserId) -> Result<String, UserError> {
+        Ok(String::new())
+    }
+    fn avatar_url(&self, _user: UserId) -> Result<String, UserError> {
+        Ok(String::new())
+    }
+    fn user_setting(&self, _user: UserId, _name: &str) -> Result<Option<String>, UserError> {
+        Ok(None)
+    }
+    fn set_user_setting(
+        &self,
+        _user: UserId,
+        _name: &str,
+        _value: Option<&str>,
+    ) -> Result<bool, UserError> {
+        Ok(false)
+    }
+}
+
 impl Constants for Minimal {
     fn is_true(&self, _name: &str) -> Result<bool, UserError> {
         Ok(false)
@@ -330,4 +371,17 @@ fn defaults_are_neutral() {
 
     // Nothing defined.
     assert!(!Constants::define(&Minimal, "COOKIEHASH", &empty()).unwrap());
+
+    // The sign-in steps' outside calls: an error with no code, nobody spammy, not in an admin screen, no option.
+    assert_eq!(
+        ErrorObjects::error_code(&Minimal, &HookValue::Null).unwrap(),
+        empty()
+    );
+    assert!(!Sites::is_user_spammy(&Minimal, &HookValue::Null).unwrap());
+    assert!(!RequestValues::is_blog_admin(&Minimal).unwrap());
+    assert!(!RequestValues::is_network_admin(&Minimal).unwrap());
+    assert_eq!(
+        UserProfiles::user_option(&Minimal, "use_ssl", &PhpValue::Int(1)).unwrap(),
+        PhpValue::Bool(false)
+    );
 }

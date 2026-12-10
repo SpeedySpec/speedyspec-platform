@@ -140,6 +140,14 @@ pub trait ErrorObjects {
     fn has_errors(&self, error: &HookValue) -> Result<bool, UserError>;
     /// `is_wp_error( $value )`.
     fn is_error(&self, value: &HookValue) -> Result<bool, UserError>;
+
+    /// `$error->get_error_code()` (class-wp-error.php): the first code, `''` when there is none, as
+    /// `wp_authenticate()` reads it to decide on `wp_login_failed`. Defaults to `''`, an error
+    /// with no code.
+    fn error_code(&self, error: &HookValue) -> Result<PhpValue, UserError> {
+        let _ = error;
+        Ok(PhpValue::Str(Vec::new()))
+    }
 }
 
 /// The request's superglobals and globals `register_new_user()` and `send_confirmation_on_profile_email()` read
@@ -168,11 +176,22 @@ pub trait RequestValues {
         Ok(false)
     }
 
-    /// `$_REQUEST[ $key ]`, as `check_admin_referer()` and `check_ajax_referer()` read the nonce (pluggable.php
+    /// `$_REQUEST[ $key ]`, as `check_admin_referer()` and `check_ajax_referer()` read the nonce (pluggable.php)
     /// L1380-L1464). Defaults to `None`, unset.
     fn request(&self, key: &str) -> Result<Option<PhpValue>, UserError> {
         let _ = key;
         Ok(None)
+    }
+
+    /// `is_blog_admin()` (load.php): whether this request is a site's admin screen, as
+    /// `wp_validate_logged_in_cookie()` reads it. Defaults to `false`, not an admin screen.
+    fn is_blog_admin(&self) -> Result<bool, UserError> {
+        Ok(false)
+    }
+
+    /// `is_network_admin()` (load.php): whether this request is the network admin. Defaults to `false`.
+    fn is_network_admin(&self) -> Result<bool, UserError> {
+        Ok(false)
     }
 }
 
