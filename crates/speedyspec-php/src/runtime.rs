@@ -399,7 +399,9 @@ impl Php {
                     // SAFETY: SG() during the request; PHP sends whatever code is set when the headers go out.
                     unsafe {
                         let sg = &raw mut ext_php_rs::ffi::sapi_globals;
-                        if (*sg).headers_sent == 0 {
+                        // Default is "not sent" whether the headers declare the flag an integer or (as the
+                        // docs.rs bindings do) a bool.
+                        if (*sg).headers_sent == Default::default() {
                             (*sg).sapi_headers.http_response_code = 500;
                         }
                     }
