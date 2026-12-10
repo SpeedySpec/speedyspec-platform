@@ -15,7 +15,10 @@ pub trait Comments {
     /// `wp_count_comments($post_id)`, after its filter; `None` counts the whole site.
     fn counts(&self, post_id: Option<u64>) -> Result<CommentCounts, CommentError>;
 
-    /// `get_comments( array( 'fields' => 'ids' ) + $query )`.
+    /// `get_comments( $query )` with the caller's query exactly as the reference writes it (so `pre_get_comments`
+    /// callbacks see the same query), answered as the ids of what it finds: the comment edit's subtree check passes
+    /// `fields => ids` itself; the Dashboard's Recent Comments passes `number`, `offset` and `status` only and reads
+    /// the `WP_Comment` objects.
     fn ids(&self, query: PhpValue) -> Result<Vec<u64>, CommentError>;
 
     /// `get_comments( array( 'count' => true ) + $query )`.

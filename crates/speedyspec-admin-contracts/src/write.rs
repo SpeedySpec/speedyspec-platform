@@ -80,7 +80,8 @@ pub trait BulkActions {
     /// `wp_admin_bulk_in_screen( $screen_id, $run, $query, $hook_name )` itself: enters the classic screen
     /// (`current_screen` fires), runs `run`, restores. `run` applies the plugin filter only by calling
     /// [`BulkHandlers::apply`], so core actions run in the screen without the filter, as the reference. The
-    /// redirect captured from a handler wins over `result`; `Err` only when the screen could not be entered
+    /// redirect captured from a handler wins over a value `run` returned, not over a failure that would have thrown
+    /// (the reference's `try`/`finally` has no `catch`); `Err` only when the screen could not be entered
     /// (`ss_admin_screen_failed`).
     ///
     /// `query` is ordered (a slice), unlike [`BulkActions::run`], which keeps its `BTreeMap`; `run` is
@@ -96,7 +97,8 @@ pub trait BulkActions {
 
 /// The isolated `handle_bulk_actions-{screen}` (or `hook_name`) filter, applied inside [`BulkActions::in_screen`].
 pub trait BulkHandlers {
-    /// Applies the filter with `args`. A `WP_Error` return is `Err(Handler { .. })`.
+    /// Applies the filter with `args`. A `WP_Error` return is `Err(Handler { .. })` with its code, its message and its
+    /// data's `status`, else 400 (as `_wp_admin_rest_text_error()` gives it).
     fn apply(&self, args: &[Value]) -> Result<Value, AdminError>;
 }
 
@@ -105,7 +107,7 @@ pub trait BulkHandlers {
 pub struct BulkRun {
     /// What the closure returned.
     pub result: Result<Value, AdminError>,
-    /// The redirect captured from a handler; it wins over `result`.
+    /// The redirect captured from a handler; it wins over an `Ok` result, never over an `Err` one.
     pub redirect: Option<String>,
 }
 

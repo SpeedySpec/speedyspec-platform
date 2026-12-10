@@ -54,7 +54,8 @@ pub enum ListPart {
     Columns,
     /// A named part an area plan adds. The plan that requests it documents it: the terms plan (7B) names
     /// `parentRow`; the comments, links and media plan (7C) names `caption`, `classes`, `bulkActions`, `filters`,
-    /// `search`, `screenOptions`, `extra`, `bubble`, `commentStatus` and `mode`.
+    /// `search`, `screenOptions`, `extra`, `bubble`, `commentStatus` and `mode`, and the Comments list's `title`,
+    /// `author`, `menuCounts`, `messages`, `heading`, `replyForm` and `hotkeys`.
     Extra(String),
 }
 
