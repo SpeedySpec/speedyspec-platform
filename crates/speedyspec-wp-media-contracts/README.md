@@ -16,6 +16,10 @@ Part of the [SpeedySpec platform](https://github.com/SpeedySpec/speedyspec-platf
 - `ProbeLimits` and `Limit`: what a read may cost; `ReadError`.
 - Ports for content sniffing, tag sanitizing and time parsing.
 - `SiteIcons` (bound under `SITE_ICONS`): the site icon's URL and alt text, for the settings screens.
+- `AttachmentWrites` (bound under `ATTACHMENT_WRITES`): deleting, re-parenting and trashing attachments for the admin.
+  It and posts-contracts `Uploads::delete_attachment` front the same `wp_delete_attachment()`; one implementation can
+  serve both.
+- `Uploads` (bound under `UPLOADS`): `media_handle_upload()` and the attachment lookups of `async-upload.php`.
 
 ## Install
 
@@ -45,7 +49,7 @@ assert_eq!(limits.deadline, Duration::from_secs(5));
 
 The FFmpeg-backed reader in speedyspec-server implements `MediaReader`. See the guide's media seam.
 
-**Ports:** `ContentSniffer`, `MediaReader`, `TagSanitizer`, `TimeParser`. **Container keys:** `MEDIA_READER`.
+**Ports:** `ContentSniffer`, `MediaReader`, `TagSanitizer`, `TimeParser`. **Container keys:** `MEDIA_READER`, `SITE_ICONS`, `ATTACHMENT_WRITES`, `UPLOADS`.
 
 ## Versioning
 

@@ -67,5 +67,9 @@
   "crates/speedyspec-live-contracts": "0.1.0",
   "crates/speedyspec-admin-journal-contracts": "0.1.0",
   "crates/speedyspec-wp-privacy-contracts": "0.1.0",
-  "crates/speedyspec-wp-settings-contracts": "0.1.0"
+  "crates/speedyspec-wp-settings-contracts": "0.1.0",
+  "crates/speedyspec-wp-list-tables-contracts": "0.1.0",
+  "crates/speedyspec-wp-dashboard-contracts": "0.1.0",
+  "crates/speedyspec-wp-comments-contracts": "0.1.0",
+  "crates/speedyspec-wp-links-contracts": "0.1.0"
 }

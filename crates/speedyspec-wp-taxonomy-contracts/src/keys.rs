@@ -22,3 +22,7 @@ pub const DEFAULT_TERMS: &str = "SpeedySpec\\WpTaxonomy\\DefaultTerms";
 pub const ATTACHMENTS: &str = "SpeedySpec\\WpTaxonomy\\Attachments";
 /// [`TermChoices`](crate::TermChoices).
 pub const TERM_CHOICES: &str = "SpeedySpec\\WpTaxonomy\\TermChoices";
+/// [`Terms`](crate::Terms).
+pub const TERMS: &str = "SpeedySpec\\WpTaxonomy\\Terms";
+/// [`TermWrites`](crate::TermWrites).
+pub const TERM_WRITES: &str = "SpeedySpec\\WpTaxonomy\\TermWrites";

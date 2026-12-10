@@ -1955,6 +1955,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "speedyspec-wp-comments-contracts"
+version = "0.1.0"
+dependencies = [
+ "speedyspec-php-serialize",
+]
+
+[[package]]
 name = "speedyspec-wp-cron-contracts"
 version = "0.5.1"
 dependencies = [
@@ -1964,6 +1971,14 @@ dependencies = [
 [[package]]
 name = "speedyspec-wp-crypto-contracts"
 version = "0.6.0"
+
+[[package]]
+name = "speedyspec-wp-dashboard-contracts"
+version = "0.1.0"
+dependencies = [
+ "speedyspec-admin-contracts",
+ "speedyspec-operation-contracts",
+]
 
 [[package]]
 name = "speedyspec-wp-db-contracts"
@@ -2074,6 +2089,20 @@ dependencies = [
  "memchr",
  "speedyspec-wp-html-syntax",
  "speedyspec-wp-kses-contracts",
+]
+
+[[package]]
+name = "speedyspec-wp-links-contracts"
+version = "0.1.0"
+dependencies = [
+ "speedyspec-php-serialize",
+]
+
+[[package]]
+name = "speedyspec-wp-list-tables-contracts"
+version = "0.1.0"
+dependencies = [
+ "speedyspec-operation-contracts",
 ]
 
 [[package]]

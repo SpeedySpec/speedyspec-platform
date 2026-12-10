@@ -20,12 +20,13 @@ mod names;
 mod ports;
 mod source;
 mod state;
+mod terms;
 
 pub use choices::{TermChoice, TermChoices};
 pub use error::{TaxonomyError, TermError};
 pub use keys::{
     ATTACHMENTS, DEFAULT_TERMS, FORMATTING, NOTICES, REQUEST_CONTEXT, REST_CONTROLLERS, REWRITE,
-    TAXONOMIES, TERM_CHOICES, THEME_SUPPORTS, TRANSLATOR,
+    TAXONOMIES, TERM_CHOICES, TERM_WRITES, TERMS, THEME_SUPPORTS, TRANSLATOR,
 };
 pub use names::TaxonomyName;
 pub use ports::{
@@ -34,3 +35,6 @@ pub use ports::{
 };
 pub use source::{FieldRow, Taxonomies};
 pub use state::{PROPERTIES, TaxonomyObject, TaxonomyState};
+pub use terms::{
+    Term, TermDeleted, TermIds, TermLookup, TermRefusal, TermWriteError, TermWrites, Terms,
+};

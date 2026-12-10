@@ -7,6 +7,7 @@
 //! Patterns: Ports and Adapters (every trait here is a port; implementations live in speedyspec-server); Registry
 //! ([`PageRegistry`], [`RouteRegistry`]); Composite ([`MenuTree`] of [`MenuEntry`]).
 
+mod answers;
 mod classic;
 mod error;
 mod ids;
@@ -20,6 +21,7 @@ mod screen;
 mod unavailable;
 mod write;
 
+pub use answers::{AnswerBuilders, AnswerFamily, BuiltAnswer, CoreBuilder};
 pub use classic::{
     CapturedOutput, ClassicAdmin, ClassicEnvironment, FormPost, Interrupted, ScreenEntry,
     ScreenScope,
@@ -37,7 +39,9 @@ pub use registry::{PageRegistry, Registrar, RouteRegistry};
 pub use route::{AdminCall, AdminReply, AdminRoute, PlainRouteHandler, RouteHandler};
 pub use screen::{CapturedAsset, CapturedAssets, ScreenRender};
 pub use unavailable::{UNAVAILABLE_CODE, UNAVAILABLE_MESSAGE, unavailable_reply, with_unavailable};
-pub use write::{BulkActions, BulkOutcome, PrivacyStep, StepEnd, WriteScope};
+pub use write::{
+    BulkActions, BulkHandlers, BulkOutcome, BulkRun, DieCapture, PrivacyStep, StepEnd, WriteScope,
+};
 
 /// The admin API's REST namespace.
 pub const NAMESPACE: &str = "ss-admin-api/v1";
