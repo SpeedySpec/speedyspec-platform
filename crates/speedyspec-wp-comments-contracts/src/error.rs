@@ -2,6 +2,8 @@
 
 use std::fmt;
 
+use speedyspec_php_serialize::PhpValue;
+
 /// A failure a comments operation cannot hide.
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
@@ -27,10 +29,11 @@ impl fmt::Display for CommentError {
 impl std::error::Error for CommentError {}
 
 /// What a comment write reports: the `WP_Error` it returned, or a failure it could not hide.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq)]
 #[non_exhaustive]
 pub enum CommentWriteError {
-    /// A `WP_Error` a write returned: its code, message and data `status` when it has one.
+    /// A `WP_Error` a write returned: its code, message, data `status` when it has one, and the data itself (a
+    /// route that adds its own status with `WP_Error::add_data()` answers the old data as `additional_data`).
     Refused {
         /// The `WP_Error` code.
         code: String,
@@ -38,6 +41,8 @@ pub enum CommentWriteError {
         message: String,
         /// The `status` key of the error's data, when it has one.
         status: Option<u16>,
+        /// The error's data under its code, as `get_error_data()` gives it (`Null` when it has none).
+        data: PhpValue,
     },
     /// The write could not run.
     Failed(CommentError),

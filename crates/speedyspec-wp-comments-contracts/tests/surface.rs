@@ -44,7 +44,8 @@ fn the_errors_display_and_compare() {
     let refused = CommentWriteError::Refused {
         code: "comment_duplicate".to_owned(),
         message: "Duplicate comment detected.".to_owned(),
-        status: Some(409),
+        status: None,
+        data: speedyspec_php_serialize::PhpValue::Int(409),
     };
     assert_eq!(refused.clone(), refused);
     assert!(refused.to_string().contains("comment_duplicate"));
