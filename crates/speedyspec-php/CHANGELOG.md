@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.1](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-php-v0.9.0...speedyspec-php-v0.9.1) (2026-12-10)
+
+
+### Bug Fixes
+
+* **php:** build the docs against ext-php-rs 0.17's docs.rs bindings ([#83](https://github.com/SpeedySpec/speedyspec-platform/issues/83)) ([f6eaf33](https://github.com/SpeedySpec/speedyspec-platform/commit/f6eaf3320d0304e82cf385eb489640ab90a4bdc8))
+
 ## [0.9.0](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-php-v0.8.4...speedyspec-php-v0.9.0) (2026-12-09)
 
 
