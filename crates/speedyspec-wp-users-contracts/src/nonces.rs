@@ -79,13 +79,43 @@ pub trait HashHmac {
 }
 
 /// `admin_url()` (link-template.php L3606-L3608) and `wp_get_referer()` (functions.php L2014-L2029), which
-/// `check_admin_referer()` compares (pluggable.php L1385-L1386). Phase 7 adds the methods `auth_redirect()` needs.
+/// `check_admin_referer()` compares (pluggable.php L1385-L1386), and the redirects `auth_redirect()` sends.
 pub trait Redirects {
     /// `admin_url()`. The neutral answer, when PHP binds nothing, is `''`.
     fn admin_url(&self) -> Result<PhpValue, UserError>;
     /// `wp_get_referer()`. The neutral answer, when PHP binds nothing, is `false`.
     fn referer(&self) -> Result<PhpValue, UserError>;
+
+    /// `wp_redirect( $location ); exit;` (pluggable.php L1495-L1551), as `auth_redirect()` ends the request
+    /// (pluggable.php L1286-L1356). `Some(Stop)` when the redirect was sent and `exit` ran; the caller returns at once
+    /// either way, as RC2 never runs past its `exit`. Defaults to `None`: nothing sent, nothing stopped.
+    fn redirect(&self, location: &PhpValue) -> Result<Option<Stop>, UserError> {
+        let _ = location;
+        Ok(None)
+    }
+
+    /// `set_url_scheme( $url, $scheme )` (link-template.php L3976-L4012), with `scheme` as the caller passes it
+    /// (`null` for the default). Defaults to `url` unchanged.
+    fn set_url_scheme(&self, url: &PhpValue, scheme: &PhpValue) -> Result<PhpValue, UserError> {
+        let _ = scheme;
+        Ok(url.clone())
+    }
+
+    /// `nocache_headers()` (functions.php L1573-L1587). Defaults to sending none.
+    fn nocache_headers(&self) -> Result<(), UserError> {
+        Ok(())
+    }
+
+    /// `force_ssl_admin()` with no argument (functions.php L6557-L6567). Defaults to `false`.
+    fn force_ssl_admin(&self) -> Result<bool, UserError> {
+        Ok(false)
+    }
 }
+
+/// The request ended: a redirect was sent and then `exit` ran, as [`Redirects::redirect`] reports it. A native that
+/// gets it returns without running another line, as RC2's code never runs past its `exit`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Stop;
 
 /// How a failed check ends the request: `wp_nonce_ays()` (functions.php L3810-L3848), `wp_die()` (functions.php
 /// L3905-L3976), PHP's `die` and `wp_doing_ajax()` (load.php L1785-L1794), as `check_admin_referer()` and

@@ -10,7 +10,9 @@ use crate::{Redacted, UserError};
 /// Where WordPress falls back to a stored option and then to a constant default, this surface fails closed: a key
 /// that is only a stand-in is never answered.
 pub trait Keys {
-    /// `wp_salt( $scheme )` (pluggable.php L2594-L2707) after the `salt` filter.
+    /// `wp_salt( $scheme )` (pluggable.php L2594-L2707) after the `salt` filter: the scheme's key followed by its
+    /// salt, concatenated as `wp_salt()` returns `$key . $salt`. For `auth`, `secure_auth`, `logged_in` and `nonce`
+    /// with both from secrets, that is 128 characters: a 64-character key, then a 64-character salt.
     /// [`UserError::Secrets(_)`](UserError::Secrets) when the key is a stand-in, such as the default
     /// `put your unique phrase here`, never the stand-in itself.
     fn salt(&self, scheme: &str) -> Result<Redacted, UserError>;

@@ -49,12 +49,23 @@
 //! - [`UserSessions`], [`ApplicationPasswords`] ([`ApplicationPassword`], [`NewApplicationPassword`],
 //!   [`AuthorizeRequest`]), [`PasswordReset`] and [`RoleWrites`] are the people ports the admin's users screens read
 //!   through.
+//! - Sessions and sign-in (phase 7): [`Authenticator`], [`Logout`], [`AuthCookieValidator`], [`AuthCookieGenerator`],
+//!   [`AuthCookieParser`], [`AuthCookieSetter`], [`AuthCookieClearer`] and [`AuthRedirect`] are pluggable.php's
+//!   `wp_authenticate()`, `wp_logout()`, auth-cookie functions and `auth_redirect()` as ports PHP may rebind;
+//!   [`ResponseCookies`] sets a [`SetCookie`] through PHP's `setcookie()`; [`ApplicationPasswordLookup`] asks whether
+//!   an application password still exists. [`SessionManager`] is `WP_Session_Tokens`' storage methods, the port a
+//!   session store implements. [`RequestValues`], [`Passwords`], [`Redirects`] ([`Stop`]), [`Urls`],
+//!   [`Sites`] ([`Network`]) and [`Constants`] gain `$_SERVER`, `is_ssl()`, `wp_check_password()`,
+//!   `wp_password_needs_rehash()`, `wp_redirect()` and `exit`, `set_url_scheme()`, `nocache_headers()`,
+//!   `force_ssl_admin()`, `wp_lostpassword_url()`, `wp_login_url()`, `get_network()`, `is_subdomain_install()` and
+//!   `define()`, each with a default body.
 
 mod auth;
 mod avatars;
 mod capabilities;
 #[cfg(feature = "conformance")]
 pub mod conformance;
+mod cookies;
 mod error;
 mod keys;
 mod names;
@@ -65,33 +76,40 @@ mod salts;
 mod users;
 
 pub use auth::{
-    AuthFailure, Authentication, ChangeSet, Credentials, SessionChanges, SessionClaims,
+    ApplicationPasswordLookup, AuthCookieClearer, AuthCookieGenerator, AuthCookieParser,
+    AuthCookieSetter, AuthCookieValidator, AuthFailure, AuthRedirect, Authentication,
+    Authenticator, ChangeSet, Credentials, Logout, SessionChanges, SessionClaims, SessionManager,
     SessionMethod, SessionTokens, SignedIn, TokenIssueError, TokenRejected, WpSession,
 };
 pub use avatars::Avatars;
 pub use capabilities::{
     BlockContextFacts, Capabilities, CapabilityPosts, CapabilityTerms, Comments, Constants,
-    FileMods, Notices, ObjectMeta, PostFacts, PostTypeFacts, ROLES_PROPERTIES, RoleEntry, RoleSet,
-    RoleState, RoleStore, Roles, RolesState, Sites, StatusFacts, TermFacts, Translator, UserLookup,
+    FileMods, Network, Notices, ObjectMeta, PostFacts, PostTypeFacts, ROLES_PROPERTIES, RoleEntry,
+    RoleSet, RoleState, RoleStore, Roles, RolesState, Sites, StatusFacts, TermFacts, Translator,
+    UserLookup,
 };
+pub use cookies::{ResponseCookies, SetCookie};
 pub use error::UserError;
 pub use keys::{
-    ACTION_COUNTS, ADMIN_NOTICES, ADMIN_REFERER_CHECK, AJAX_REFERER_CHECK, APPLICATION_PASSWORDS,
-    AUTH_COOKIE_REFRESH, AUTHENTICATION, AVATARS, CACHE_CLEANERS, CAPABILITIES, CAPABILITY_POSTS,
-    CAPABILITY_TERMS, COMMENTS, CONSTANTS, COUNT_SCHEDULE, CURRENT_USER, CURRENT_USER_GETTER,
-    CURRENT_USER_SETTER, DIE, ERROR_OBJECTS, FILE_MODS, FORMATTING, HASH_HMAC, IDENTITY,
-    KEYED_HASHER, KEYS, LINKS, LOCALES, LOGGED_IN_CHECK, MAILER, META_REGISTRATION, MICROTIME,
-    NEW_USER_NOTIFICATION, NONCE_CREATOR, NONCE_TICK, NONCE_VERIFIER, NONCES, NOTICES, OBJECT_META,
-    PASSWORD_RESET, PASSWORD_SETTER, PASSWORDS, REDIRECTS, REQUEST_VALUES, ROLE_STORE, ROLE_WRITES,
-    ROLES, SALT_SOURCE, SESSION_CHANGES, SESSION_TOKEN_SOURCE, SESSION_TOKENS, SITES, SQL_TEXT,
-    TRANSLATOR, URLS, USER_BY_FIELD, USER_BY_ID, USER_CACHE_WARMER, USER_COUNTS, USER_LOOKUP,
-    USER_POSTS, USER_PROFILES, USER_QUERIES, USER_QUERY_CLAUSES, USER_QUERY_POSTS, USER_REPOSITORY,
+    ACTION_COUNTS, ADMIN_NOTICES, ADMIN_REFERER_CHECK, AJAX_REFERER_CHECK,
+    APPLICATION_PASSWORD_LOOKUP, APPLICATION_PASSWORDS, AUTH_COOKIE_CLEARER, AUTH_COOKIE_GENERATOR,
+    AUTH_COOKIE_PARSER, AUTH_COOKIE_REFRESH, AUTH_COOKIE_SETTER, AUTH_COOKIE_VALIDATOR,
+    AUTH_REDIRECT, AUTHENTICATION, AUTHENTICATOR, AVATARS, CACHE_CLEANERS, CAPABILITIES,
+    CAPABILITY_POSTS, CAPABILITY_TERMS, COMMENTS, CONSTANTS, COUNT_SCHEDULE, CURRENT_USER,
+    CURRENT_USER_GETTER, CURRENT_USER_SETTER, DIE, ERROR_OBJECTS, FILE_MODS, FORMATTING, HASH_HMAC,
+    IDENTITY, KEYED_HASHER, KEYS, LINKS, LOCALES, LOGGED_IN_CHECK, LOGOUT, MAILER,
+    META_REGISTRATION, MICROTIME, NEW_USER_NOTIFICATION, NONCE_CREATOR, NONCE_TICK, NONCE_VERIFIER,
+    NONCES, NOTICES, OBJECT_META, PASSWORD_RESET, PASSWORD_SETTER, PASSWORDS, REDIRECTS,
+    REQUEST_VALUES, RESPONSE_COOKIES, ROLE_STORE, ROLE_WRITES, ROLES, SALT_SOURCE, SESSION_CHANGES,
+    SESSION_MANAGER, SESSION_TOKEN_SOURCE, SESSION_TOKENS, SITES, SQL_TEXT, TRANSLATOR, URLS,
+    USER_BY_FIELD, USER_BY_ID, USER_CACHE_WARMER, USER_COUNTS, USER_LOOKUP, USER_POSTS,
+    USER_PROFILES, USER_QUERIES, USER_QUERY_CLAUSES, USER_QUERY_POSTS, USER_REPOSITORY,
     USER_SESSIONS, USER_WRITES, USERS,
 };
 pub use names::{RoleName, SiteId, UserId};
 pub use nonces::{
     AdminRefererCheck, AjaxRefererCheck, Die, HashHmac, NonceCreator, NonceTick, NonceVerifier,
-    Nonces, Redirects, SessionTokenSource,
+    Nonces, Redirects, SessionTokenSource, Stop,
 };
 pub use people::{
     ApplicationPassword, ApplicationPasswords, AuthorizeRequest, NewApplicationPassword,

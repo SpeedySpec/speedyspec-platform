@@ -60,8 +60,29 @@ Part of the [SpeedySpec platform](https://github.com/SpeedySpec/speedyspec-platf
 - One container key per surface and port, `UserError` for failures, `UserWriteError` for `WP_Error` values, and
   `conformance` suites for `RoleStore` and `UserRepository`.
 
-`NewApplicationPassword` prints its password as `Redacted(..)`. `Credentials`, `SignedIn`, `WpSession`, `SessionClaims`, `UserChanges` and `UserState` write their `Debug` by hand: a
-password, a password hash, an activation key, a session verifier or a `Set-Cookie` line never prints.
+`NewApplicationPassword` prints its password as `Redacted(..)`. `Credentials`, `SignedIn`, `WpSession`,
+`SessionClaims`, `SetCookie`, `UserChanges` and `UserState` write their `Debug` by hand: a password, a password hash,
+an activation key, a session verifier, a cookie value or a `Set-Cookie` line never prints. `Redacted` overwrites its
+bytes with zeros when it is dropped.
+
+## Sessions and sign-in (phase 7)
+
+- `Authenticator`, `Logout`, `AuthCookieValidator`, `AuthCookieGenerator`, `AuthCookieParser`, `AuthCookieSetter`,
+  `AuthCookieClearer` and `AuthRedirect`: pluggable.php's `wp_authenticate()`, `wp_logout()`,
+  `wp_validate_auth_cookie()`, `wp_generate_auth_cookie()`, `wp_parse_auth_cookie()`, `wp_set_auth_cookie()`,
+  `wp_clear_auth_cookie()` and `auth_redirect()` as ports PHP may rebind, each taking and answering PHP's values as
+  the function does.
+- `ResponseCookies` sets a `SetCookie`, the seven arguments of PHP's `setcookie()`; its `Debug` redacts the value.
+- `ApplicationPasswordLookup` asks whether a user's application password still exists, so an application-password
+  session ends with it; it fails closed.
+- `SessionManager` is `WP_Session_Tokens`' storage methods (`get_sessions()`, `get_session()`, `update_session()`,
+  `destroy_other_sessions()`, `destroy_all_sessions()` and `drop_sessions()`) over verifiers and PHP session values,
+  so a session store can be replaced in part or whole; the raw token never reaches it.
+- Methods with default bodies on existing ports: `RequestValues::server` and `is_ssl`; `Passwords::check` and
+  `needs_rehash`; `Redirects::redirect` (answering `Stop` when the request ended), `set_url_scheme`,
+  `nocache_headers` and `force_ssl_admin`; `Urls::lostpassword_url` and `login_url_for`; `Sites::network` (a
+  `Network`) and `is_subdomain_install`; and `Constants::define`. Each default is the neutral answer: `None`, `false`,
+  `''`, or nothing done.
 
 ## Install
 

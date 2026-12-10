@@ -6,6 +6,9 @@
 
 use std::fmt;
 
+use speedyspec_php_serialize::PhpValue;
+use speedyspec_wp_hooks_contracts::HookValue;
+
 use crate::{UserError, UserId};
 
 const REDACTED: &str = "<redacted>";
@@ -261,4 +264,131 @@ pub enum ChangeSet {
 pub trait SessionChanges {
     /// The changes since `cursor`, and the cursor to ask from next.
     fn since(&self, cursor: &str) -> (String, ChangeSet);
+}
+
+/// `wp_authenticate( $username, $password )` (pluggable.php L690-L741) as a port PHP may rebind. The neutral answer,
+/// when PHP binds nothing, is that the Rust rules run: the `authenticate` filter, then `wp_login_failed` for every
+/// `WP_Error` but `empty_username` and `empty_password`.
+pub trait Authenticator {
+    /// What `wp_authenticate()` returns (a `WP_User` or a `WP_Error`), as the caller passed the arguments.
+    fn authenticate(
+        &self,
+        username: &HookValue,
+        password: &HookValue,
+    ) -> Result<HookValue, UserError>;
+}
+
+/// `wp_logout()` (pluggable.php L750-L766) as a port PHP may rebind. The neutral answer, when PHP binds nothing, is
+/// that the Rust rules run: the session is destroyed, the cookies cleared and the current user set to 0.
+pub trait Logout {
+    /// Runs `wp_logout()`.
+    fn logout(&self) -> Result<(), UserError>;
+}
+
+/// `wp_validate_auth_cookie( $cookie, $scheme )` (pluggable.php L788-L940) as a port PHP may rebind. The neutral
+/// answer, when PHP binds nothing, is that the Rust rules validate it.
+pub trait AuthCookieValidator {
+    /// What `wp_validate_auth_cookie()` returns (the user's id as an `int`, or `false`), as the caller passed the
+    /// arguments.
+    fn validate(&self, cookie: &HookValue, scheme: &HookValue) -> Result<PhpValue, UserError>;
+}
+
+/// `wp_generate_auth_cookie( $user_id, $expiration, $scheme, $token )` (pluggable.php L957-L995) as a port PHP may
+/// rebind. The neutral answer, when PHP binds nothing, is that the Rust rules generate it.
+pub trait AuthCookieGenerator {
+    /// What `wp_generate_auth_cookie()` returns (the cookie's value, or `''` when the user doesn't exist), as the
+    /// caller passed the arguments.
+    fn generate(
+        &self,
+        user_id: &HookValue,
+        expiration: &HookValue,
+        scheme: &HookValue,
+        token: &HookValue,
+    ) -> Result<PhpValue, UserError>;
+}
+
+/// `wp_parse_auth_cookie( $cookie, $scheme )` (pluggable.php L1019-L1055) as a port PHP may rebind. The neutral
+/// answer, when PHP binds nothing, is that the Rust rules parse it.
+pub trait AuthCookieParser {
+    /// What `wp_parse_auth_cookie()` returns (an array of the cookie's `username`, `expiration`, `token`, `hmac` and
+    /// `scheme` strings, or `false`), as the caller passed the arguments.
+    fn parse(&self, cookie: &HookValue, scheme: &HookValue) -> Result<PhpValue, UserError>;
+}
+
+/// `wp_set_auth_cookie( $user_id, $remember, $secure, $token )` (pluggable.php L1077-L1205) as a port PHP may rebind.
+/// The neutral answer, when PHP binds nothing, is that the Rust rules set the cookies through
+/// [`ResponseCookies`](crate::ResponseCookies).
+pub trait AuthCookieSetter {
+    /// Runs `wp_set_auth_cookie()` with the arguments as the caller passed them.
+    fn set(
+        &self,
+        user_id: &HookValue,
+        remember: &HookValue,
+        secure: &HookValue,
+        token: &HookValue,
+    ) -> Result<(), UserError>;
+}
+
+/// `wp_clear_auth_cookie()` (pluggable.php L1214-L1253) as a port PHP may rebind. The neutral answer, when PHP binds
+/// nothing, is that the Rust rules clear the cookies through [`ResponseCookies`](crate::ResponseCookies).
+pub trait AuthCookieClearer {
+    /// Runs `wp_clear_auth_cookie()`.
+    fn clear(&self) -> Result<(), UserError>;
+}
+
+/// `auth_redirect()` (pluggable.php L1286-L1356) as a port PHP may rebind. The neutral answer, when PHP binds
+/// nothing, is that the Rust rules run. Where WordPress redirects and calls `exit`, the request ends through
+/// [`Redirects::redirect`](crate::Redirects::redirect).
+pub trait AuthRedirect {
+    /// Runs `auth_redirect()`: returns when the auth cookie is good, and otherwise ends the request.
+    fn auth_redirect(&self) -> Result<(), UserError>;
+}
+
+/// Whether an application password still exists: `WP_Application_Passwords::get_user_application_password( $user_id,
+/// $uuid )` is not `null` (class-wp-application-passwords.php L221-L231, which phase 8 ports). A session begun by an
+/// application password ends when the password does.
+///
+/// Neutral: `Ok(false)` while `WP_Application_Passwords` isn't declared, which fails closed.
+pub trait ApplicationPasswordLookup {
+    /// Whether `user` has the application password with this `uuid`.
+    fn exists(&self, user: UserId, uuid: &str) -> Result<bool, UserError>;
+}
+
+/// The storage half of `WP_Session_Tokens` (class-wp-session-tokens.php L15-L290): the methods a
+/// `session_token_manager` class implements, as a port each session store implements (Strategy).
+///
+/// `WP_User_Meta_Session_Tokens` (the `session_tokens` user meta row) is WordPress's own store. The rules keep the
+/// base class's own steps (`hash_token()`, `create()`'s session, `verify()`, `update()`), and reach the store only
+/// through these methods, so a store may be replaced in part or whole (another table, a cache, or a PHP class a
+/// plugin names).
+///
+/// A session is the PHP value stored under its verifier (normally an array of `expiration`, `ip`, `ua`, `login` and
+/// what `attach_session_information` added), and a verifier is `hash( 'sha256', $token )` in lowercase hex. The raw
+/// token never reaches the store.
+pub trait SessionManager {
+    /// `get_sessions()`: the user's sessions that are still valid, as the PHP array `verifier => session`, in the
+    /// stored order. A store holding no sessions answers an empty array.
+    fn get_sessions(&self, user: UserId) -> Result<PhpValue, UserError>;
+
+    /// `get_session( $verifier )`: the session stored under `verifier`, or `None` (PHP's `null`) when there is
+    /// none.
+    fn get_session(&self, user: UserId, verifier: &str) -> Result<Option<PhpValue>, UserError>;
+
+    /// `update_session( $verifier, $session )`: stores a truthy `session` under `verifier`; `None` or a falsy
+    /// session removes it.
+    fn update_session(
+        &self,
+        user: UserId,
+        verifier: &str,
+        session: Option<PhpValue>,
+    ) -> Result<(), UserError>;
+
+    /// `destroy_other_sessions( $verifier )`: keeps only the session under `verifier`.
+    fn destroy_other_sessions(&self, user: UserId, verifier: &str) -> Result<(), UserError>;
+
+    /// `destroy_all_sessions()`: removes every session of the user.
+    fn destroy_all_sessions(&self, user: UserId) -> Result<(), UserError>;
+
+    /// `drop_sessions()`: removes every session of every user (WordPress calls it on uninstall and upgrade).
+    fn drop_sessions(&self) -> Result<(), UserError>;
 }

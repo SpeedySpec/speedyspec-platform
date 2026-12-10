@@ -16,6 +16,24 @@ pub trait Passwords {
     fn generate(&self, length: i64, special: bool) -> Result<PhpValue, UserError>;
     /// `wp_rand()`.
     fn rand(&self) -> Result<PhpValue, UserError>;
+
+    /// `wp_check_password( $password, $hash, $user_id )` (pluggable.php L2854-L2898), which the sign-in callbacks
+    /// call. Defaults to `false`, which fails closed.
+    fn check(
+        &self,
+        password: &PhpValue,
+        hash: &PhpValue,
+        user_id: &PhpValue,
+    ) -> Result<bool, UserError> {
+        let _ = (password, hash, user_id);
+        Ok(false)
+    }
+
+    /// `wp_password_needs_rehash( $hash, $user_id )` (pluggable.php L2922-L2956). Defaults to `false`.
+    fn needs_rehash(&self, hash: &PhpValue, user_id: &PhpValue) -> Result<bool, UserError> {
+        let _ = (hash, user_id);
+        Ok(false)
+    }
 }
 
 /// `wp_mail( $to, $subject, $message, $headers )` (pluggable.php).
@@ -85,6 +103,22 @@ pub trait Urls {
     fn login_url(&self) -> Result<PhpValue, UserError>;
     /// `wp_nonce_url( $url, $action )`.
     fn nonce_url(&self, url: &PhpValue, action: &[u8]) -> Result<PhpValue, UserError>;
+
+    /// `wp_lostpassword_url()` (general-template.php L904-L931), which the sign-in errors link to. Defaults to `''`.
+    fn lostpassword_url(&self) -> Result<PhpValue, UserError> {
+        Ok(PhpValue::Str(Vec::new()))
+    }
+
+    /// `wp_login_url( $redirect, $force_reauth )` (general-template.php L687-L709), as `auth_redirect()` calls it.
+    /// Defaults to `''`.
+    fn login_url_for(
+        &self,
+        redirect: &PhpValue,
+        force_reauth: bool,
+    ) -> Result<PhpValue, UserError> {
+        let _ = (redirect, force_reauth);
+        Ok(PhpValue::Str(Vec::new()))
+    }
 }
 
 /// `WP_Error` objects, made and read live, so `register_post` and `registration_errors` callbacks change the one
@@ -106,6 +140,14 @@ pub trait ErrorObjects {
     fn has_errors(&self, error: &HookValue) -> Result<bool, UserError>;
     /// `is_wp_error( $value )`.
     fn is_error(&self, value: &HookValue) -> Result<bool, UserError>;
+
+    /// `$error->get_error_code()` (class-wp-error.php): the first code, `''` when there is none, as
+    /// `wp_authenticate()` reads it to decide on `wp_login_failed`. Defaults to `''`, an error
+    /// with no code.
+    fn error_code(&self, error: &HookValue) -> Result<PhpValue, UserError> {
+        let _ = error;
+        Ok(PhpValue::Str(Vec::new()))
+    }
 }
 
 /// The request's superglobals and globals `register_new_user()` and `send_confirmation_on_profile_email()` read
@@ -122,11 +164,34 @@ pub trait RequestValues {
     /// `$GLOBALS[ $name ] = $value`.
     fn set_global(&self, name: &str, value: &HookValue) -> Result<(), UserError>;
 
-    /// `$_REQUEST[ $key ]`, as `check_admin_referer()` and `check_ajax_referer()` read the nonce (pluggable.php
+    /// `$_SERVER[ $name ]`, `None` when unset, as `wp_validate_auth_cookie()` reads `REQUEST_METHOD` and
+    /// `auth_redirect()` reads `REQUEST_URI` and `HTTP_HOST` (pluggable.php L788-L1356). Defaults to `None`.
+    fn server(&self, name: &str) -> Result<Option<PhpValue>, UserError> {
+        let _ = name;
+        Ok(None)
+    }
+
+    /// `is_ssl()` (load.php L1699-L1713). Defaults to `false`.
+    fn is_ssl(&self) -> Result<bool, UserError> {
+        Ok(false)
+    }
+
+    /// `$_REQUEST[ $key ]`, as `check_admin_referer()` and `check_ajax_referer()` read the nonce (pluggable.php)
     /// L1380-L1464). Defaults to `None`, unset.
     fn request(&self, key: &str) -> Result<Option<PhpValue>, UserError> {
         let _ = key;
         Ok(None)
+    }
+
+    /// `is_blog_admin()` (load.php): whether this request is a site's admin screen, as
+    /// `wp_validate_logged_in_cookie()` reads it. Defaults to `false`, not an admin screen.
+    fn is_blog_admin(&self) -> Result<bool, UserError> {
+        Ok(false)
+    }
+
+    /// `is_network_admin()` (load.php): whether this request is the network admin. Defaults to `false`.
+    fn is_network_admin(&self) -> Result<bool, UserError> {
+        Ok(false)
     }
 }
 
