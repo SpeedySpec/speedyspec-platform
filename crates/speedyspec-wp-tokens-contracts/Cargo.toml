@@ -1,6 +1,6 @@
 [package]
 name = "speedyspec-wp-tokens-contracts"
-version = "0.1.2"
+version = "0.1.3"
 description = "SpeedySpec's fine-grained API token contracts: tokens, route scopes and the ApiTokens port."
 edition.workspace = true
 rust-version.workspace = true
@@ -23,7 +23,7 @@ role = "contracts"
 
 [dependencies]
 serde = { version = "1", features = ["derive"] }
-speedyspec-wp-users-contracts = { path = "../speedyspec-wp-users-contracts", version = "0.7.0" }
+speedyspec-wp-users-contracts = { path = "../speedyspec-wp-users-contracts", version = "0.8.0" }
 zeroize = "1.9.2"
 
 [dev-dependencies]

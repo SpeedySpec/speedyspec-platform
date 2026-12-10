@@ -1,6 +1,6 @@
 [package]
 name = "speedyspec-admin-contracts"
-version = "0.3.0"
+version = "0.4.0"
 description = "The SpeedySpec admin API's contracts: admin pages, menus, admin routes and their registries."
 edition.workspace = true
 rust-version.workspace = true

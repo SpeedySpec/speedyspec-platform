@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.4.0](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-admin-contracts-v0.3.0...speedyspec-admin-contracts-v0.4.0) (2026-12-10)
+
+
+### ⚠ BREAKING CHANGES
+
+* **admin:** content contracts (posts, media, terms, comments, links, dashboard, list tables) ([#86](https://github.com/SpeedySpec/speedyspec-platform/issues/86))
+
+### Features
+
+* **admin:** content contracts (posts, media, terms, comments, links, dashboard, list tables) ([#86](https://github.com/SpeedySpec/speedyspec-platform/issues/86)) ([7004c6f](https://github.com/SpeedySpec/speedyspec-platform/commit/7004c6fb0e018f46805a36552b23f9d27a6ec95d))
+
 ## [0.3.0](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-admin-contracts-v0.2.0...speedyspec-admin-contracts-v0.3.0) (2026-12-07)
 
 

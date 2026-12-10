@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.0](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-wp-users-contracts-v0.7.0...speedyspec-wp-users-contracts-v0.8.0) (2026-12-10)
+
+
+### Features
+
+* **users-contracts:** sessions, auth cookies and sign-in ports (users port, phase 7) ([#85](https://github.com/SpeedySpec/speedyspec-platform/issues/85)) ([79c78c0](https://github.com/SpeedySpec/speedyspec-platform/commit/79c78c0eca155fe1c79529ada6a3ed87004154fd))
+
 ## [0.7.0](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-wp-users-contracts-v0.6.0...speedyspec-wp-users-contracts-v0.7.0) (2026-12-08)
 
 

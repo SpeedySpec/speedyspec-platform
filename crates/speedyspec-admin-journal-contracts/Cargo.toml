@@ -1,6 +1,6 @@
 [package]
 name = "speedyspec-admin-journal-contracts"
-version = "0.1.0"
+version = "0.1.1"
 description = "The SpeedySpec admin API's offline journal: entries, diffs, results and the ports that store and replay them."
 edition.workspace = true
 rust-version.workspace = true
@@ -22,6 +22,6 @@ seam = "admin"
 role = "contracts"
 
 [dependencies]
-speedyspec-admin-contracts = { path = "../speedyspec-admin-contracts", version = "0.3.0" }
+speedyspec-admin-contracts = { path = "../speedyspec-admin-contracts", version = "0.4.0" }
 speedyspec-operation-contracts = { path = "../speedyspec-operation-contracts", version = "0.2.0" }
 speedyspec-rest-contracts = { path = "../speedyspec-rest-contracts", version = "0.4.0" }
