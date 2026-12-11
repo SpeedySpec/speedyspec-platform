@@ -12,12 +12,16 @@ Part of the [SpeedySpec platform](https://github.com/SpeedySpec/speedyspec-platf
 ## What it gives you
 
 - `Plugins`: the plugin functions the admin's extension routes call. Each method names the WordPress function it stands for and the hooks that function fires.
-- `keys::PLUGINS`: the container key.
+- `PluginCatalog` (`get_mu_plugins()`, `get_dropins()`, `_get_dropins()`) and `PluginState` (`validate_plugin_requirements()`, `validate_active_plugins()`, `is_plugin_paused()`, `wp_get_plugin_error()`): driving ports apart from `Plugins`.
+- `PluginCode`, `PluginEnvironment`, `PausedPlugins`, `PluginDependencies`, `PluginTextDomains` and `LegacyPluginDeletion`: the driven ports a native implementation calls out through to PHP and unported WordPress.
+- `PHP_ERROR_CODE` and `PHP_EXCEPTION_CODE`: the `WP_Error` codes for a PHP `Error` or `Exception` that escaped plugin code, as the admin API's extension guard reads them.
+- `keys`: the container key of every trait and port.
 
 ## Features
 
 - `implement`: `PluginFile::from_validated`, for `Plugins` implementations and test fakes. Enable it only in adapter crates.
-- `testing`: `PluginFile::for_tests`, so tests can build a file without a `Plugins` implementation.
+- `testing`: `PluginFile::for_tests`, so tests can build a file without a `Plugins` implementation, and `testing::Fake*`, in-memory fakes of every trait and port.
+- `conformance`: `conformance::plugins_read_suite`, the read checks every `Plugins` implementation passes.
 
 ## Install
 
