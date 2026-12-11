@@ -14,3 +14,17 @@ pub struct PluginError {
     /// The `WP_Error` data, or `null` when it has none.
     pub data: PhpValue,
 }
+
+/// The `WP_Error` code for a PHP `Error` (a fatal, such as a `TypeError`) that escaped plugin code, as
+/// `thrown_error()` in the admin API's extension routes names it.
+///
+/// The admin API's extension guard reads this code, so it must stay `ss_admin_php_error` (the value of
+/// `speedyspec-admin-extensions`' `PHP_ERROR_CODE`).
+pub const PHP_ERROR_CODE: &str = "ss_admin_php_error";
+
+/// The `WP_Error` code for a PHP `Exception` (any throwable that is not an `Error`) that escaped plugin code, as
+/// `thrown_error()` in the admin API's extension routes names it.
+///
+/// The admin API's extension guard reads this code, so it must stay `ss_admin_php_exception` (the value of
+/// `speedyspec-admin-extensions`' `PHP_EXCEPTION_CODE`).
+pub const PHP_EXCEPTION_CODE: &str = "ss_admin_php_exception";

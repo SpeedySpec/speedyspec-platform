@@ -287,8 +287,7 @@
     "crates/speedyspec-wp-plugins-contracts": {
       "component": "speedyspec-wp-plugins-contracts",
       "changelog-path": "CHANGELOG.md",
-      "initial-version": "0.1.0",
-      "release-as": "0.1.0"
+      "initial-version": "0.1.0"
     },
     "crates/speedyspec-wp-themes-contracts": {
       "component": "speedyspec-wp-themes-contracts",
