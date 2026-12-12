@@ -1,6 +1,6 @@
 [package]
 name = "speedyspec-wp-plugins-contracts"
-version = "0.1.0"
+version = "0.2.0"
 description = "WordPress's plugin API contracts: the plugin ports the admin calls, from reading plugin headers to activating, resuming and deleting."
 edition.workspace = true
 rust-version.workspace = true
