@@ -34,7 +34,7 @@ pub use keys::{
 };
 pub use plugin::{DeleteOutcome, PluginData, PluginFile, Plugins};
 pub use ports::{
-    CodeFailure, CodeFailureKind, Dependency, Dirs, LegacyPluginDeletion, MessageContext,
-    PausedPlugins, PluginCode, PluginDependencies, PluginEnvironment, PluginTextDomains,
+    CodeFailure, CodeFailureKind, Dependency, Dirs, LegacyPluginDeletion, PausedPlugins,
+    PluginCode, PluginDependencies, PluginEnvironment, PluginTextDomains,
 };
 pub use state::PluginState;
