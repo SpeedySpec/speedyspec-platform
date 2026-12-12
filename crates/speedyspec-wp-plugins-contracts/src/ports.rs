@@ -143,16 +143,16 @@ pub trait PausedPlugins {
     /// `$GLOBALS['_paused_plugins']`: each paused plugin's slug and the error that paused it, or `None` when the
     /// global isn't set.
     ///
-    /// Hooks inside: the option hooks of reading the stored errors. A throw from a hook callback comes back as
-    /// `Err`, with code [`PHP_ERROR_CODE`](crate::PHP_ERROR_CODE) (a PHP `Error`) or
-    /// [`PHP_EXCEPTION_CODE`](crate::PHP_EXCEPTION_CODE) (any other throwable).
-    fn paused(&self) -> Result<Option<Vec<(String, PhpValue)>>, PluginError>;
+    /// Hooks inside: none. It reads the plain `_paused_plugins` global, fires no hook and can't throw.
+    fn paused(&self) -> Option<Vec<(String, PhpValue)>>;
 
     /// `wp_paused_plugins()->delete( $extension )`: removes the stored error for the plugin's slug. Answers `false`
     /// outside recovery mode or when the option write fails, and `true` once no error is stored, including when
     /// there was none.
     ///
-    /// Hooks inside: the option hooks of the write. A throw from a hook callback comes back as `Err`, with code
+    /// Hooks inside: none outside recovery mode or when there is no session. Otherwise it reads the
+    /// `{session}_paused_extensions` option (the option filters), then calls `delete_option` when the list becomes
+    /// empty, or `update_option( …, false )` (the option write hooks). A throw from a hook callback comes back as `Err`, with code
     /// [`PHP_ERROR_CODE`](crate::PHP_ERROR_CODE) (a PHP `Error`) or
     /// [`PHP_EXCEPTION_CODE`](crate::PHP_EXCEPTION_CODE) (any other throwable).
     fn delete(&self, extension: &str) -> Result<bool, PluginError>;
@@ -173,7 +173,9 @@ pub trait PluginDependencies {
     /// `get_dependency_filepath()`: each unmet dependency of the plugin as its slug, its name, and why it is unmet.
     /// Empty when every dependency is met.
     ///
-    /// Hooks inside: `extra_plugin_headers` (through the plugin header reads). A throw from a hook
+    /// Hooks inside: `wp_plugin_dependencies_slug`, and the dependency site transients it reads. It also fires
+    /// `plugins_api` (only on plugins.php or plugin-install.php in the admin), `extra_plugin_headers` (through the
+    /// plugin header reads), and the option reads of `is_plugin_inactive()`. A throw from a hook
     /// callback comes back as `Err`, with code [`PHP_ERROR_CODE`](crate::PHP_ERROR_CODE) (a PHP `Error`) or
     /// [`PHP_EXCEPTION_CODE`](crate::PHP_EXCEPTION_CODE) (any other throwable).
     fn unmet(&self, file: &PluginFile) -> Result<Vec<(String, String, Dependency)>, PluginError>;
