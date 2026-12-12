@@ -10,9 +10,9 @@ use speedyspec_php_serialize::PhpValue;
 use speedyspec_wp_filesystem_contracts::Resolved;
 
 use crate::{
-    CodeFailure, DeleteOutcome, Dependency, Dirs, Dropin, LegacyPluginDeletion, MessageContext,
-    PausedPlugins, PluginCatalog, PluginCode, PluginData, PluginDependencies, PluginEnvironment,
-    PluginError, PluginFile, PluginState, PluginTextDomains, Plugins,
+    CodeFailure, DeleteOutcome, Dependency, Dirs, Dropin, LegacyPluginDeletion, PausedPlugins,
+    PluginCatalog, PluginCode, PluginData, PluginDependencies, PluginEnvironment, PluginError,
+    PluginFile, PluginState, PluginTextDomains, Plugins,
 };
 
 /// `_wp_get_plugin_file_editable_extensions()`'s default list, before its filter.
@@ -224,7 +224,7 @@ impl Plugins for FakePlugins {
     }
 }
 
-/// A fake [`PluginCatalog`] answering its lists as given.
+/// A fake [`PluginCatalog`] answering its lists as given, or failing when a test sets an error.
 #[derive(Debug, Clone, Default)]
 pub struct FakeCatalog {
     /// What [`PluginCatalog::must_use`] answers.
@@ -233,15 +233,25 @@ pub struct FakeCatalog {
     pub dropins: Vec<PluginData>,
     /// What [`PluginCatalog::dropin_table`] answers.
     pub dropin_table: Vec<Dropin>,
+    /// The error [`PluginCatalog::must_use`] answers instead of its list; `None` answers the list.
+    pub must_use_error: Option<PluginError>,
+    /// The error [`PluginCatalog::dropins`] answers instead of its list; `None` answers the list.
+    pub dropins_error: Option<PluginError>,
 }
 
 impl PluginCatalog for FakeCatalog {
-    fn must_use(&self) -> Vec<PluginData> {
-        self.must_use.clone()
+    fn must_use(&self) -> Result<Vec<PluginData>, PluginError> {
+        match &self.must_use_error {
+            Some(e) => Err(e.clone()),
+            None => Ok(self.must_use.clone()),
+        }
     }
 
-    fn dropins(&self) -> Vec<PluginData> {
-        self.dropins.clone()
+    fn dropins(&self) -> Result<Vec<PluginData>, PluginError> {
+        match &self.dropins_error {
+            Some(e) => Err(e.clone()),
+            None => Ok(self.dropins.clone()),
+        }
     }
 
     fn dropin_table(&self) -> Vec<Dropin> {
@@ -258,6 +268,10 @@ pub struct FakeState {
     pub requirement_errors: Vec<(String, PluginError)>,
     /// What [`PluginState::validate_active`] answers.
     pub invalid_active: Vec<(String, PluginError)>,
+    /// The error [`PluginState::validate_active`] answers instead of its list; `None` answers the list.
+    pub validate_active_error: Option<PluginError>,
+    /// The error [`PluginState::is_paused`] answers instead of its answer; `None` answers it.
+    pub is_paused_error: Option<PluginError>,
     /// The active plugins' paths.
     pub active: Vec<String>,
     /// The `_paused_plugins` global, by slug.
@@ -280,12 +294,18 @@ impl PluginState for FakeState {
         }
     }
 
-    fn validate_active(&self) -> Vec<(String, PluginError)> {
-        self.invalid_active.clone()
+    fn validate_active(&self) -> Result<Vec<(String, PluginError)>, PluginError> {
+        match &self.validate_active_error {
+            Some(e) => Err(e.clone()),
+            None => Ok(self.invalid_active.clone()),
+        }
     }
 
-    fn is_paused(&self, file: &str) -> bool {
-        self.active.iter().any(|f| f == file) && self.error(file).is_some()
+    fn is_paused(&self, file: &str) -> Result<bool, PluginError> {
+        match &self.is_paused_error {
+            Some(e) => Err(e.clone()),
+            None => Ok(self.active.iter().any(|f| f == file) && self.error(file).is_some()),
+        }
     }
 
     fn error(&self, file: &str) -> Option<PhpValue> {
@@ -297,12 +317,13 @@ impl PluginState for FakeState {
     }
 }
 
-/// A fake [`PluginCode`] that records each call in `calls` (`start_capture`, `finish_capture`, `scrape:{file}`,
+/// A fake [`PluginCode`] that records each call in `calls` (`start_capture`, `finish_capture`, `discard_capture`, `scrape:{file}`,
 /// `fire:{hook}`) and fails where told to.
 #[derive(Debug, Default)]
 pub struct FakePluginCode {
-    /// What the plugin "prints": [`PluginCode::finish_capture`] answers it and empties it.
-    pub output: RefCell<String>,
+    /// What the plugin "prints": [`PluginCode::finish_capture`] answers it and empties it;
+    /// [`PluginCode::discard_capture`] empties it.
+    pub output: RefCell<Vec<u8>>,
     /// The failure [`PluginCode::scrape`] answers for a path.
     pub scrape_failures: Vec<(String, CodeFailure)>,
     /// The failure [`PluginCode::fire`] answers for a hook name.
@@ -318,9 +339,14 @@ impl PluginCode for FakePluginCode {
         self.calls.borrow_mut().push("start_capture".to_owned());
     }
 
-    fn finish_capture(&self) -> String {
+    fn finish_capture(&self) -> Vec<u8> {
         self.calls.borrow_mut().push("finish_capture".to_owned());
         self.output.take()
+    }
+
+    fn discard_capture(&self) {
+        self.calls.borrow_mut().push("discard_capture".to_owned());
+        self.output.borrow_mut().clear();
     }
 
     fn scrape(&self, file: &PluginFile) -> Result<(), CodeFailure> {
@@ -358,12 +384,22 @@ pub struct FakeEnvironment {
     pub can_manage_network_plugins: bool,
     /// What [`PluginEnvironment::wp_version`] answers.
     pub wp_version: String,
+    /// What [`PluginEnvironment::bloginfo_version`] answers; `None` answers `wp_version`.
+    pub bloginfo_version: Option<String>,
     /// What [`PluginEnvironment::php_version`] answers.
     pub php_version: String,
     /// What [`PluginEnvironment::now`] answers.
     pub now: i64,
-    /// What [`PluginEnvironment::messages`] answers.
-    pub messages: MessageContext,
+    /// What [`PluginEnvironment::update_php_url`] answers.
+    pub update_php_url: String,
+    /// What [`PluginEnvironment::update_php_annotation`] answers.
+    pub update_php_annotation: Option<String>,
+    /// What [`PluginEnvironment::plugins_admin_url`] answers.
+    pub plugins_admin_url: String,
+    /// What [`PluginEnvironment::network_plugins_admin_url`] answers.
+    pub network_plugins_admin_url: String,
+    /// What [`PluginEnvironment::list_item_separator`] answers.
+    pub list_item_separator: String,
     /// Each [`PluginEnvironment::redirect_on_error`] call's redirect and nonce action.
     pub redirects: RefCell<Vec<(String, String)>>,
     /// Whether [`PluginEnvironment::mark_network_request`] was called.
@@ -387,6 +423,12 @@ impl PluginEnvironment for FakeEnvironment {
 
     fn wp_version(&self) -> String {
         self.wp_version.clone()
+    }
+
+    fn bloginfo_version(&self) -> String {
+        self.bloginfo_version
+            .clone()
+            .unwrap_or_else(|| self.wp_version.clone())
     }
 
     fn php_version(&self) -> String {
@@ -419,13 +461,37 @@ impl PluginEnvironment for FakeEnvironment {
         if n == 1 { single } else { plural }.to_owned()
     }
 
+    fn esc_url(&self, url: &str) -> String {
+        url.to_owned()
+    }
+
+    fn texturize(&self, text: &str) -> String {
+        text.to_owned()
+    }
+
     fn clear_update_cache(&self) {
         self.update_cache_clears
             .set(self.update_cache_clears.get() + 1);
     }
 
-    fn messages(&self) -> MessageContext {
-        self.messages.clone()
+    fn update_php_url(&self) -> String {
+        self.update_php_url.clone()
+    }
+
+    fn update_php_annotation(&self) -> Option<String> {
+        self.update_php_annotation.clone()
+    }
+
+    fn plugins_admin_url(&self) -> String {
+        self.plugins_admin_url.clone()
+    }
+
+    fn network_plugins_admin_url(&self) -> String {
+        self.network_plugins_admin_url.clone()
+    }
+
+    fn list_item_separator(&self) -> String {
+        self.list_item_separator.clone()
     }
 }
 
@@ -436,6 +502,8 @@ pub struct FakePausedPlugins {
     pub recovery_mode: bool,
     /// The `_paused_plugins` global, by slug; `None` when it isn't set.
     pub paused: RefCell<Option<Vec<(String, PhpValue)>>>,
+    /// The error [`PausedPlugins::delete`] answers instead of its answer; `None` answers it.
+    pub delete_error: Option<PluginError>,
 }
 
 impl PausedPlugins for FakePausedPlugins {
@@ -447,14 +515,17 @@ impl PausedPlugins for FakePausedPlugins {
         self.paused.borrow().clone()
     }
 
-    fn delete(&self, extension: &str) -> bool {
+    fn delete(&self, extension: &str) -> Result<bool, PluginError> {
+        if let Some(e) = &self.delete_error {
+            return Err(e.clone());
+        }
         if !self.recovery_mode {
-            return false;
+            return Ok(false);
         }
         if let Some(paused) = self.paused.borrow_mut().as_mut() {
             paused.retain(|(slug, _)| slug != extension);
         }
-        true
+        Ok(true)
     }
 }
 
@@ -466,15 +537,21 @@ type Unmet = (String, String, Dependency);
 pub struct FakeDependencies {
     /// Each plugin path's unmet dependencies: slug, name and why.
     pub unmet: Vec<(String, Vec<Unmet>)>,
+    /// The error [`PluginDependencies::unmet`] answers instead of its list; `None` answers the list.
+    pub unmet_error: Option<PluginError>,
 }
 
 impl PluginDependencies for FakeDependencies {
-    fn unmet(&self, file: &PluginFile) -> Vec<(String, String, Dependency)> {
-        self.unmet
+    fn unmet(&self, file: &PluginFile) -> Result<Vec<(String, String, Dependency)>, PluginError> {
+        if let Some(e) = &self.unmet_error {
+            return Err(e.clone());
+        }
+        Ok(self
+            .unmet
             .iter()
             .find(|(f, _)| f == file.as_str())
             .map(|(_, unmet)| unmet.clone())
-            .unwrap_or_default()
+            .unwrap_or_default())
     }
 }
 
@@ -524,11 +601,58 @@ impl LegacyPluginDeletion for FakeLegacyDeletion {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn bloginfo_version_defaults_to_wp_version_and_can_differ() {
+        let mut env = FakeEnvironment {
+            wp_version: "7.0".into(),
+            ..Default::default()
+        };
+        assert_eq!(env.bloginfo_version(), "7.0");
+        env.bloginfo_version = Some("6.9".into());
+        assert_eq!(env.bloginfo_version(), "6.9");
+        assert_eq!(env.wp_version(), "7.0");
+    }
+
     use std::cmp::Ordering;
     use std::rc::Rc;
 
     use super::*;
     use crate::{CodeFailureKind, keys};
+
+    #[test]
+    fn fake_environment_esc_url_and_texturize_are_identity_by_default() {
+        let environment = FakeEnvironment::default();
+        assert_eq!(
+            environment.esc_url("http://example.com/?a=1&b=2"),
+            "http://example.com/?a=1&b=2"
+        );
+        assert_eq!(
+            environment.texturize("\"Quoted\" -- text..."),
+            "\"Quoted\" -- text..."
+        );
+    }
+
+    #[test]
+    fn fake_catalog_answers_its_lists_or_the_set_failure() {
+        let ok = FakeCatalog::default();
+        assert_eq!(ok.must_use(), Ok(vec![]));
+        assert_eq!(ok.dropins(), Ok(vec![]));
+
+        let thrown = error(crate::PHP_EXCEPTION_CODE, "boom");
+        let failing = FakeCatalog {
+            must_use_error: Some(thrown.clone()),
+            ..FakeCatalog::default()
+        };
+        assert_eq!(failing.must_use(), Err(thrown.clone()));
+        assert_eq!(failing.dropins(), Ok(vec![]));
+
+        let failing = FakeCatalog {
+            dropins_error: Some(thrown.clone()),
+            ..FakeCatalog::default()
+        };
+        assert_eq!(failing.dropins(), Err(thrown));
+        assert_eq!(failing.must_use(), Ok(vec![]));
+    }
 
     #[test]
     fn every_port_is_object_safe_and_keyed() {
@@ -554,7 +678,7 @@ mod tests {
         assert_eq!(failed.kind, CodeFailureKind::Exception);
         let thrown = failed.exception.expect("thrown object kept");
         assert_eq!(thrown.downcast_ref::<i32>(), Some(&7));
-        assert_eq!(code.finish_capture(), "");
+        assert!(code.finish_capture().is_empty());
 
         assert_eq!(keys::PLUGIN_CODE, "SpeedySpec\\WpPlugins\\PluginCode");
         let all = [
@@ -583,10 +707,99 @@ mod tests {
             paused: vec![("akismet".to_owned(), PhpValue::Int(1))],
             ..FakeState::default()
         };
-        assert!(state.is_paused("akismet/akismet.php"));
-        assert!(!state.is_paused("akismet/extra.php"));
+        assert_eq!(state.is_paused("akismet/akismet.php"), Ok(true));
+        assert_eq!(state.is_paused("akismet/extra.php"), Ok(false));
         assert_eq!(state.error("akismet/extra.php"), Some(PhpValue::Int(1)));
         assert_eq!(state.error("hello.php"), None);
+    }
+
+    #[test]
+    fn fake_state_answers_ok_or_the_set_failure() {
+        let ok = FakeState::default();
+        assert_eq!(ok.validate_active(), Ok(vec![]));
+        assert_eq!(ok.is_paused("a/a.php"), Ok(false));
+
+        let thrown = error(crate::PHP_ERROR_CODE, "boom");
+        let failing = FakeState {
+            validate_active_error: Some(thrown.clone()),
+            ..FakeState::default()
+        };
+        assert_eq!(failing.validate_active(), Err(thrown.clone()));
+        assert_eq!(failing.is_paused("a/a.php"), Ok(false));
+
+        let failing = FakeState {
+            is_paused_error: Some(thrown.clone()),
+            ..FakeState::default()
+        };
+        assert_eq!(failing.is_paused("a/a.php"), Err(thrown));
+        assert_eq!(failing.validate_active(), Ok(vec![]));
+    }
+
+    #[test]
+    fn fake_paused_plugins_answers_ok_or_the_set_failure() {
+        let ok = FakePausedPlugins {
+            recovery_mode: true,
+            paused: RefCell::new(Some(vec![("a".to_owned(), PhpValue::Int(1))])),
+            ..FakePausedPlugins::default()
+        };
+        assert_eq!(ok.paused().map(|p| p.len()), Some(1));
+        assert_eq!(ok.delete("a"), Ok(true));
+        assert_eq!(ok.paused().map(|p| p.len()), Some(0));
+
+        let thrown = error(crate::PHP_EXCEPTION_CODE, "boom");
+        let failing = FakePausedPlugins {
+            delete_error: Some(thrown.clone()),
+            ..FakePausedPlugins::default()
+        };
+        assert_eq!(failing.delete("a"), Err(thrown));
+        assert_eq!(failing.paused(), None);
+    }
+
+    #[test]
+    fn fake_dependencies_answers_ok_or_the_set_failure() {
+        let file = PluginFile::for_tests("a/a.php");
+        let unmet = ("dep".to_owned(), "Dep".to_owned(), Dependency::Inactive);
+        let ok = FakeDependencies {
+            unmet: vec![("a/a.php".to_owned(), vec![unmet.clone()])],
+            ..FakeDependencies::default()
+        };
+        assert_eq!(ok.unmet(&file), Ok(vec![unmet]));
+        assert_eq!(ok.unmet(&PluginFile::for_tests("b/b.php")), Ok(vec![]));
+
+        let thrown = error(crate::PHP_ERROR_CODE, "boom");
+        let failing = FakeDependencies {
+            unmet_error: Some(thrown.clone()),
+            ..FakeDependencies::default()
+        };
+        assert_eq!(failing.unmet(&file), Err(thrown));
+    }
+
+    #[test]
+    fn fake_environment_message_accessors_answer_their_fields() {
+        let environment = FakeEnvironment {
+            update_php_url: "https://example.com/php".to_owned(),
+            update_php_annotation: Some("note".to_owned()),
+            plugins_admin_url: "https://example.com/wp-admin/plugins.php".to_owned(),
+            network_plugins_admin_url: "https://example.com/wp-admin/network/plugins.php"
+                .to_owned(),
+            list_item_separator: ", ".to_owned(),
+            ..FakeEnvironment::default()
+        };
+        assert_eq!(environment.update_php_url(), "https://example.com/php");
+        assert_eq!(environment.update_php_annotation().as_deref(), Some("note"));
+        assert_eq!(
+            environment.plugins_admin_url(),
+            "https://example.com/wp-admin/plugins.php"
+        );
+        assert_eq!(
+            environment.network_plugins_admin_url(),
+            "https://example.com/wp-admin/network/plugins.php"
+        );
+        assert_eq!(environment.list_item_separator(), ", ");
+
+        let empty = FakeEnvironment::default();
+        assert_eq!(empty.update_php_annotation(), None);
+        assert_eq!(empty.update_php_url(), "");
     }
 
     #[test]
@@ -596,5 +809,28 @@ mod tests {
         assert_eq!(natural_case_cmp("a09", "a9"), Ordering::Equal);
         assert_eq!(natural_case_cmp("b", "A"), Ordering::Greater);
         assert_eq!(natural_case_cmp("a", "a1"), Ordering::Less);
+    }
+
+    #[test]
+    fn fake_capture_returns_non_utf8_bytes_exactly() {
+        let code = FakePluginCode::default();
+        code.start_capture();
+        *code.output.borrow_mut() = vec![0xff, 0xfe, b'a', 0x00];
+        assert_eq!(code.finish_capture(), vec![0xff, 0xfe, b'a', 0x00]);
+        assert!(code.output.borrow().is_empty());
+    }
+
+    #[test]
+    fn fake_discard_capture_is_recorded_and_clears_output() {
+        let code = FakePluginCode::default();
+        code.start_capture();
+        *code.output.borrow_mut() = b"noise".to_vec();
+        code.discard_capture();
+        assert!(code.output.borrow().is_empty());
+        assert!(code.finish_capture().is_empty());
+        assert_eq!(
+            *code.calls.borrow(),
+            vec!["start_capture", "discard_capture", "finish_capture"]
+        );
     }
 }

@@ -10,7 +10,7 @@ use std::rc::Rc;
 use speedyspec_php_serialize::PhpValue;
 use speedyspec_wp_filesystem_contracts::Resolved;
 
-use crate::{DeleteOutcome, PluginFile};
+use crate::{DeleteOutcome, PluginError, PluginFile};
 
 /// How plugin code failed: what escaped it, kept so the caller can rethrow it as WordPress would end the request.
 #[derive(Debug, Clone)]
@@ -42,9 +42,12 @@ pub trait PluginCode {
     /// `ob_start()`: starts capturing what the plugin prints. The capture spans the scrape and the hooks after it.
     fn start_capture(&self);
 
-    /// `ob_get_clean()`: ends the capture [`PluginCode::start_capture`] began and answers what was printed; `""`
-    /// when nothing was.
-    fn finish_capture(&self) -> String;
+    /// `ob_get_clean()`: ends the capture [`PluginCode::start_capture`] began and answers what was printed, as
+    /// bytes, so non-UTF-8 output stays byte-exact; empty when nothing was.
+    fn finish_capture(&self) -> Vec<u8>;
+
+    /// `ob_clean()`: throws away what was captured so far and keeps the capture open. `resume_plugin()` uses it.
+    fn discard_capture(&self);
 
     /// `plugin_sandbox_scrape()`: defines `WP_SANDBOX_SCRAPING`, registers the plugin's real path
     /// (`wp_register_plugin_realpath()`) and `include_once`s the file.
@@ -69,21 +72,6 @@ pub struct Dirs {
     pub content: PathBuf,
 }
 
-/// The values `validate_plugin_requirements()` puts in its messages, already escaped as WordPress escapes them.
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
-pub struct MessageContext {
-    /// `esc_url( wp_get_update_php_url() )`.
-    pub update_php_url: String,
-    /// `wp_get_update_php_annotation()`, or `None` when it is empty.
-    pub update_php_annotation: Option<String>,
-    /// `esc_url( admin_url( 'plugins.php' ) )`.
-    pub plugins_admin_url: String,
-    /// `esc_url( network_admin_url( 'plugins.php' ) )`.
-    pub network_plugins_admin_url: String,
-    /// `wp_get_list_item_separator()`.
-    pub list_item_separator: String,
-}
-
 /// What the plugin API reads from, and does to, the rest of WordPress: its constants, the request, the current user
 /// and the translations.
 pub trait PluginEnvironment {
@@ -98,6 +86,10 @@ pub trait PluginEnvironment {
 
     /// `wp_get_wp_version()`: the WordPress version.
     fn wp_version(&self) -> String;
+
+    /// `get_bloginfo( 'version' )`: the `global $wp_version`, which plugins can change; for messages.
+    /// Compatibility checks use [`wp_version`](Self::wp_version).
+    fn bloginfo_version(&self) -> String;
 
     /// `PHP_VERSION`.
     fn php_version(&self) -> String;
@@ -121,11 +113,33 @@ pub trait PluginEnvironment {
     /// `_n( $single, $plural, $n, $domain )`.
     fn translate_plural(&self, single: &str, plural: &str, n: i64, domain: &str) -> String;
 
+    /// `esc_url( $url )`, with WordPress's default protocols and the `'display'` context.
+    fn esc_url(&self, url: &str) -> String;
+
+    /// `wptexturize( $text )`.
+    fn texturize(&self, text: &str) -> String;
+
     /// `delete_site_transient( 'update_plugins' )`, as `wp_clean_plugins_cache( true )` does.
     fn clear_update_cache(&self);
 
-    /// The values `validate_plugin_requirements()`'s messages carry.
-    fn messages(&self) -> MessageContext;
+    /// `esc_url( wp_get_update_php_url() )`. Asked for only when a message needs it, so the `wp_update_php_url`
+    /// filter fires only then.
+    fn update_php_url(&self) -> String;
+
+    /// `wp_get_update_php_annotation()`, or `None` when it is empty. Asked for only when a message needs it, so the
+    /// `wp_update_php_annotation` filter fires only then.
+    fn update_php_annotation(&self) -> Option<String>;
+
+    /// `esc_url( admin_url( 'plugins.php' ) )`. Asked for only when a message needs it, so the `admin_url` filter
+    /// fires only then.
+    fn plugins_admin_url(&self) -> String;
+
+    /// `esc_url( network_admin_url( 'plugins.php' ) )`. Asked for only when a message needs it, so the
+    /// `network_admin_url` filter fires only then.
+    fn network_plugins_admin_url(&self) -> String;
+
+    /// `wp_get_list_item_separator()`. Asked for only when a message needs it.
+    fn list_item_separator(&self) -> String;
 }
 
 /// Recovery mode's paused plugins.
@@ -135,12 +149,20 @@ pub trait PausedPlugins {
 
     /// `$GLOBALS['_paused_plugins']`: each paused plugin's slug and the error that paused it, or `None` when the
     /// global isn't set.
+    ///
+    /// Hooks inside: none. It reads the plain `_paused_plugins` global, fires no hook and can't throw.
     fn paused(&self) -> Option<Vec<(String, PhpValue)>>;
 
     /// `wp_paused_plugins()->delete( $extension )`: removes the stored error for the plugin's slug. Answers `false`
     /// outside recovery mode or when the option write fails, and `true` once no error is stored, including when
     /// there was none.
-    fn delete(&self, extension: &str) -> bool;
+    ///
+    /// Hooks inside: none outside recovery mode or when there is no session. Otherwise it reads the
+    /// `{session}_paused_extensions` option (the option filters), then calls `delete_option` when the list becomes
+    /// empty, or `update_option( …, false )` (the option write hooks). A throw from a hook callback comes back as `Err`, with code
+    /// [`PHP_ERROR_CODE`](crate::PHP_ERROR_CODE) (a PHP `Error`) or
+    /// [`PHP_EXCEPTION_CODE`](crate::PHP_EXCEPTION_CODE) (any other throwable).
+    fn delete(&self, extension: &str) -> Result<bool, PluginError>;
 }
 
 /// Why a required plugin is unmet.
@@ -157,7 +179,13 @@ pub trait PluginDependencies {
     /// `WP_Plugin_Dependencies::initialize()`, then `has_unmet_dependencies()`, `get_dependency_names()` and
     /// `get_dependency_filepath()`: each unmet dependency of the plugin as its slug, its name, and why it is unmet.
     /// Empty when every dependency is met.
-    fn unmet(&self, file: &PluginFile) -> Vec<(String, String, Dependency)>;
+    ///
+    /// Hooks inside: `wp_plugin_dependencies_slug`, and the dependency site transients it reads. It also fires
+    /// `plugins_api` (only on plugins.php or plugin-install.php in the admin), `extra_plugin_headers` (through the
+    /// plugin header reads), and the option reads of `is_plugin_inactive()`. A throw from a hook
+    /// callback comes back as `Err`, with code [`PHP_ERROR_CODE`](crate::PHP_ERROR_CODE) (a PHP `Error`) or
+    /// [`PHP_EXCEPTION_CODE`](crate::PHP_EXCEPTION_CODE) (any other throwable).
+    fn unmet(&self, file: &PluginFile) -> Result<Vec<(String, String, Dependency)>, PluginError>;
 }
 
 /// The plugin's own translations, loaded so its header can be translated.
