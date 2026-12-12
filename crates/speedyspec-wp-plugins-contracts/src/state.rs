@@ -29,8 +29,10 @@ pub trait PluginState {
     /// `is_plugin_paused()`: the `_paused_plugins` global is set, the plugin is active, and its slug (the path up to
     /// the first `/`) is in the global.
     ///
-    /// Hooks inside: the option hooks of reading `_paused_plugins` (`pre_option_*`, `option_*`). A throw from a hook
-    /// callback comes back as `Err`, with code [`PHP_ERROR_CODE`](crate::PHP_ERROR_CODE) (a PHP `Error`) or
+    /// Hooks inside: it reads the `_paused_plugins` global, which fires no hook. Its only hooks are the option reads
+    /// of `active_plugins` and `active_sitewide_plugins` made by `is_plugin_active()`, which go through the option
+    /// filters (`pre_option_*`, `option_*`). A throw from a hook callback comes back as `Err`, with code
+    /// [`PHP_ERROR_CODE`](crate::PHP_ERROR_CODE) (a PHP `Error`) or
     /// [`PHP_EXCEPTION_CODE`](crate::PHP_EXCEPTION_CODE) (any other throwable).
     fn is_paused(&self, file: &str) -> Result<bool, PluginError>;
 

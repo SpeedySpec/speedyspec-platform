@@ -488,8 +488,6 @@ pub struct FakePausedPlugins {
     pub recovery_mode: bool,
     /// The `_paused_plugins` global, by slug; `None` when it isn't set.
     pub paused: RefCell<Option<Vec<(String, PhpValue)>>>,
-    /// The error [`PausedPlugins::paused`] answers instead of the global; `None` answers it.
-    pub paused_error: Option<PluginError>,
     /// The error [`PausedPlugins::delete`] answers instead of its answer; `None` answers it.
     pub delete_error: Option<PluginError>,
 }
@@ -499,11 +497,8 @@ impl PausedPlugins for FakePausedPlugins {
         self.recovery_mode
     }
 
-    fn paused(&self) -> Result<Option<Vec<(String, PhpValue)>>, PluginError> {
-        match &self.paused_error {
-            Some(e) => Err(e.clone()),
-            None => Ok(self.paused.borrow().clone()),
-        }
+    fn paused(&self) -> Option<Vec<(String, PhpValue)>> {
+        self.paused.borrow().clone()
     }
 
     fn delete(&self, extension: &str) -> Result<bool, PluginError> {
@@ -721,24 +716,17 @@ mod tests {
             paused: RefCell::new(Some(vec![("a".to_owned(), PhpValue::Int(1))])),
             ..FakePausedPlugins::default()
         };
-        assert_eq!(ok.paused().map(|p| p.map(|p| p.len())), Ok(Some(1)));
+        assert_eq!(ok.paused().map(|p| p.len()), Some(1));
         assert_eq!(ok.delete("a"), Ok(true));
-        assert_eq!(ok.paused().map(|p| p.map(|p| p.len())), Ok(Some(0)));
+        assert_eq!(ok.paused().map(|p| p.len()), Some(0));
 
         let thrown = error(crate::PHP_EXCEPTION_CODE, "boom");
-        let failing = FakePausedPlugins {
-            paused_error: Some(thrown.clone()),
-            ..FakePausedPlugins::default()
-        };
-        assert_eq!(failing.paused(), Err(thrown.clone()));
-        assert_eq!(failing.delete("a"), Ok(false));
-
         let failing = FakePausedPlugins {
             delete_error: Some(thrown.clone()),
             ..FakePausedPlugins::default()
         };
         assert_eq!(failing.delete("a"), Err(thrown));
-        assert_eq!(failing.paused(), Ok(None));
+        assert_eq!(failing.paused(), None);
     }
 
     #[test]
