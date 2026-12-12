@@ -84,6 +84,10 @@ pub trait PluginEnvironment {
     /// `wp_get_wp_version()`: the WordPress version.
     fn wp_version(&self) -> String;
 
+    /// `get_bloginfo( 'version' )`: the `global $wp_version`, which plugins can change; for messages.
+    /// Compatibility checks use [`wp_version`](Self::wp_version).
+    fn bloginfo_version(&self) -> String;
+
     /// `PHP_VERSION`.
     fn php_version(&self) -> String;
 
