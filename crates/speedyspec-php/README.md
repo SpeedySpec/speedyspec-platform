@@ -14,8 +14,8 @@ Part of the [SpeedySpec platform](https://github.com/SpeedySpec/speedyspec-platf
 - `Php::boot`: starts the embedded interpreter once per process, with the hook registry and native areas in `BootOptions`.
 - `Php::eval`, `Php::call`, `Php::require` and `Php::serve`: run code, call callables, load files and serve a `WebRequest`.
 - `NativeArea`: a set of native functions and classes, with request start and end hooks.
-- `BootOptions::strip_native_under`: files under these roots lose the top-level function and class declarations the
-  runtime declares natively as they compile, so stock files that declare them load without "Cannot redeclare".
+- `BootOptions::strip_native_under`: files under these roots lose top-level function and class declarations of names
+  already declared when they compile (native or runtime-evaluated), so stock files load without "Cannot redeclare".
 - `DOCS_RS`: `build.rs` links nothing when it is set, so docs.rs builds the docs without a PHP.
 
 ## Install

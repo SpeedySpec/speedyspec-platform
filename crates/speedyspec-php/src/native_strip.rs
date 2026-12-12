@@ -1,9 +1,11 @@
-//! Drops the top-level declarations this runtime owns from files under the strip roots as they compile.
+//! Drops top-level declarations of names already declared from files under the strip roots as they compile.
 //!
-//! The extension declares WordPress functions and classes natively. A stock WordPress file that declares one of them
-//! too would fatal with "Cannot redeclare" (or "Cannot declare class") the moment it is required, so files under
-//! [`crate::BootOptions::strip_native_under`] lose those declarations between parsing and compiling, and everything
-//! else in them compiles as written. Deploys stay stock: nothing is rewritten on disk.
+//! The runtime declares WordPress functions and classes itself: natively (internal functions and classes of this
+//! extension) or at request start, by PHP the areas evaluate (the hooks and options facades declare `add_filter()`
+//! and friends as user functions). A stock WordPress file that declares one of them too would fatal with "Cannot
+//! redeclare" the moment it is required, so files under [`crate::BootOptions::strip_native_under`] lose every
+//! top-level function or class declaration whose name is already in the function or class table when the file
+//! compiles, and everything else in them compiles as written. Deploys stay stock: nothing is rewritten on disk.
 //!
 //! The mechanism is the engine's `zend_ast_process` hook, which runs on every parsed file's AST just before it is
 //! compiled. The hook walks the file's top-level statement list, following nested statement lists (`{ ... }`) and
@@ -11,28 +13,25 @@
 //! conditional (`if ( ! function_exists( ... ) )`) and the engine binds it only when it runs, so it is left alone. A
 //! dropped declaration is taken out of its list (the list's children count is dynamic) and its subtree destroyed.
 //!
-//! The names to drop are the functions and classes registered by this extension's module (`speedyspec_wordpress`):
-//! they are fixed once module startup ends, so they are read once, from the module's MINIT, after the classes are
-//! registered. Opcache wraps `zend_compile_file` after MINIT and caches the stripped result, which is correct for
-//! the same reason.
+//! The names are looked up in the live `CG(function_table)` and `CG(class_table)` at compile time (lower-cased and
+//! namespace-qualified, as the engine files them), internal or user alike. A declaration later in the same file is
+//! not in the table yet, so a file that declares a name twice still fatals. Opcache caches the stripped result per
+//! file: correct as long as what the runtime declares before WordPress's files compile is the same on every request,
+//! which is how the areas declare it (at request start).
 //!
 //! The AST structs and the engine symbols below are declared by hand: ext-php-rs 0.17's bindings lack them. Their
 //! layouts are those of `Zend/zend_ast.h` in the PHP this crate pins (`php-version`, 8.5.12), checked with a C
 //! compiler against that header; the const assertions keep them from drifting on the Rust side.
 
 use std::cell::RefCell;
-use std::collections::HashSet;
-use std::ffi::c_int;
 use std::mem::offset_of;
 use std::path::PathBuf;
 use std::ptr;
 use std::sync::OnceLock;
 
 use ext_php_rs::ffi::{
-    HashTable, IS_STRING, ext_php_rs_compiler_globals, zend_class_entry, zend_function,
-    zend_string, zval,
+    HashTable, IS_STRING, ext_php_rs_compiler_globals, zend_hash_str_find, zend_string, zval,
 };
-use ext_php_rs::types::ZendHashTable;
 
 // ---------------------------------------------------------------------------
 // The engine's AST (Zend/zend_ast.h, PHP 8.5.12)
@@ -48,14 +47,6 @@ const AST_STMT_LIST: u16 = 132;
 /// `ZEND_AST_NAMESPACE`: two children, the name (a string `ZEND_AST_ZVAL`, or NULL for the global namespace) and
 /// the braced statement list (NULL for `namespace Name;`).
 const AST_NAMESPACE: u16 = 542;
-
-/// `ZEND_INTERNAL_FUNCTION` (`zend_function.type`).
-const INTERNAL_FUNCTION: u8 = 1;
-/// `ZEND_INTERNAL_CLASS` (`zend_class_entry.type`, a C `char`: signed on some targets).
-const INTERNAL_CLASS: i32 = 1;
-/// `IS_PTR` and `IS_ALIAS_PTR`: how the function and class tables hold their entries.
-const IS_PTR: u32 = 13;
-const IS_ALIAS_PTR: u32 = 14;
 
 /// `zend_ast`: the common head of every node.
 #[repr(C)]
@@ -136,15 +127,11 @@ unsafe extern "C" {
 // ---------------------------------------------------------------------------
 // What to strip
 
-/// The roots and the names this runtime declares, fixed for the process.
+/// The roots, fixed for the process.
 #[derive(Default)]
 struct Strip {
     /// Each root as given (made absolute) and canonicalized: PHP names files by their resolved path.
     roots: Vec<PathBuf>,
-    /// Lower-cased names of the functions this module registered.
-    functions: HashSet<Vec<u8>>,
-    /// Lower-cased names (aliases included) of the classes this module registered.
-    classes: HashSet<Vec<u8>>,
 }
 
 thread_local! {
@@ -169,33 +156,9 @@ pub(crate) fn configure(roots: Vec<PathBuf>) {
     STRIP.with(|s| s.borrow_mut().roots = all);
 }
 
-/// From the module's MINIT, after its classes are registered: snapshots the names the module declares and, when
-/// there are roots, installs the hook.
-pub(crate) fn install(module_number: c_int) {
-    let enabled = STRIP.with(|s| {
-        let mut strip = s.borrow_mut();
-        if strip.roots.is_empty() {
-            return false;
-        }
-        // SAFETY: MINIT runs on the booting thread with the engine's global tables populated; every function
-        // table entry is an IS_PTR to a zend_function and every class table entry an IS_PTR (IS_ALIAS_PTR for an
-        // alias) to a zend_class_entry, both living for the process. Only internal entries are read as such.
-        unsafe {
-            let cg = ext_php_rs_compiler_globals();
-            strip.functions = owned_names((*cg).function_table, |ptr| {
-                let function = ptr.cast::<zend_function>();
-                (*function).type_ == INTERNAL_FUNCTION
-                    && module_number_of((*function).internal_function.module) == Some(module_number)
-            });
-            strip.classes = owned_names((*cg).class_table, |ptr| {
-                let class = ptr.cast::<zend_class_entry>();
-                i32::from((*class).type_) == INTERNAL_CLASS
-                    && module_number_of((*class).info.internal.module) == Some(module_number)
-            });
-        }
-        true
-    });
-    if !enabled {
+/// From the module's MINIT: installs the hook when there are roots, chaining the previous one.
+pub(crate) fn install() {
+    if STRIP.with(|s| s.borrow().roots.is_empty()) {
         return;
     }
     // SAFETY: MINIT runs once, on the booting thread, before any file is compiled; nothing else reads or writes
@@ -207,41 +170,14 @@ pub(crate) fn install(module_number: c_int) {
     }
 }
 
-/// The module number of `module`, if there is one.
+/// Whether `table` (a live function or class table) has the lower-cased key `name`.
 ///
 /// # Safety
-/// `module` is NULL or a live `zend_module_entry`.
-unsafe fn module_number_of(module: *mut ext_php_rs::ffi::zend_module_entry) -> Option<c_int> {
-    // SAFETY: the caller's contract.
-    unsafe { module.as_ref().map(|m| m.module_number) }
-}
-
-/// The lower-cased keys of `table` whose entry `owned` accepts.
-///
-/// # Safety
-/// `table` is a live function or class table, and `owned` may dereference each entry's pointer.
-unsafe fn owned_names(
-    table: *mut HashTable,
-    owned: impl Fn(*mut std::ffi::c_void) -> bool,
-) -> HashSet<Vec<u8>> {
-    let mut names = HashSet::new();
-    // SAFETY: the caller's contract: the table is live and not modified while it is read.
-    let Some(table) = (unsafe { table.cast::<ZendHashTable>().as_ref() }) else {
-        return names;
-    };
-    for (key, value) in table.iter() {
-        // SAFETY: the type byte of a live zval in the table.
-        let ty = unsafe { value.u1.v.type_ } as u32;
-        if ty != IS_PTR && ty != IS_ALIAS_PTR {
-            continue;
-        }
-        // SAFETY: an IS_PTR or IS_ALIAS_PTR zval holds a pointer.
-        let entry = unsafe { value.value.ptr };
-        if !entry.is_null() && owned(entry) {
-            names.insert(key.to_string().to_ascii_lowercase().into_bytes());
-        }
-    }
-    names
+/// `table` is NULL or a live hash table.
+unsafe fn declared(table: *mut HashTable, name: &[u8]) -> bool {
+    // SAFETY: the caller's contract; the lookup only reads the table.
+    !table.is_null()
+        && unsafe { !zend_hash_str_find(table, name.as_ptr().cast(), name.len()).is_null() }
 }
 
 // ---------------------------------------------------------------------------
@@ -275,26 +211,25 @@ unsafe fn strip_file(ast: *mut ZendAst) {
     };
     let file = path_of(file);
     let _ = STRIP.try_with(|s| {
-        let strip = s.borrow();
-        if !strip.roots.iter().any(|root| file.starts_with(root)) {
+        if !s.borrow().roots.iter().any(|root| file.starts_with(root)) {
             return;
         }
         // SAFETY: the caller's contract: the AST is live and only this compile touches it.
         unsafe {
             if (*ast).kind == AST_STMT_LIST {
-                strip_list(ast.cast(), &mut Vec::new(), &strip);
+                strip_list(ast.cast(), &mut Vec::new());
             }
         }
     });
 }
 
-/// Drops the owned declarations of a statement list, following nested statement lists and namespace blocks only.
+/// Drops the declarations of names already declared from a statement list, following nested statement lists and namespace blocks only.
 /// `namespace` is the lower-cased current namespace (empty for the global one); `namespace Name;` changes it for
 /// the statements after it.
 ///
 /// # Safety
-/// `list` is a live statement list of the AST being compiled.
-unsafe fn strip_list(list: *mut ZendAstList, namespace: &mut Vec<u8>, strip: &Strip) {
+/// `list` is a live statement list of the AST being compiled, and the engine's global tables are live.
+unsafe fn strip_list(list: *mut ZendAstList, namespace: &mut Vec<u8>) {
     // SAFETY: the caller's contract; `child` holds `children` pointers, each NULL or a live node.
     unsafe {
         let children = ptr::addr_of_mut!((*list).child).cast::<*mut ZendAst>();
@@ -306,7 +241,7 @@ unsafe fn strip_list(list: *mut ZendAstList, namespace: &mut Vec<u8>, strip: &St
                 continue;
             }
             match (*node).kind {
-                AST_STMT_LIST => strip_list(node.cast(), &mut namespace.clone(), strip),
+                AST_STMT_LIST => strip_list(node.cast(), &mut namespace.clone()),
                 AST_NAMESPACE => {
                     let base = ptr::addr_of_mut!((*node).child).cast::<*mut ZendAst>();
                     let name = namespace_name(*base);
@@ -314,17 +249,18 @@ unsafe fn strip_list(list: *mut ZendAstList, namespace: &mut Vec<u8>, strip: &St
                     if body.is_null() {
                         *namespace = name;
                     } else if (*body).kind == AST_STMT_LIST {
-                        strip_list(body.cast(), &mut name.clone(), strip);
+                        strip_list(body.cast(), &mut name.clone());
                     }
                 }
                 kind @ (AST_FUNC_DECL | AST_CLASS) => {
-                    let owned = if kind == AST_FUNC_DECL {
-                        &strip.functions
+                    let cg = ext_php_rs_compiler_globals();
+                    let table = if kind == AST_FUNC_DECL {
+                        (*cg).function_table
                     } else {
-                        &strip.classes
+                        (*cg).class_table
                     };
                     if let Some(short) = zend_string_bytes((*node.cast::<ZendAstDecl>()).name)
-                        && owned.contains(&qualified(namespace, short))
+                        && declared(table, &qualified(namespace, short))
                     {
                         // Take it out of the list, then free what it owns.
                         let after = (*list).children - i - 1;

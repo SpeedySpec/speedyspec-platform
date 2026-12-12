@@ -130,7 +130,7 @@ pub(crate) fn module_entry() -> *mut ModuleEntry {
 
 /// Registers the class from the module's MINIT, then installs the declaration stripping
 /// ([`crate::native_strip`]). Returns 0 on success.
-fn startup(_ty: i32, module_number: i32) -> i32 {
+fn startup(_ty: i32, _module_number: i32) -> i32 {
     let registered = std::panic::catch_unwind(|| {
         boundary::register_fiber_observers();
         let method = MethodFlags::Public | MethodFlags::Static;
@@ -148,8 +148,7 @@ fn startup(_ty: i32, module_number: i32) -> i32 {
             .register()
             .map_err(|err| err.to_string())?;
         crate::area::register_classes()?;
-        // Every function and class of the module is registered now: the names to strip are final.
-        crate::native_strip::install(module_number);
+        crate::native_strip::install();
         Ok::<(), String>(())
     });
     match registered {

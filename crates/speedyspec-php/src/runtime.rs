@@ -195,10 +195,10 @@ pub struct BootOptions<'a> {
     /// The extension's native areas: their functions and classes are registered at module startup, and their
     /// request hooks run on every request.
     pub areas: Vec<std::rc::Rc<dyn crate::NativeArea>>,
-    /// Files under these roots lose the top-level function and class declarations this runtime already declares
-    /// natively (those of `areas` and the extension's own) as they compile, so a stock file that declares one of
-    /// them loads instead of fataling with "Cannot redeclare". Declarations nested in `if` blocks or function bodies
-    /// are kept. Empty turns this off.
+    /// Files under these roots lose each top-level function and class declaration whose name is already declared
+    /// when the file compiles (natively by `areas` and the extension, or by PHP evaluated at runtime, such as the
+    /// facades areas declare at request start), so a stock file that declares one of them loads instead of fataling
+    /// with "Cannot redeclare". Declarations nested in `if` blocks or function bodies are kept. Empty turns this off.
     pub strip_native_under: Vec<PathBuf>,
 }
 

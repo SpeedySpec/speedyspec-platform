@@ -44,8 +44,15 @@ const CASES: &[(&str, Case)] = &[
     ("strips_native_declarations_in_root", case_strips_in_root),
     ("keeps_guarded_declarations", case_keeps_guarded),
     ("strips_in_nested_lists_and_global_namespace", case_nested),
+    (
+        "strips_user_functions_declared_before",
+        case_runtime_function,
+    ),
+    ("strips_user_classes_declared_before", case_runtime_class),
+    ("keeps_names_not_yet_declared", case_fresh_names_kept),
+    ("eval_from_a_root_file_is_stripped", case_eval_from_root),
     // Fatal errors from here on; each runs in a fresh request.
-    ("eval_is_never_stripped", case_eval_untouched),
+    ("eval_outside_roots_is_untouched", case_eval_outside_roots),
     ("outside_root_function_fatals", case_outside_function_fatals),
     ("outside_root_class_fatals", case_outside_class_fatals),
     (
@@ -166,7 +173,76 @@ fn case_nested(php: &Php, dirs: &Dirs) -> Result<(), String> {
     )
 }
 
-fn case_eval_untouched(php: &Php, _: &Dirs) -> Result<(), String> {
+fn case_runtime_function(php: &Php, dirs: &Dirs) -> Result<(), String> {
+    // Declared at runtime by code outside the roots, the way the hooks and options facades declare add_filter().
+    eval(php, "function ss_runtime_fn() { return 'eval'; }")?;
+    let file = write(
+        &dirs.root,
+        "runtime_fn.php",
+        "<?php\nfunction ss_runtime_fn() { return 'file'; }\nfunction ss_runtime_fn_keep() { return 'kept'; }\n",
+    )?;
+    php.require(&file).map_err(|e| format!("require: {e}"))?;
+    eq(
+        eval(php, "return ss_runtime_fn();")?,
+        Value::Str("eval".into()),
+    )?;
+    eq(
+        eval(php, "return ss_runtime_fn_keep();")?,
+        Value::Str("kept".into()),
+    )
+}
+
+fn case_runtime_class(php: &Php, dirs: &Dirs) -> Result<(), String> {
+    eval(php, "class SsRuntimeClass { const FROM = 'eval'; }")?;
+    let file = write(
+        &dirs.root,
+        "runtime_class.php",
+        "<?php\nclass SsRuntimeClass { const FROM = 'file'; }\nfunction ss_runtime_class_keep() { return 'kept'; }\n",
+    )?;
+    php.require(&file).map_err(|e| format!("require: {e}"))?;
+    eq(
+        eval(php, "return SsRuntimeClass::FROM;")?,
+        Value::Str("eval".into()),
+    )?;
+    eq(
+        eval(php, "return ss_runtime_class_keep();")?,
+        Value::Str("kept".into()),
+    )
+}
+
+fn case_fresh_names_kept(php: &Php, dirs: &Dirs) -> Result<(), String> {
+    let file = write(
+        &dirs.root,
+        "fresh.php",
+        "<?php\nfunction ss_fresh_fn() { return 'file'; }\nclass SsFreshClass { const FROM = 'file'; }\n",
+    )?;
+    php.require(&file).map_err(|e| format!("require: {e}"))?;
+    eq(
+        eval(php, "return ss_fresh_fn();")?,
+        Value::Str("file".into()),
+    )?;
+    eq(
+        eval(php, "return SsFreshClass::FROM;")?,
+        Value::Str("file".into()),
+    )
+}
+
+/// Code eval'd by a file under a root is compiled under that file's name (`file.php(1) : eval()'d code`), so it is
+/// stripped too.
+fn case_eval_from_root(php: &Php, dirs: &Dirs) -> Result<(), String> {
+    let file = write(
+        &dirs.root,
+        "evals.php",
+        "<?php\nreturn eval( 'function ss_strip_probe() { return \"php\"; } return ss_strip_probe();' );\n",
+    )?;
+    eq(
+        php.require(&file).map_err(|e| format!("require: {e}"))?,
+        Value::Str("native".into()),
+    )
+}
+
+/// Code eval'd from Rust (named by its label, outside every root) is never stripped: redeclaring a native fatals.
+fn case_eval_outside_roots(php: &Php, _: &Dirs) -> Result<(), String> {
     expect_fatal(
         php.eval("t", "function ss_strip_probe() {}"),
         "Cannot redeclare",
