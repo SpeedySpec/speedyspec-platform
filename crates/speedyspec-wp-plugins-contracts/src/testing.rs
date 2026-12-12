@@ -378,6 +378,8 @@ pub struct FakeEnvironment {
     pub can_manage_network_plugins: bool,
     /// What [`PluginEnvironment::wp_version`] answers.
     pub wp_version: String,
+    /// What [`PluginEnvironment::bloginfo_version`] answers; `None` answers `wp_version`.
+    pub bloginfo_version: Option<String>,
     /// What [`PluginEnvironment::php_version`] answers.
     pub php_version: String,
     /// What [`PluginEnvironment::now`] answers.
@@ -415,6 +417,12 @@ impl PluginEnvironment for FakeEnvironment {
 
     fn wp_version(&self) -> String {
         self.wp_version.clone()
+    }
+
+    fn bloginfo_version(&self) -> String {
+        self.bloginfo_version
+            .clone()
+            .unwrap_or_else(|| self.wp_version.clone())
     }
 
     fn php_version(&self) -> String {
@@ -587,6 +595,18 @@ impl LegacyPluginDeletion for FakeLegacyDeletion {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn bloginfo_version_defaults_to_wp_version_and_can_differ() {
+        let mut env = FakeEnvironment {
+            wp_version: "7.0".into(),
+            ..Default::default()
+        };
+        assert_eq!(env.bloginfo_version(), "7.0");
+        env.bloginfo_version = Some("6.9".into());
+        assert_eq!(env.bloginfo_version(), "6.9");
+        assert_eq!(env.wp_version(), "7.0");
+    }
+
     use std::cmp::Ordering;
     use std::rc::Rc;
 
