@@ -121,6 +121,12 @@ pub trait PluginEnvironment {
     /// `_n( $single, $plural, $n, $domain )`.
     fn translate_plural(&self, single: &str, plural: &str, n: i64, domain: &str) -> String;
 
+    /// `esc_url( $url )`, with WordPress's default protocols and the `'display'` context.
+    fn esc_url(&self, url: &str) -> String;
+
+    /// `wptexturize( $text )`.
+    fn texturize(&self, text: &str) -> String;
+
     /// `delete_site_transient( 'update_plugins' )`, as `wp_clean_plugins_cache( true )` does.
     fn clear_update_cache(&self);
 

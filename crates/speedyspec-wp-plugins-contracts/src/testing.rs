@@ -419,6 +419,14 @@ impl PluginEnvironment for FakeEnvironment {
         if n == 1 { single } else { plural }.to_owned()
     }
 
+    fn esc_url(&self, url: &str) -> String {
+        url.to_owned()
+    }
+
+    fn texturize(&self, text: &str) -> String {
+        text.to_owned()
+    }
+
     fn clear_update_cache(&self) {
         self.update_cache_clears
             .set(self.update_cache_clears.get() + 1);
@@ -529,6 +537,19 @@ mod tests {
 
     use super::*;
     use crate::{CodeFailureKind, keys};
+
+    #[test]
+    fn fake_environment_esc_url_and_texturize_are_identity_by_default() {
+        let environment = FakeEnvironment::default();
+        assert_eq!(
+            environment.esc_url("http://example.com/?a=1&b=2"),
+            "http://example.com/?a=1&b=2"
+        );
+        assert_eq!(
+            environment.texturize("\"Quoted\" -- text..."),
+            "\"Quoted\" -- text..."
+        );
+    }
 
     #[test]
     fn every_port_is_object_safe_and_keyed() {
