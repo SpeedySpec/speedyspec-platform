@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-wp-plugins-contracts-v0.1.0...speedyspec-wp-plugins-contracts-v0.2.0) (2026-12-12)
+
+
+### Features
+
+* **plugins-contracts:** catalog, state and driven ports for the native plugin API ([#89](https://github.com/SpeedySpec/speedyspec-platform/issues/89)) ([fb6d0b0](https://github.com/SpeedySpec/speedyspec-platform/commit/fb6d0b07fb28b516e62edd0fdd5a8a77a244d347))
+
 ## 0.1.0 (2026-12-05)
 
 
