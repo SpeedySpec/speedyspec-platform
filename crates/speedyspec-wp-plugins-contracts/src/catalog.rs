@@ -1,6 +1,6 @@
 //! The plugins that live outside the plugins directory: must-use plugins and drop-ins.
 
-use crate::PluginData;
+use crate::{PluginData, PluginError};
 
 /// One row of `_get_dropins()`: a drop-in file WordPress knows, what it does, and the constant that turns it on.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -19,13 +19,17 @@ pub struct Dropin {
 pub trait PluginCatalog {
     /// `get_mu_plugins()`: the `.php` files directly in `WPMU_PLUGIN_DIR`, with their headers, sorted by name.
     ///
-    /// Hooks inside: `extra_plugin_headers` (through `get_plugin_data()`'s header read) for each file.
-    fn must_use(&self) -> Vec<PluginData>;
+    /// Hooks inside: `extra_plugin_headers` (through `get_plugin_data()`'s header read) for each file. A throw from a
+    /// hook callback comes back as `Err`, with code [`PHP_ERROR_CODE`](crate::PHP_ERROR_CODE) (a PHP `Error`) or
+    /// [`PHP_EXCEPTION_CODE`](crate::PHP_EXCEPTION_CODE) (any other throwable).
+    fn must_use(&self) -> Result<Vec<PluginData>, PluginError>;
 
     /// `get_dropins()`: the drop-ins `_get_dropins()` names that exist in `WP_CONTENT_DIR`, with their headers.
     ///
-    /// Hooks inside: `extra_plugin_headers` for each file.
-    fn dropins(&self) -> Vec<PluginData>;
+    /// Hooks inside: `extra_plugin_headers` for each file. A throw from a hook callback comes back as `Err`, with
+    /// code [`PHP_ERROR_CODE`](crate::PHP_ERROR_CODE) (a PHP `Error`) or
+    /// [`PHP_EXCEPTION_CODE`](crate::PHP_EXCEPTION_CODE) (any other throwable).
+    fn dropins(&self) -> Result<Vec<PluginData>, PluginError>;
 
     /// `_get_dropins()`: every drop-in WordPress knows, with the multisite rows (`sunrise.php`, `blog-deleted.php`,
     /// `blog-inactive.php`, `blog-suspended.php`) only when the site is a multisite. Fires no hook.
