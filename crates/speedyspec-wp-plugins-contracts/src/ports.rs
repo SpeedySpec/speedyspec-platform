@@ -42,9 +42,12 @@ pub trait PluginCode {
     /// `ob_start()`: starts capturing what the plugin prints. The capture spans the scrape and the hooks after it.
     fn start_capture(&self);
 
-    /// `ob_get_clean()`: ends the capture [`PluginCode::start_capture`] began and answers what was printed; `""`
-    /// when nothing was.
-    fn finish_capture(&self) -> String;
+    /// `ob_get_clean()`: ends the capture [`PluginCode::start_capture`] began and answers what was printed, as
+    /// bytes, so non-UTF-8 output stays byte-exact; empty when nothing was.
+    fn finish_capture(&self) -> Vec<u8>;
+
+    /// `ob_clean()`: throws away what was captured so far and keeps the capture open. `resume_plugin()` uses it.
+    fn discard_capture(&self);
 
     /// `plugin_sandbox_scrape()`: defines `WP_SANDBOX_SCRAPING`, registers the plugin's real path
     /// (`wp_register_plugin_realpath()`) and `include_once`s the file.
