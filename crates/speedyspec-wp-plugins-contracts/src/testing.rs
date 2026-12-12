@@ -317,12 +317,13 @@ impl PluginState for FakeState {
     }
 }
 
-/// A fake [`PluginCode`] that records each call in `calls` (`start_capture`, `finish_capture`, `scrape:{file}`,
+/// A fake [`PluginCode`] that records each call in `calls` (`start_capture`, `finish_capture`, `discard_capture`, `scrape:{file}`,
 /// `fire:{hook}`) and fails where told to.
 #[derive(Debug, Default)]
 pub struct FakePluginCode {
-    /// What the plugin "prints": [`PluginCode::finish_capture`] answers it and empties it.
-    pub output: RefCell<String>,
+    /// What the plugin "prints": [`PluginCode::finish_capture`] answers it and empties it;
+    /// [`PluginCode::discard_capture`] empties it.
+    pub output: RefCell<Vec<u8>>,
     /// The failure [`PluginCode::scrape`] answers for a path.
     pub scrape_failures: Vec<(String, CodeFailure)>,
     /// The failure [`PluginCode::fire`] answers for a hook name.
@@ -338,9 +339,14 @@ impl PluginCode for FakePluginCode {
         self.calls.borrow_mut().push("start_capture".to_owned());
     }
 
-    fn finish_capture(&self) -> String {
+    fn finish_capture(&self) -> Vec<u8> {
         self.calls.borrow_mut().push("finish_capture".to_owned());
         self.output.take()
+    }
+
+    fn discard_capture(&self) {
+        self.calls.borrow_mut().push("discard_capture".to_owned());
+        self.output.borrow_mut().clear();
     }
 
     fn scrape(&self, file: &PluginFile) -> Result<(), CodeFailure> {
@@ -672,7 +678,7 @@ mod tests {
         assert_eq!(failed.kind, CodeFailureKind::Exception);
         let thrown = failed.exception.expect("thrown object kept");
         assert_eq!(thrown.downcast_ref::<i32>(), Some(&7));
-        assert_eq!(code.finish_capture(), "");
+        assert!(code.finish_capture().is_empty());
 
         assert_eq!(keys::PLUGIN_CODE, "SpeedySpec\\WpPlugins\\PluginCode");
         let all = [
@@ -803,5 +809,28 @@ mod tests {
         assert_eq!(natural_case_cmp("a09", "a9"), Ordering::Equal);
         assert_eq!(natural_case_cmp("b", "A"), Ordering::Greater);
         assert_eq!(natural_case_cmp("a", "a1"), Ordering::Less);
+    }
+
+    #[test]
+    fn fake_capture_returns_non_utf8_bytes_exactly() {
+        let code = FakePluginCode::default();
+        code.start_capture();
+        *code.output.borrow_mut() = vec![0xff, 0xfe, b'a', 0x00];
+        assert_eq!(code.finish_capture(), vec![0xff, 0xfe, b'a', 0x00]);
+        assert!(code.output.borrow().is_empty());
+    }
+
+    #[test]
+    fn fake_discard_capture_is_recorded_and_clears_output() {
+        let code = FakePluginCode::default();
+        code.start_capture();
+        *code.output.borrow_mut() = b"noise".to_vec();
+        code.discard_capture();
+        assert!(code.output.borrow().is_empty());
+        assert!(code.finish_capture().is_empty());
+        assert_eq!(
+            *code.calls.borrow(),
+            vec!["start_capture", "discard_capture", "finish_capture"]
+        );
     }
 }
