@@ -49,7 +49,7 @@ let container = Rc::new(Container::new());
 let hooks = WpHooksArea::new(container.clone(), Rc::new(MemoryHookStore::new()));
 let areas: Vec<Rc<dyn NativeArea>> =
     vec![twins_area(), Rc::new(ContainerArea::new("example", container)), Rc::new(hooks)];
-let php = Php::boot(BootOptions { hooks: Rc::new(MemoryHooks::new()), preload: &[], areas })
+let php = Php::boot(BootOptions { hooks: Rc::new(MemoryHooks::new()), preload: &[], areas, strip_native_under: Vec::new() })
     .expect("PHP boots");
 let title = php
     .eval(

@@ -195,6 +195,13 @@ pub struct BootOptions<'a> {
     /// The extension's native areas: their functions and classes are registered at module startup, and their
     /// request hooks run on every request.
     pub areas: Vec<std::rc::Rc<dyn crate::NativeArea>>,
+    /// Files under these roots lose each top-level function and class declaration whose name was declared when the
+    /// first file under a root compiled in this process (natively by `areas` and the extension, or by PHP evaluated
+    /// at request start, such as the areas' facades); that name set is fixed for the life of the process. A stock
+    /// file that declares one of them then loads instead of fataling with "Cannot redeclare". Declarations nested in
+    /// `if` blocks or function bodies are kept. Empty turns this off. With roots, [`Php::boot`] refuses
+    /// `opcache.file_cache`, which is shared across processes.
+    pub strip_native_under: Vec<PathBuf>,
 }
 
 /// A booted PHP engine with one request open.
@@ -232,7 +239,7 @@ impl Php {
             ));
         }
 
-        let sapi = start_engine(options.areas)?;
+        let sapi = start_engine(options.areas, options.strip_native_under)?;
 
         // From here on, failing drops `php`, which shuts the engine down.
         let php = Self {
@@ -244,6 +251,8 @@ impl Php {
                 .collect(),
             _not_send: PhantomData,
         };
+
+        crate::native_strip::refuse_file_cache().map_err(PhpError::Boot)?;
 
         // SAFETY: the request is open, so the function table is populated
         // and stays so until shutdown.
@@ -1041,6 +1050,7 @@ impl Php {
 #[cfg(feature = "embed")]
 fn start_engine(
     areas: Vec<std::rc::Rc<dyn crate::NativeArea>>,
+    strip_native_under: Vec<PathBuf>,
 ) -> Result<*mut SapiModule, PhpError> {
     let sapi = sapi::SapiBuilder::new("speedyspec", "SpeedySpec")
         .ub_write_function(ub_write)
@@ -1068,6 +1078,8 @@ fn start_engine(
         sapi::sapi_startup(sapi);
         (*sapi).ini_entries = EXTRA_INI.get().copied().unwrap_or(INI_ENTRIES).as_ptr();
         crate::area::install(areas);
+        // Read by the module's MINIT, which installs the stripping when there are roots.
+        crate::native_strip::configure(strip_native_under);
         if sapi::php_module_startup(sapi, hook_class::module_entry()) != ZEND_RESULT_CODE_SUCCESS {
             return Err(PhpError::Boot("php_module_startup failed".to_owned()));
         }
@@ -1083,7 +1095,10 @@ fn start_engine(
 
 /// Without the `embed` feature there is no engine to start.
 #[cfg(not(feature = "embed"))]
-fn start_engine(_: Vec<std::rc::Rc<dyn crate::NativeArea>>) -> Result<*mut SapiModule, PhpError> {
+fn start_engine(
+    _: Vec<std::rc::Rc<dyn crate::NativeArea>>,
+    _: Vec<PathBuf>,
+) -> Result<*mut SapiModule, PhpError> {
     Err(PhpError::Boot(
         "speedyspec-php was built without its `embed` feature".to_owned(),
     ))
