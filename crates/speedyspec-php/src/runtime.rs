@@ -195,10 +195,12 @@ pub struct BootOptions<'a> {
     /// The extension's native areas: their functions and classes are registered at module startup, and their
     /// request hooks run on every request.
     pub areas: Vec<std::rc::Rc<dyn crate::NativeArea>>,
-    /// Files under these roots lose each top-level function and class declaration whose name is already declared
-    /// when the file compiles (natively by `areas` and the extension, or by PHP evaluated at runtime, such as the
-    /// facades areas declare at request start), so a stock file that declares one of them loads instead of fataling
-    /// with "Cannot redeclare". Declarations nested in `if` blocks or function bodies are kept. Empty turns this off.
+    /// Files under these roots lose each top-level function and class declaration whose name was declared when the
+    /// first file under a root compiled in this process (natively by `areas` and the extension, or by PHP evaluated
+    /// at request start, such as the areas' facades); that name set is fixed for the life of the process. A stock
+    /// file that declares one of them then loads instead of fataling with "Cannot redeclare". Declarations nested in
+    /// `if` blocks or function bodies are kept. Empty turns this off. With roots, [`Php::boot`] refuses
+    /// `opcache.file_cache`, which is shared across processes.
     pub strip_native_under: Vec<PathBuf>,
 }
 
@@ -249,6 +251,8 @@ impl Php {
                 .collect(),
             _not_send: PhantomData,
         };
+
+        crate::native_strip::refuse_file_cache().map_err(PhpError::Boot)?;
 
         // SAFETY: the request is open, so the function table is populated
         // and stays so until shutdown.

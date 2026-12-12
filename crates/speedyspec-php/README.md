@@ -15,7 +15,8 @@ Part of the [SpeedySpec platform](https://github.com/SpeedySpec/speedyspec-platf
 - `Php::eval`, `Php::call`, `Php::require` and `Php::serve`: run code, call callables, load files and serve a `WebRequest`.
 - `NativeArea`: a set of native functions and classes, with request start and end hooks.
 - `BootOptions::strip_native_under`: files under these roots lose top-level function and class declarations of names
-  already declared when they compile (native or runtime-evaluated), so stock files load without "Cannot redeclare".
+  declared when the first file under a root compiled (native or runtime-evaluated, fixed for the process), so stock
+  files load without "Cannot redeclare". `opcache.file_cache` is refused while roots are set.
 - `DOCS_RS`: `build.rs` links nothing when it is set, so docs.rs builds the docs without a PHP.
 
 ## Install

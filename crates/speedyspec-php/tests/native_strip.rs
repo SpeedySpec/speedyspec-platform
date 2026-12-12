@@ -45,10 +45,13 @@ const CASES: &[(&str, Case)] = &[
     ("keeps_guarded_declarations", case_keeps_guarded),
     ("strips_in_nested_lists_and_global_namespace", case_nested),
     (
-        "strips_user_functions_declared_before",
+        "strips_user_functions_declared_before_the_snapshot",
         case_runtime_function,
     ),
-    ("strips_user_classes_declared_before", case_runtime_class),
+    (
+        "strips_user_classes_declared_before_the_snapshot",
+        case_runtime_class,
+    ),
     ("keeps_names_not_yet_declared", case_fresh_names_kept),
     ("eval_from_a_root_file_is_stripped", case_eval_from_root),
     // Fatal errors from here on; each runs in a fresh request.
@@ -60,7 +63,21 @@ const CASES: &[(&str, Case)] = &[
         case_inside_if_untouched,
     ),
     ("user_function_twice_fatals", case_user_twice_fatals),
+    (
+        "function_declared_after_the_snapshot_is_not_stripped",
+        case_late_function_fatals,
+    ),
+    (
+        "root_file_required_twice_fatals",
+        case_required_twice_fatals,
+    ),
 ];
+
+/// Declared by PHP evaluated at the start of every request (outside the roots), the way the hooks and options
+/// facades declare `add_filter()`: in the name snapshot taken at the first compile under a root.
+const PRELOAD: &str = "<?php\n\
+    function ss_runtime_fn() { return 'eval'; }\n\
+    class SsRuntimeClass { const FROM = 'eval'; }\n";
 
 const STRIP_SOURCE: &str = "<?php\n\
     function ss_strip_probe() { return 'php'; }\n\
@@ -174,8 +191,7 @@ fn case_nested(php: &Php, dirs: &Dirs) -> Result<(), String> {
 }
 
 fn case_runtime_function(php: &Php, dirs: &Dirs) -> Result<(), String> {
-    // Declared at runtime by code outside the roots, the way the hooks and options facades declare add_filter().
-    eval(php, "function ss_runtime_fn() { return 'eval'; }")?;
+    // Declared by the preload (PRELOAD), before the first compile under a root.
     let file = write(
         &dirs.root,
         "runtime_fn.php",
@@ -193,7 +209,6 @@ fn case_runtime_function(php: &Php, dirs: &Dirs) -> Result<(), String> {
 }
 
 fn case_runtime_class(php: &Php, dirs: &Dirs) -> Result<(), String> {
-    eval(php, "class SsRuntimeClass { const FROM = 'eval'; }")?;
     let file = write(
         &dirs.root,
         "runtime_class.php",
@@ -277,6 +292,30 @@ fn case_user_twice_fatals(php: &Php, dirs: &Dirs) -> Result<(), String> {
     expect_fatal(php.require(&file), "ss_user_twice")
 }
 
+/// A name a plugin outside the roots declares after the snapshot is not stripped from a root file: stock WordPress
+/// fatals, and so does this (opcache must never cache a copy stripped because of one request's plugins).
+fn case_late_function_fatals(php: &Php, dirs: &Dirs) -> Result<(), String> {
+    eval(php, "function ss_late_fn() { return 'eval'; }")?;
+    let file = write(
+        &dirs.root,
+        "late.php",
+        "<?php\nfunction ss_late_fn() { return 'file'; }\n",
+    )?;
+    expect_fatal(php.require(&file), "Cannot redeclare")
+}
+
+/// A root file's own names are not in the snapshot, so requiring it twice fatals as in stock PHP.
+fn case_required_twice_fatals(php: &Php, dirs: &Dirs) -> Result<(), String> {
+    let file = write(
+        &dirs.root,
+        "twice_required.php",
+        "<?php\nfunction ss_required_twice() {}\n",
+    )?;
+    php.require(&file)
+        .map_err(|e| format!("first require: {e}"))?;
+    expect_fatal(php.require(&file), "Cannot redeclare")
+}
+
 fn main() -> ExitCode {
     let temp = tempfile::tempdir().expect("a temp dir");
     let dirs = Dirs {
@@ -288,7 +327,7 @@ fn main() -> ExitCode {
 
     let php = match Php::boot(BootOptions {
         hooks: Rc::new(MemoryHooks::new()),
-        preload: &[],
+        preload: &[("preload", PRELOAD)],
         areas: vec![Rc::new(ProbeArea)],
         strip_native_under: vec![dirs.root.clone()],
     }) {
