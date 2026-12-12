@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.14.0](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-compat-v0.13.0...speedyspec-compat-v0.14.0) (2026-12-12)
+
+
+### ⚠ BREAKING CHANGES
+
+* **php:** drop runtime-owned declarations from WordPress files as they compile ([#91](https://github.com/SpeedySpec/speedyspec-platform/issues/91))
+
+### Features
+
+* **php:** drop runtime-owned declarations from WordPress files as they compile ([#91](https://github.com/SpeedySpec/speedyspec-platform/issues/91)) ([47ed9fa](https://github.com/SpeedySpec/speedyspec-platform/commit/47ed9fa27b915c16bf862856d0912b2f86ad30ff))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * speedyspec-php bumped from 0.9.1 to 0.10.0
+
 ## [0.13.0](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-compat-v0.12.2...speedyspec-compat-v0.13.0) (2026-12-10)
 
 
