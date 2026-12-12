@@ -50,7 +50,7 @@ pub trait Greeter {
 
 fn main() {
     let areas: Vec<Rc<dyn NativeArea>> = vec![twins_area()];
-    let php = Php::boot(BootOptions { hooks: Rc::new(MemoryHooks::new()), preload: &[], areas })
+    let php = Php::boot(BootOptions { hooks: Rc::new(MemoryHooks::new()), preload: &[], areas, strip_native_under: Vec::new() })
         .expect("PHP boots");
     let twin = php
         .eval("example", "return interface_exists('SpeedySpec\\\\Example\\\\Greeter');")

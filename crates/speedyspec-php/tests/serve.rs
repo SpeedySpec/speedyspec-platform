@@ -156,6 +156,7 @@ fn main() -> ExitCode {
         hooks: Rc::new(MemoryHooks::new()),
         preload: &[],
         areas: Vec::new(),
+        strip_native_under: Vec::new(),
     })
     .expect("PHP boots");
     match case_serve_web_request(&php) {

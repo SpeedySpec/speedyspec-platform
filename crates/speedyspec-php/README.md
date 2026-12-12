@@ -14,6 +14,8 @@ Part of the [SpeedySpec platform](https://github.com/SpeedySpec/speedyspec-platf
 - `Php::boot`: starts the embedded interpreter once per process, with the hook registry and native areas in `BootOptions`.
 - `Php::eval`, `Php::call`, `Php::require` and `Php::serve`: run code, call callables, load files and serve a `WebRequest`.
 - `NativeArea`: a set of native functions and classes, with request start and end hooks.
+- `BootOptions::strip_native_under`: files under these roots lose the top-level function and class declarations the
+  runtime declares natively as they compile, so stock files that declare them load without "Cannot redeclare".
 - `DOCS_RS`: `build.rs` links nothing when it is set, so docs.rs builds the docs without a PHP.
 
 ## Install
@@ -42,7 +44,7 @@ use speedyspec_hooks::Value;
 use speedyspec_hooks_memory::MemoryHooks;
 use speedyspec_php::{BootOptions, Php};
 
-let php = Php::boot(BootOptions { hooks: Rc::new(MemoryHooks::new()), preload: &[], areas: vec![] })
+let php = Php::boot(BootOptions { hooks: Rc::new(MemoryHooks::new()), preload: &[], areas: vec![], strip_native_under: Vec::new() })
     .expect("PHP boots");
 assert_eq!(php.eval("example", "return 6 * 7;").unwrap(), Value::Int(42));
 ```

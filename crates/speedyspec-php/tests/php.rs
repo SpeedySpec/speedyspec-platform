@@ -158,6 +158,7 @@ fn main() -> ExitCode {
         hooks: hooks.clone(),
         preload: &[("T.php", "<?php final class PreT {}")],
         areas: Vec::new(),
+        strip_native_under: Vec::new(),
     }) {
         Ok(php) => php,
         Err(err) => {

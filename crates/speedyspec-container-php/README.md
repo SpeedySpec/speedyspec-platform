@@ -46,7 +46,7 @@ use speedyspec_php_ext::Value;
 
 let container = Rc::new(Container::new());
 let areas: Vec<Rc<dyn NativeArea>> = vec![Rc::new(ContainerArea::new("example", container.clone()))];
-let php = Php::boot(BootOptions { hooks: Rc::new(MemoryHooks::new()), preload: &[], areas })
+let php = Php::boot(BootOptions { hooks: Rc::new(MemoryHooks::new()), preload: &[], areas, strip_native_under: Vec::new() })
     .expect("PHP boots");
 let exists = php
     .eval("example", "return class_exists('SpeedySpec\\\\Container\\\\Container');")

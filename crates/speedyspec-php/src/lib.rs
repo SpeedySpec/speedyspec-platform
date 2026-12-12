@@ -18,6 +18,7 @@ mod convert;
 mod global_array;
 mod hook_class;
 pub mod native;
+mod native_strip;
 mod reference;
 mod runtime;
 mod sapi;

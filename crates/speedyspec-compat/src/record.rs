@@ -206,6 +206,7 @@ fn runner_for(
         hooks: Rc::new(MemoryHooks::new()),
         preload: &[],
         areas: Vec::new(),
+        strip_native_under: Vec::new(),
     })
     .map_err(|e| e.to_string())?;
     let setup = setup_for(area, &root, multisite)?;
