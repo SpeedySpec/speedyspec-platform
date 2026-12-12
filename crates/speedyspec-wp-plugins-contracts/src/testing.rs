@@ -224,7 +224,7 @@ impl Plugins for FakePlugins {
     }
 }
 
-/// A fake [`PluginCatalog`] answering its lists as given.
+/// A fake [`PluginCatalog`] answering its lists as given, or failing when a test sets an error.
 #[derive(Debug, Clone, Default)]
 pub struct FakeCatalog {
     /// What [`PluginCatalog::must_use`] answers.
@@ -233,15 +233,25 @@ pub struct FakeCatalog {
     pub dropins: Vec<PluginData>,
     /// What [`PluginCatalog::dropin_table`] answers.
     pub dropin_table: Vec<Dropin>,
+    /// The error [`PluginCatalog::must_use`] answers instead of its list; `None` answers the list.
+    pub must_use_error: Option<PluginError>,
+    /// The error [`PluginCatalog::dropins`] answers instead of its list; `None` answers the list.
+    pub dropins_error: Option<PluginError>,
 }
 
 impl PluginCatalog for FakeCatalog {
-    fn must_use(&self) -> Vec<PluginData> {
-        self.must_use.clone()
+    fn must_use(&self) -> Result<Vec<PluginData>, PluginError> {
+        match &self.must_use_error {
+            Some(e) => Err(e.clone()),
+            None => Ok(self.must_use.clone()),
+        }
     }
 
-    fn dropins(&self) -> Vec<PluginData> {
-        self.dropins.clone()
+    fn dropins(&self) -> Result<Vec<PluginData>, PluginError> {
+        match &self.dropins_error {
+            Some(e) => Err(e.clone()),
+            None => Ok(self.dropins.clone()),
+        }
     }
 
     fn dropin_table(&self) -> Vec<Dropin> {
@@ -549,6 +559,28 @@ mod tests {
             environment.texturize("\"Quoted\" -- text..."),
             "\"Quoted\" -- text..."
         );
+    }
+
+    #[test]
+    fn fake_catalog_answers_its_lists_or_the_set_failure() {
+        let ok = FakeCatalog::default();
+        assert_eq!(ok.must_use(), Ok(vec![]));
+        assert_eq!(ok.dropins(), Ok(vec![]));
+
+        let thrown = error(crate::PHP_EXCEPTION_CODE, "boom");
+        let failing = FakeCatalog {
+            must_use_error: Some(thrown.clone()),
+            ..FakeCatalog::default()
+        };
+        assert_eq!(failing.must_use(), Err(thrown.clone()));
+        assert_eq!(failing.dropins(), Ok(vec![]));
+
+        let failing = FakeCatalog {
+            dropins_error: Some(thrown.clone()),
+            ..FakeCatalog::default()
+        };
+        assert_eq!(failing.dropins(), Err(thrown));
+        assert_eq!(failing.must_use(), Ok(vec![]));
     }
 
     #[test]
