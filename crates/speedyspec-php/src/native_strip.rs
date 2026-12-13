@@ -9,10 +9,14 @@
 //! else in them compiles as written. Deploys stay stock: nothing is rewritten on disk.
 //!
 //! The mechanism is the engine's `zend_ast_process` hook, which runs on every parsed file's AST just before it is
-//! compiled. The hook walks the file's top-level statement list, following nested statement lists (`{ ... }`) and
-//! namespace blocks, but never into `if` bodies, function bodies or any other statement: a declaration there is
-//! conditional (`if ( ! function_exists( ... ) )`) and the engine binds it only when it runs, so it is left alone. A
-//! dropped declaration is taken out of its list (the list's children count is dynamic) and its subtree destroyed.
+//! compiled. The hook walks the file's top-level statement list, following nested statement lists (`{ ... }`),
+//! namespace blocks and the branches of `if` statements (`if`, `elseif` and `else`, in brace or `:`/`endif` syntax,
+//! nested to any depth), and drops a declaration whose name is in the snapshot wherever it finds it. That covers
+//! stock files that declare the same function in each branch of `if ( extension_loaded( ... ) ) : ... else : ...
+//! endif;`. A `function_exists()`-guarded declaration is stripped too, which is harmless: the guard would have
+//! skipped it. It never goes into function, method, closure or arrow-function bodies, class bodies, or other control
+//! structures (loops, `switch`, `try`): a declaration there is bound only when that code runs, so it is left alone.
+//! A dropped declaration is taken out of its list (the list's children count is dynamic) and its subtree destroyed.
 //!
 //! **Invariant: the name snapshot is taken at the first compile of a file under a root, once per process, and never
 //! changes.** It holds every key of `CG(function_table)` and `CG(class_table)` at that moment (lower-cased, as the
@@ -51,6 +55,12 @@ const AST_FUNC_DECL: u16 = 68;
 const AST_CLASS: u16 = 71;
 /// `ZEND_AST_STMT_LIST` (`(1 << ZEND_AST_IS_LIST_SHIFT) + 4`): a `zend_ast_list`.
 const AST_STMT_LIST: u16 = 132;
+/// `ZEND_AST_IF` (`(1 << ZEND_AST_IS_LIST_SHIFT) + 5`, right after `ZEND_AST_STMT_LIST`): a `zend_ast_list` of
+/// `ZEND_AST_IF_ELEM`s, one per `if`, `elseif` and `else`.
+const AST_IF: u16 = 133;
+/// `ZEND_AST_IF_ELEM` (`(2 << ZEND_AST_NUM_CHILDREN_SHIFT) + 23`): two children, the condition (NULL for `else`)
+/// and the statement list. Brace and `:`/`endif` syntax produce the same nodes.
+const AST_IF_ELEM: u16 = 535;
 /// `ZEND_AST_NAMESPACE`: two children, the name (a string `ZEND_AST_ZVAL`, or NULL for the global namespace) and
 /// the braced statement list (NULL for `namespace Name;`).
 const AST_NAMESPACE: u16 = 542;
@@ -333,6 +343,7 @@ unsafe fn strip_list(list: *mut ZendAstList, namespace: &mut Vec<u8>, names: &Na
             }
             match (*node).kind {
                 AST_STMT_LIST => strip_list(node.cast(), &mut namespace.clone(), names),
+                AST_IF => strip_if(node.cast(), namespace, names),
                 AST_NAMESPACE => {
                     let base = ptr::addr_of_mut!((*node).child).cast::<*mut ZendAst>();
                     let name = namespace_name(*base);
@@ -367,6 +378,30 @@ unsafe fn strip_list(list: *mut ZendAstList, namespace: &mut Vec<u8>, names: &Na
                 _ => {}
             }
             i += 1;
+        }
+    }
+}
+
+/// Strips each branch (`if`, `elseif`, `else`) of an `if` statement, in the namespace the `if` is in.
+///
+/// # Safety
+/// `branches` is a live `ZEND_AST_IF` list of the AST being compiled.
+unsafe fn strip_if(branches: *mut ZendAstList, namespace: &[u8], names: &Names) {
+    // SAFETY: the caller's contract; `child` holds `children` pointers, each a live `ZEND_AST_IF_ELEM` or NULL; an
+    // element's second child is its statement list (or NULL).
+    unsafe {
+        let children = ptr::addr_of_mut!((*branches).child).cast::<*mut ZendAst>();
+        for i in 0..(*branches).children {
+            let branch = *children.add(i as usize);
+            if branch.is_null() || (*branch).kind != AST_IF_ELEM {
+                continue;
+            }
+            let body = *ptr::addr_of_mut!((*branch).child)
+                .cast::<*mut ZendAst>()
+                .add(1);
+            if !body.is_null() && (*body).kind == AST_STMT_LIST {
+                strip_list(body.cast(), &mut namespace.to_vec(), names);
+            }
         }
     }
 }

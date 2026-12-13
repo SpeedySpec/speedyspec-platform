@@ -54,14 +54,23 @@ const CASES: &[(&str, Case)] = &[
     ),
     ("keeps_names_not_yet_declared", case_fresh_names_kept),
     ("eval_from_a_root_file_is_stripped", case_eval_from_root),
+    ("strips_in_alternative_syntax_if_else", case_if_alternative),
+    ("strips_in_braced_if_elseif_else", case_if_elseif),
+    ("strips_class_inside_if", case_class_in_if),
+    (
+        "function_exists_guard_keeps_the_native",
+        case_guard_still_works,
+    ),
+    ("keeps_unknown_declarations_in_if", case_unknown_in_if),
+    ("strips_in_nested_ifs", case_nested_ifs),
     // Fatal errors from here on; each runs in a fresh request.
     ("eval_outside_roots_is_untouched", case_eval_outside_roots),
     ("outside_root_function_fatals", case_outside_function_fatals),
     ("outside_root_class_fatals", case_outside_class_fatals),
-    (
-        "declaration_inside_if_is_untouched",
-        case_inside_if_untouched,
-    ),
+    ("outside_root_if_fatals", case_outside_if_fatals),
+    ("function_body_declaration_is_kept", case_function_body_kept),
+    ("while_declaration_is_kept", case_while_kept),
+    ("switch_declaration_is_kept", case_switch_kept),
     ("user_function_twice_fatals", case_user_twice_fatals),
     (
         "function_declared_after_the_snapshot_is_not_stripped",
@@ -256,6 +265,103 @@ fn case_eval_from_root(php: &Php, dirs: &Dirs) -> Result<(), String> {
     )
 }
 
+/// The stock `wp-includes/utf8.php` shape: the same declaration in both branches of `if : else : endif`.
+fn case_if_alternative(php: &Php, dirs: &Dirs) -> Result<(), String> {
+    let file = write(
+        &dirs.root,
+        "if_alternative.php",
+        "<?php\n\
+         if ( extension_loaded( 'standard' ) ) :\n\
+             function ss_strip_probe() { return 'php-a'; }\n\
+         else :\n\
+             function ss_strip_probe() { return 'php-b'; }\n\
+         endif;\n\
+         function ss_if_alt_keep() { return 'kept'; }\n",
+    )?;
+    php.require(&file).map_err(|e| format!("require: {e}"))?;
+    eq(
+        eval(php, "return ss_strip_probe();")?,
+        Value::Str("native".into()),
+    )?;
+    eq(
+        eval(php, "return ss_if_alt_keep();")?,
+        Value::Str("kept".into()),
+    )
+}
+
+fn case_if_elseif(php: &Php, dirs: &Dirs) -> Result<(), String> {
+    let file = write(
+        &dirs.root,
+        "if_elseif.php",
+        "<?php\n\
+         if ( ! extension_loaded( 'standard' ) ) { function ss_strip_probe() { return 'a'; } }\n\
+         elseif ( extension_loaded( 'standard' ) ) { function ss_strip_probe() { return 'b'; } }\n\
+         else { function ss_strip_probe() { return 'c'; } }\n",
+    )?;
+    php.require(&file).map_err(|e| format!("require: {e}"))?;
+    eq(
+        eval(php, "return ss_strip_probe();")?,
+        Value::Str("native".into()),
+    )
+}
+
+fn case_class_in_if(php: &Php, dirs: &Dirs) -> Result<(), String> {
+    let file = write(
+        &dirs.root,
+        "class_in_if.php",
+        "<?php\nif ( true ) { class SsStripProbe { public function php() {} } }\n",
+    )?;
+    php.require(&file).map_err(|e| format!("require: {e}"))?;
+    eq(
+        eval(php, "return method_exists('SsStripProbe', 'php');")?,
+        Value::Bool(false),
+    )
+}
+
+/// The branch a `function_exists` guard protects is emptied; nothing fatals and the native stays.
+fn case_guard_still_works(php: &Php, dirs: &Dirs) -> Result<(), String> {
+    let file = write(
+        &dirs.root,
+        "guard_if.php",
+        "<?php\nif ( ! function_exists( 'ss_strip_probe' ) ) { function ss_strip_probe() { return 'php'; } }\n",
+    )?;
+    php.require(&file).map_err(|e| format!("require: {e}"))?;
+    eq(
+        eval(php, "return ss_strip_probe();")?,
+        Value::Str("native".into()),
+    )
+}
+
+fn case_unknown_in_if(php: &Php, dirs: &Dirs) -> Result<(), String> {
+    let file = write(
+        &dirs.root,
+        "unknown_in_if.php",
+        "<?php\nif ( true ) { function ss_if_unknown() { return 'kept'; } class SsIfUnknown {} }\n",
+    )?;
+    php.require(&file).map_err(|e| format!("require: {e}"))?;
+    eq(
+        eval(php, "return ss_if_unknown();")?,
+        Value::Str("kept".into()),
+    )?;
+    eq(
+        eval(php, "return class_exists('SsIfUnknown');")?,
+        Value::Bool(true),
+    )
+}
+
+fn case_nested_ifs(php: &Php, dirs: &Dirs) -> Result<(), String> {
+    let file = write(
+        &dirs.root,
+        "nested_ifs.php",
+        "<?php\nif ( true ) { if ( true ) { function ss_strip_probe() {} } else { class SsStripProbe {} } }\n",
+    )?;
+    php.require(&file).map_err(|e| format!("require: {e}"))?;
+    eq(
+        eval(php, "return ss_strip_probe();")?,
+        Value::Str("native".into()),
+    )
+}
+
 /// Code eval'd from Rust (named by its label, outside every root) is never stripped: redeclaring a native fatals.
 fn case_eval_outside_roots(php: &Php, _: &Dirs) -> Result<(), String> {
     expect_fatal(
@@ -274,11 +380,39 @@ fn case_outside_class_fatals(php: &Php, dirs: &Dirs) -> Result<(), String> {
     expect_fatal(php.require(&file), "SsStripProbe")
 }
 
-fn case_inside_if_untouched(php: &Php, dirs: &Dirs) -> Result<(), String> {
+fn case_outside_if_fatals(php: &Php, dirs: &Dirs) -> Result<(), String> {
+    let file = write(
+        &dirs.outside,
+        "if.php",
+        "<?php\nif ( true ) { function ss_strip_probe() {} }\n",
+    )?;
+    expect_fatal(php.require(&file), "Cannot redeclare")
+}
+
+/// Declarations in a function body are not followed: calling the function redeclares the native.
+fn case_function_body_kept(php: &Php, dirs: &Dirs) -> Result<(), String> {
     let file = write(
         &dirs.root,
-        "if_true.php",
-        "<?php\nif ( true ) { function ss_strip_probe() {} }\n",
+        "function_body.php",
+        "<?php\nfunction ss_outer() { function ss_strip_probe() {} }\nss_outer();\n",
+    )?;
+    expect_fatal(php.require(&file), "Cannot redeclare")
+}
+
+fn case_while_kept(php: &Php, dirs: &Dirs) -> Result<(), String> {
+    let file = write(
+        &dirs.root,
+        "while.php",
+        "<?php\n$i = 0;\nwhile ( $i++ < 1 ) { function ss_strip_probe() {} }\n",
+    )?;
+    expect_fatal(php.require(&file), "Cannot redeclare")
+}
+
+fn case_switch_kept(php: &Php, dirs: &Dirs) -> Result<(), String> {
+    let file = write(
+        &dirs.root,
+        "switch.php",
+        "<?php\nswitch ( 1 ) { case 1: function ss_strip_probe() {} }\n",
     )?;
     expect_fatal(php.require(&file), "Cannot redeclare")
 }
