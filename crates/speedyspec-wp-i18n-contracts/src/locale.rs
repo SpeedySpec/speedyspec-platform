@@ -123,6 +123,9 @@ pub trait ScriptSources {
 }
 
 /// WordPress's `$wp_textdomain_registry` (`WP_Textdomain_Registry`), for plugin and theme text domains.
+///
+/// Superseded by [`TextDomainRegistry::get`](crate::TextDomainRegistry::get), which answers the same question and
+/// the registry's other methods; new code should use that port.
 pub trait TextDomainDirectories {
     /// `get( $domain, $locale )`: the directory (with a trailing slash) holding the domain's files for the locale.
     /// Custom paths from `load_plugin_textdomain()` and `load_theme_textdomain()` come first, then

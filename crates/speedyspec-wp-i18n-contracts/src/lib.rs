@@ -10,11 +10,13 @@
 
 mod available_translations;
 pub mod keys;
+mod loading;
 mod locale;
 mod ports;
 mod values;
 
 pub use available_translations::*;
+pub use loading::*;
 pub use locale::*;
 pub use ports::*;
 pub use values::*;

@@ -96,3 +96,17 @@ pub struct PoEntry {
     /// `#,` flags.
     pub flags: Vec<Vec<u8>>,
 }
+
+/// The header values a translation file carries that WordPress's `WP_Translation_File` exposes: when the template
+/// and the translation were made, which project and version, and which tool generated the file.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct TranslationFileData {
+    /// `POT-Creation-Date`.
+    pub pot_creation_date: String,
+    /// `PO-Revision-Date`.
+    pub po_revision_date: String,
+    /// `Project-Id-Version`.
+    pub project_id_version: String,
+    /// `X-Generator`.
+    pub x_generator: String,
+}
