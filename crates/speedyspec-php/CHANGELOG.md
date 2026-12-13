@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.1](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-php-v0.10.0...speedyspec-php-v0.10.1) (2026-12-13)
+
+
+### Bug Fixes
+
+* **php:** a failed module startup fails the boot ([#93](https://github.com/SpeedySpec/speedyspec-platform/issues/93)) ([561428e](https://github.com/SpeedySpec/speedyspec-platform/commit/561428e428d687cb7b3617a98800c8fb076ce31b))
+
 ## [0.10.0](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-php-v0.9.1...speedyspec-php-v0.10.0) (2026-12-12)
 
 
