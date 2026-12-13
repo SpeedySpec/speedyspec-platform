@@ -1,7 +1,8 @@
 //! The ports are object-safe and the keys are namespaced.
 
 use speedyspec_wp_rewrite_contracts::{
-    PageHierarchy, Permalinks, PostLookup, Rewrite, RewriteStateSource, RuleMatcher, UrlParsing, keys,
+    PageHierarchy, Permalinks, PostLookup, Rewrite, RewriteStateSource, RuleMatcher, UrlParsing,
+    keys,
 };
 
 #[allow(dead_code)]

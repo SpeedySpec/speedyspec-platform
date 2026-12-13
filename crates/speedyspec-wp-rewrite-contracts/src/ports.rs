@@ -2,8 +2,8 @@ use speedyspec_routing::{QueryVars, Rule};
 use speedyspec_wp_hooks_contracts::HookValue;
 
 use crate::{
-    PageRow, PostQuery, PostRef, PostStatusFlags, PregMatch, QueryableTaxonomy, RandomablePostType, RewriteError,
-    RewriteState, UrlParts,
+    PageRow, PostQuery, PostRef, PostStatusFlags, PregMatch, QueryableTaxonomy, RandomablePostType,
+    RewriteError, RewriteState, UrlParts,
 };
 
 /// Where `WP_Rewrite`'s state lives between calls (in PHP, the `$wp_rewrite` object).
