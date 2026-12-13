@@ -15,10 +15,10 @@ pub mod keys;
 pub use error::RewriteError;
 pub use ports::{
     Multisite, PageHierarchy, Permalinks, PostLookup, PostTypes, PublicQueryVars,
-    RandomContentRedirects, Rewrite, RewriteOptions, RewriteStateSource, SiteTranslations,
-    SiteUrls, Taxonomies, ViewablePosts, WpLoaded,
+    RandomContentRedirects, Rewrite, RewriteOptions, RewriteStateSource, RuleMatcher, SiteTranslations,
+    SiteUrls, Taxonomies, UrlParsing, ViewablePosts, WpLoaded,
 };
 pub use values::{
-    PageRow, PostQuery, PostRef, PostStatusFlags, QueryableTaxonomy, RandomablePostType, RewriteState,
-    UriIndex,
+    PageRow, PostQuery, PostRef, PostStatusFlags, PregMatch, QueryableTaxonomy, RandomablePostType,
+    RewriteState, UriIndex, UrlParts,
 };

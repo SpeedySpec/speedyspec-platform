@@ -1,9 +1,9 @@
-use speedyspec_routing::Rule;
+use speedyspec_routing::{QueryVars, Rule};
 use speedyspec_wp_hooks_contracts::HookValue;
 
 use crate::{
-    PageRow, PostQuery, PostRef, PostStatusFlags, QueryableTaxonomy, RandomablePostType, RewriteError,
-    RewriteState,
+    PageRow, PostQuery, PostRef, PostStatusFlags, PregMatch, QueryableTaxonomy, RandomablePostType, RewriteError,
+    RewriteState, UrlParts,
 };
 
 /// Where `WP_Rewrite`'s state lives between calls (in PHP, the `$wp_rewrite` object).
@@ -20,12 +20,10 @@ pub trait RewriteStateSource {
     fn hook_value(&self) -> HookValue;
 }
 
-/// `home_url()` and `site_url()`.
+/// `site_url()`. `home_url()` is [`Permalinks::home_url`]. An error carries what a filter threw.
 pub trait SiteUrls {
-    /// `home_url()`.
-    fn home_url(&self) -> String;
     /// `site_url()`.
-    fn site_url(&self) -> String;
+    fn site_url(&self) -> Result<String, RewriteError>;
 }
 
 /// `is_multisite() && is_main_site()`, which adds the signup and activation rules.
@@ -85,8 +83,9 @@ pub trait SiteTranslations {
 
 /// `$wp->add_query_var()`, which `add_endpoint` calls.
 pub trait PublicQueryVars {
-    /// Registers a public query variable.
-    fn add_query_var(&self, name: &str);
+    /// Registers a public query variable. An error carries what `$wp->add_query_var()` threw (PHP's own `Error` when
+    /// there is no `$wp`).
+    fn add_query_var(&self, name: &str) -> Result<(), RewriteError>;
     /// `$wp->public_query_vars`, its string entries (`url_to_postid()` compares keys to them strictly).
     fn public_query_vars(&self) -> Result<Vec<String>, RewriteError>;
 }
@@ -121,8 +120,12 @@ pub trait PageHierarchy {
 
 /// Looking posts up by path and reading post statuses, for `url_to_postid()`.
 pub trait PostLookup {
-    /// `get_page_by_path( $path, OBJECT, $post_type )`.
+    /// `get_page_by_path( $path, OBJECT, $post_type )` when it is a `WP_Post` (`wp_resolve_numeric_slug_conflicts()`'s
+    /// check); `None` otherwise.
     fn page_by_path(&self, path: &str, post_type: &str) -> Result<Option<PostRef>, RewriteError>;
+    /// `get_page_by_path( $path )` as the verbose page check reads it (`WP::parse_request()`, `url_to_postid()`):
+    /// `None` when the result is falsy (`! $page`), else its `post_status`.
+    fn verbose_page_status(&self, path: &str) -> Result<Option<String>, RewriteError>;
     /// `get_post_status_object( $status )`, reduced to the flags rewriting reads.
     fn post_status_object(&self, status: &str) -> Result<Option<PostStatusFlags>, RewriteError>;
     /// `get_post( $id ) instanceof WP_Post`.
@@ -139,10 +142,27 @@ pub trait Permalinks {
     fn set_url_scheme(&self, url: &str, scheme: Option<&str>) -> Result<String, RewriteError>;
 }
 
-/// The Rewrite API other seams call.
+/// Matches one pattern as `preg_match( "#^$pattern#", $subject, $matches )` does (Strategy). In PHP, PCRE itself.
+///
+/// Patterns and subjects are bytes: rule keys need not be UTF-8, and a URL-decoded path often is not.
+pub trait RuleMatcher {
+    /// `preg_match()`'s answer for `pattern` over `subject`; an error carries what PHP threw.
+    fn captures(&self, pattern: &[u8], subject: &[u8]) -> Result<PregMatch, RewriteError>;
+}
+
+/// PHP's `parse_url()` and `parse_str()` (Strategy): in PHP, PHP's own, so their quirks are WordPress's.
+pub trait UrlParsing {
+    /// `parse_url( $url )`; `None` where PHP returns `false` (a URL it cannot parse).
+    fn parse_url(&self, url: &str) -> Result<Option<UrlParts>, RewriteError>;
+    /// `parse_str( $query, $result )`.
+    fn parse_str(&self, query: &[u8]) -> Result<QueryVars, RewriteError>;
+}
+
+/// The Rewrite API other seams call. Each call reads the live rewrite object (in PHP, `$wp_rewrite` through PHP's
+/// dispatch) when WordPress reads it.
 pub trait Rewrite {
-    /// `WP_Rewrite::using_permalinks()` over `s`.
-    fn using_permalinks(&self, s: &RewriteState) -> bool;
+    /// `$wp_rewrite->using_permalinks()`.
+    fn using_permalinks(&self) -> Result<bool, RewriteError>;
     /// `url_to_postid()`: the post ID a URL resolves to, or 0. The implementation loads the state it needs.
     fn url_to_postid(&self, url: &str) -> Result<u64, RewriteError>;
 }

@@ -2,4 +2,4 @@
 //! directly, so only the Rewrite API other seams call has a key.
 
 /// [`Rewrite`](crate::Rewrite).
-pub const REWRITE: &str = "wp.rewrite.rewrite";
+pub const REWRITE: &str = "SpeedySpec\\WpRewrite\\Rewrite";

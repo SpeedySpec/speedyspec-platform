@@ -14,9 +14,10 @@ Part of the [SpeedySpec platform](https://github.com/SpeedySpec/speedyspec-platf
 - `Rewrite`: the API port other seams call (`using_permalinks`, `url_to_postid`).
 - `RewriteStateSource` and `RewriteOptions`: where `WP_Rewrite`'s state and the `rewrite_rules` option live.
 - `PageHierarchy`, `PostLookup`, `Permalinks`: what rewriting reads from pages, posts and permalinks.
+- `RuleMatcher` and `UrlParsing`: PCRE's `preg_match()` and PHP's `parse_url()`/`parse_str()`, as ports.
 - `SiteUrls`, `Multisite`, `WpLoaded`, `PostTypes`, `Taxonomies`, `ViewablePosts`,
   `RandomContentRedirects`, `SiteTranslations`, `PublicQueryVars`: the smaller ports.
-- `RewriteState` and its plain values, and `RewriteError`.
+- `RewriteState` and its plain values (`PostRef`, `PregMatch`, `UrlParts` and the rest), and `RewriteError`.
 - `keys`: the container key of the Rewrite API.
 
 ## Install
@@ -34,7 +35,7 @@ Rust 1.99.
 ```rust
 use speedyspec_wp_rewrite_contracts::keys;
 
-assert_eq!(keys::REWRITE, "wp.rewrite.rewrite");
+assert_eq!(keys::REWRITE, "SpeedySpec\\WpRewrite\\Rewrite");
 ```
 
 ## Versioning

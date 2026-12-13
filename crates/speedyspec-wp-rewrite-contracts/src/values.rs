@@ -158,15 +158,15 @@ pub struct PostRef {
     /// `ID`.
     pub id: u64,
     /// `post_status`.
-    pub status: String,
+    pub post_status: String,
     /// `post_type`.
     pub post_type: String,
     /// `post_name`.
-    pub name: String,
+    pub post_name: String,
     /// `post_date`, as stored (`Y-m-d H:i:s`).
-    pub date: String,
+    pub post_date: String,
     /// `post_content` (`wp_resolve_numeric_slug_conflicts()` counts its `<!--nextpage-->` markers).
-    pub content: String,
+    pub post_content: String,
 }
 
 /// The query variables `url_to_postid()` hands `new WP_Query()`.
@@ -202,4 +202,26 @@ pub struct QueryableTaxonomy {
     pub rewrite_slug: Option<String>,
     /// `object_type`: the post types it is registered for.
     pub object_types: Vec<String>,
+}
+
+/// `preg_match()`'s three answers.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PregMatch {
+    /// `1`, with `$matches` (index 0 is the whole match). PHP leaves out trailing groups that did not take part.
+    Matched(Vec<Option<Vec<u8>>>),
+    /// `0`.
+    NoMatch,
+    /// `false`: the pattern is not valid PCRE (PHP has warned).
+    Failed,
+}
+
+/// What `parse_url()` gives for a URL: the components `url_to_postid()` reads.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct UrlParts {
+    /// `scheme`.
+    pub scheme: Option<String>,
+    /// `host`.
+    pub host: Option<String>,
+    /// `path`.
+    pub path: Option<String>,
 }
