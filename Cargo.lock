@@ -2175,6 +2175,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "speedyspec-wp-rewrite-contracts"
+version = "0.1.0"
+dependencies = [
+ "speedyspec-routing",
+ "speedyspec-wp-hooks-contracts",
+]
+
+[[package]]
 name = "speedyspec-wp-screen-contracts"
 version = "0.1.0"
 
