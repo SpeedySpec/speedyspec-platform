@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-wp-i18n-contracts-v0.4.0...speedyspec-wp-i18n-contracts-v0.5.0) (2026-12-13)
+
+
+### Features
+
+* **i18n-contracts:** the text domain loading ports ([#97](https://github.com/SpeedySpec/speedyspec-platform/issues/97)) ([85e2735](https://github.com/SpeedySpec/speedyspec-platform/commit/85e273559d673a4acbce11963e9f3477618c4515))
+
 ## [0.4.0](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-wp-i18n-contracts-v0.3.0...speedyspec-wp-i18n-contracts-v0.4.0) (2026-12-08)
 
 

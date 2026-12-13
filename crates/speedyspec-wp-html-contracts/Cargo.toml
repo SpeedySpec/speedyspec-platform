@@ -22,4 +22,4 @@ seam = "html"
 role = "contracts"
 
 [dependencies]
-speedyspec-wp-html-syntax = { path = "../speedyspec-wp-html-syntax", version = "0.6.0" }
+speedyspec-wp-html-syntax = { path = "../speedyspec-wp-html-syntax", version = "0.7.0" }
