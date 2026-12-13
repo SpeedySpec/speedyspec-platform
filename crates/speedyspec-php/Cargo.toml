@@ -69,3 +69,7 @@ harness = false
 [[test]]
 name = "native_strip_file_cache"
 harness = false
+
+[[test]]
+name = "minit_failure"
+harness = false

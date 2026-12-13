@@ -19,9 +19,10 @@ use ext_php_rs::args::Arg;
 use ext_php_rs::builders::{ClassBuilder, FunctionBuilder, ModuleBuilder};
 use ext_php_rs::ffi::{
     IS_ARRAY, IS_DOUBLE, IS_LONG, IS_NULL, IS_OBJECT, IS_STRING, IS_UNDEF,
-    ext_php_rs_executor_globals, zend_ce_argument_count_error, zend_ce_type_error,
-    zend_ce_value_error, zend_class_entry, zend_hash_index_find, zend_hash_str_find,
-    zend_is_callable, zend_throw_error, zend_throw_exception, zval,
+    ZEND_RESULT_CODE_FAILURE, ZEND_RESULT_CODE_SUCCESS, ext_php_rs_executor_globals,
+    zend_ce_argument_count_error, zend_ce_type_error, zend_ce_value_error, zend_class_entry,
+    zend_hash_index_find, zend_hash_str_find, zend_is_callable, zend_throw_error,
+    zend_throw_exception, zval,
 };
 use ext_php_rs::flags::{ClassFlags, DataType, MethodFlags};
 use ext_php_rs::prelude::*;
@@ -129,7 +130,9 @@ pub(crate) fn module_entry() -> *mut ModuleEntry {
 }
 
 /// Registers the class from the module's MINIT, then installs the declaration stripping
-/// ([`crate::native_strip`]). Returns 0 on success.
+/// ([`crate::native_strip`]). Answers `ZEND_RESULT_CODE_SUCCESS`, or `ZEND_RESULT_CODE_FAILURE` (the only
+/// value `zend_startup_module_ex` takes as failure) after printing the reason to stderr; PHP then stops the process
+/// with "Unable to start speedyspec_wordpress module" and never returns to `Php::boot`.
 fn startup(_ty: i32, _module_number: i32) -> i32 {
     let registered = std::panic::catch_unwind(|| {
         boundary::register_fiber_observers();
@@ -151,9 +154,17 @@ fn startup(_ty: i32, _module_number: i32) -> i32 {
         crate::native_strip::install();
         Ok::<(), String>(())
     });
-    match registered {
-        Ok(Ok(())) => 0,
-        _ => 1,
+    startup_result(registered.unwrap_or_else(|_| Err("a panic".to_owned())))
+}
+
+/// Maps the outcome of the module's MINIT to PHP's result code, naming a failure on stderr.
+fn startup_result(outcome: Result<(), String>) -> i32 {
+    match outcome {
+        Ok(()) => ZEND_RESULT_CODE_SUCCESS,
+        Err(why) => {
+            eprintln!("speedyspec_wordpress: module startup (MINIT) failed: {why}");
+            ZEND_RESULT_CODE_FAILURE
+        }
     }
 }
 
@@ -744,5 +755,23 @@ fn type_name(zv: *const zval) -> &'static str {
         IS_OBJECT => "object",
         ext_php_rs::ffi::IS_RESOURCE => "resource",
         _ => "mixed",
+    }
+}
+
+#[cfg(test)]
+mod startup_tests {
+    use super::*;
+
+    #[test]
+    fn success_maps_to_the_success_code() {
+        assert_eq!(startup_result(Ok(())), ZEND_RESULT_CODE_SUCCESS);
+    }
+
+    #[test]
+    fn failure_maps_to_a_negative_code() {
+        let code = startup_result(Err("boom".to_owned()));
+        assert_eq!(code, ZEND_RESULT_CODE_FAILURE);
+        // zend_startup_module_ex only treats FAILURE (-1) as failure.
+        assert!(code < 0);
     }
 }
