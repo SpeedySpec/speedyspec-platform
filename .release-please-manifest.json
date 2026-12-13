@@ -71,5 +71,6 @@
   "crates/speedyspec-wp-list-tables-contracts": "0.1.0",
   "crates/speedyspec-wp-dashboard-contracts": "0.1.0",
   "crates/speedyspec-wp-comments-contracts": "0.1.0",
-  "crates/speedyspec-wp-links-contracts": "0.1.0"
+  "crates/speedyspec-wp-links-contracts": "0.1.0",
+  "crates/speedyspec-wp-rewrite-contracts": "0.1.0"
 }
