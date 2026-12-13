@@ -24,12 +24,14 @@ pub trait TextDomainRegistry {
     fn language_files_from_path(&self, path: &str) -> Result<Vec<String>, PortError>;
 }
 
-/// The active theme's directories names: `get_template()` and `get_stylesheet()`.
+/// The active theme's directories: `get_template_directory()` and `get_stylesheet_directory()`, as the loading
+/// functions use them.
 pub trait ThemeDirectories {
-    /// `get_template()`: the parent theme's directory name.
+    /// `get_template_directory()`: the absolute path of the parent theme's directory, without a trailing slash.
     fn template(&self) -> Result<String, PortError>;
 
-    /// `get_stylesheet()`: the active theme's directory name (the child's, when there is one).
+    /// `get_stylesheet_directory()`: the absolute path of the active theme's directory (the child's, when there is
+    /// one), without a trailing slash.
     fn stylesheet(&self) -> Result<String, PortError>;
 }
 
