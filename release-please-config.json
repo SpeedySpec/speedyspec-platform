@@ -190,6 +190,12 @@
       "component": "speedyspec-wp-html-split",
       "changelog-path": "CHANGELOG.md"
     },
+    "crates/speedyspec-wp-html-contracts": {
+      "component": "speedyspec-wp-html-contracts",
+      "changelog-path": "CHANGELOG.md",
+      "initial-version": "0.1.0",
+      "release-as": "0.1.0"
+    },
     "crates/speedyspec-wp-html-syntax": {
       "component": "speedyspec-wp-html-syntax",
       "changelog-path": "CHANGELOG.md"

@@ -2053,6 +2053,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "speedyspec-wp-html-contracts"
+version = "0.1.0"
+dependencies = [
+ "speedyspec-wp-html-syntax",
+]
+
+[[package]]
 name = "speedyspec-wp-html-split"
 version = "0.2.0"
 dependencies = [
@@ -2064,6 +2071,7 @@ name = "speedyspec-wp-html-syntax"
 version = "0.6.0"
 dependencies = [
  "memchr",
+ "serde_json",
  "speedyspec-wp-token-map",
 ]
 

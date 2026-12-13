@@ -142,3 +142,61 @@ pub fn decode_attribute(text: &[u8]) -> Cow<'_, [u8]> {
 pub fn decode_text_node(text: &[u8]) -> Cow<'_, [u8]> {
     decode(DecodeContext::Data, text)
 }
+
+/// How `attribute_starts_with()` compares bytes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CaseSensitivity {
+    /// `'case-sensitive'`, the default.
+    CaseSensitive,
+    /// `'ascii-case-insensitive'`.
+    AsciiCaseInsensitive,
+}
+
+/// `attribute_starts_with()`: whether the decoded attribute value `haystack` starts with `search_text`, without
+/// decoding the whole value. A character reference that decodes to more bytes than the search text has left matches
+/// as a prefix.
+pub fn attribute_starts_with(
+    haystack: &[u8],
+    search_text: &[u8],
+    case_sensitivity: CaseSensitivity,
+) -> bool {
+    let loose_case = case_sensitivity == CaseSensitivity::AsciiCaseInsensitive;
+    let same = |a: u8, b: u8| {
+        if loose_case {
+            a.eq_ignore_ascii_case(&b)
+        } else {
+            a == b
+        }
+    };
+    let search_length = search_text.len();
+    let mut search_at = 0;
+    let mut haystack_at = 0;
+    while search_at < search_length && haystack_at < haystack.len() {
+        let chars_match = same(haystack[haystack_at], search_text[search_at]);
+        let next_chunk = if haystack[haystack_at] == b'&' {
+            read_character_reference(DecodeContext::Attribute, haystack, haystack_at)
+        } else {
+            None
+        };
+        let Some((chunk, token_length)) = next_chunk else {
+            if !chars_match {
+                return false;
+            }
+            haystack_at += 1;
+            search_at += 1;
+            continue;
+        };
+        let match_length = chunk.len().min(search_length - search_at);
+        let wanted = &search_text[search_at..search_at + match_length];
+        if !wanted
+            .iter()
+            .zip(&chunk[..match_length])
+            .all(|(a, b)| same(*a, *b))
+        {
+            return false;
+        }
+        haystack_at += token_length;
+        search_at += match_length;
+    }
+    search_at == search_length
+}

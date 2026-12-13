@@ -26,6 +26,7 @@ speedyspec-wp-password-contracts
 speedyspec-wp-object-cache-contracts
 speedyspec-wp-i18n-contracts
 speedyspec-wp-html-syntax
+speedyspec-wp-html-contracts
 speedyspec-wp-hooks-contracts
 speedyspec-wp-db-contracts
 speedyspec-wp-cron-contracts
