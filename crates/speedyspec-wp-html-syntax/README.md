@@ -11,7 +11,7 @@ Part of the [SpeedySpec platform](https://github.com/SpeedySpec/speedyspec-platf
 
 ## What it gives you
 
-- `decode`, `decode_text_node` and `decode_attribute`: `WP_HTML_Decoder`.
+- `decode`, `decode_text_node`, `decode_attribute` and `attribute_starts_with`: `WP_HTML_Decoder`.
 - `read_character_reference` and `code_point_to_utf8`.
 - `start_tag_attributes`: a start tag's attributes, deduplicated as the HTML API does.
 

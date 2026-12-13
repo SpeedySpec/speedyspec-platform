@@ -1,0 +1,473 @@
+{
+    "source": "WordPress 7.2-RC2 WP_HTML_Decoder over wordpress-develop bfc50083 tests\/phpunit\/tests\/html-api\/wpHtmlDecoder.php data providers",
+    "cases": [
+        {
+            "haystack": "6a6176617363726970743a",
+            "search": "6a6176617363726970743a",
+            "insensitive": true,
+            "expected": true
+        },
+        {
+            "haystack": "6a6176617363726970743a",
+            "search": "6a6176617363726970743a",
+            "insensitive": false,
+            "expected": true
+        },
+        {
+            "haystack": "4a4156415343524950543a",
+            "search": "6a6176617363726970743a",
+            "insensitive": true,
+            "expected": true
+        },
+        {
+            "haystack": "4a4156415343524950543a",
+            "search": "6a6176617363726970743a",
+            "insensitive": false,
+            "expected": false
+        },
+        {
+            "haystack": "26233130363b6176617363726970743a",
+            "search": "6a6176617363726970743a",
+            "insensitive": true,
+            "expected": true
+        },
+        {
+            "haystack": "26233130363b6176617363726970743a",
+            "search": "6a6176617363726970743a",
+            "insensitive": false,
+            "expected": true
+        },
+        {
+            "haystack": "26237836413b6176617363726970743a",
+            "search": "6a6176617363726970743a",
+            "insensitive": true,
+            "expected": true
+        },
+        {
+            "haystack": "26237836413b6176617363726970743a",
+            "search": "6a6176617363726970743a",
+            "insensitive": false,
+            "expected": true
+        },
+        {
+            "haystack": "26235836413b6176617363726970743a",
+            "search": "6a6176617363726970743a",
+            "insensitive": true,
+            "expected": true
+        },
+        {
+            "haystack": "26235836413b6176617363726970743a",
+            "search": "6a6176617363726970743a",
+            "insensitive": false,
+            "expected": true
+        },
+        {
+            "haystack": "26235836413b61766173637269707426636f6c6f6e3b",
+            "search": "6a6176617363726970743a",
+            "insensitive": true,
+            "expected": true
+        },
+        {
+            "haystack": "26235836413b61766173637269707426636f6c6f6e3b",
+            "search": "6a6176617363726970743a",
+            "insensitive": false,
+            "expected": true
+        },
+        {
+            "haystack": "6a6176617363726970743a616c657274283129",
+            "search": "6a6176617363726970743a",
+            "insensitive": true,
+            "expected": true
+        },
+        {
+            "haystack": "6a6176617363726970743a616c657274283129",
+            "search": "6a6176617363726970743a",
+            "insensitive": false,
+            "expected": true
+        },
+        {
+            "haystack": "4a6156615363526950743a616c657274283129",
+            "search": "6a6176617363726970743a",
+            "insensitive": true,
+            "expected": true
+        },
+        {
+            "haystack": "4a6156615363526950743a616c657274283129",
+            "search": "6a6176617363726970743a",
+            "insensitive": false,
+            "expected": false
+        },
+        {
+            "haystack": "6a6176617363726970743a616c6572742831293b",
+            "search": "6a6176617363726970743a",
+            "insensitive": true,
+            "expected": true
+        },
+        {
+            "haystack": "6a6176617363726970743a616c6572742831293b",
+            "search": "6a6176617363726970743a",
+            "insensitive": false,
+            "expected": true
+        },
+        {
+            "haystack": "6a617661736372697074262335383b616c6572742831293b",
+            "search": "6a6176617363726970743a",
+            "insensitive": true,
+            "expected": true
+        },
+        {
+            "haystack": "6a617661736372697074262335383b616c6572742831293b",
+            "search": "6a6176617363726970743a",
+            "insensitive": false,
+            "expected": true
+        },
+        {
+            "haystack": "6a6176617363726970742623303035383b616c6572742831293b",
+            "search": "6a6176617363726970743a",
+            "insensitive": true,
+            "expected": true
+        },
+        {
+            "haystack": "6a6176617363726970742623303035383b616c6572742831293b",
+            "search": "6a6176617363726970743a",
+            "insensitive": false,
+            "expected": true
+        },
+        {
+            "haystack": "6a617661736372697074262330303030303538616c6572742831293b",
+            "search": "6a6176617363726970743a",
+            "insensitive": true,
+            "expected": true
+        },
+        {
+            "haystack": "6a617661736372697074262330303030303538616c6572742831293b",
+            "search": "6a6176617363726970743a",
+            "insensitive": false,
+            "expected": true
+        },
+        {
+            "haystack": "6a61766173637269707426237833413b616c6572742831293b",
+            "search": "6a6176617363726970743a",
+            "insensitive": true,
+            "expected": true
+        },
+        {
+            "haystack": "6a61766173637269707426237833413b616c6572742831293b",
+            "search": "6a6176617363726970743a",
+            "insensitive": false,
+            "expected": true
+        },
+        {
+            "haystack": "6a61766173637269707426235833413b616c6572742831293b",
+            "search": "6a6176617363726970743a",
+            "insensitive": true,
+            "expected": true
+        },
+        {
+            "haystack": "6a61766173637269707426235833413b616c6572742831293b",
+            "search": "6a6176617363726970743a",
+            "insensitive": false,
+            "expected": true
+        },
+        {
+            "haystack": "6a61766173637269707426235833613b616c6572742831293b",
+            "search": "6a6176617363726970743a",
+            "insensitive": true,
+            "expected": true
+        },
+        {
+            "haystack": "6a61766173637269707426235833613b616c6572742831293b",
+            "search": "6a6176617363726970743a",
+            "insensitive": false,
+            "expected": true
+        },
+        {
+            "haystack": "6a61766173637269707426237833613b616c6572742831293b",
+            "search": "6a6176617363726970743a",
+            "insensitive": true,
+            "expected": true
+        },
+        {
+            "haystack": "6a61766173637269707426237833613b616c6572742831293b",
+            "search": "6a6176617363726970743a",
+            "insensitive": false,
+            "expected": true
+        },
+        {
+            "haystack": "6a617661736372697074262378303033613b616c6572742831293b",
+            "search": "6a6176617363726970743a",
+            "insensitive": true,
+            "expected": true
+        },
+        {
+            "haystack": "6a617661736372697074262378303033613b616c6572742831293b",
+            "search": "6a6176617363726970743a",
+            "insensitive": false,
+            "expected": true
+        },
+        {
+            "haystack": "26237836412623783631262378373626237836312623783733262378363326237837322623783639262378373026237837342623783341262378363126237836432623783635262378373226237837342623783238262378323726237835382623783533262378353326237832372623783239",
+            "search": "6a6176617363726970743a",
+            "insensitive": true,
+            "expected": true
+        },
+        {
+            "haystack": "26237836412623783631262378373626237836312623783733262378363326237837322623783639262378373026237837342623783341262378363126237836432623783635262378373226237837342623783238262378323726237835382623783533262378353326237832372623783239",
+            "search": "6a6176617363726970743a",
+            "insensitive": false,
+            "expected": true
+        },
+        {
+            "haystack": "6a6176617363726970743a6a6176617363726970743a616c6572742831293b",
+            "search": "6a6176617363726970743a",
+            "insensitive": true,
+            "expected": true
+        },
+        {
+            "haystack": "6a6176617363726970743a6a6176617363726970743a616c6572742831293b",
+            "search": "6a6176617363726970743a",
+            "insensitive": false,
+            "expected": true
+        },
+        {
+            "haystack": "6a617661736372697074262335383b6a6176617363726970743a616c6572742831293b",
+            "search": "6a6176617363726970743a",
+            "insensitive": true,
+            "expected": true
+        },
+        {
+            "haystack": "6a617661736372697074262335383b6a6176617363726970743a616c6572742831293b",
+            "search": "6a6176617363726970743a",
+            "insensitive": false,
+            "expected": true
+        },
+        {
+            "haystack": "6a6176617363726970742623303030303035386a6176617363726970743a616c6572742831293b",
+            "search": "6a6176617363726970743a",
+            "insensitive": true,
+            "expected": true
+        },
+        {
+            "haystack": "6a6176617363726970742623303030303035386a6176617363726970743a616c6572742831293b",
+            "search": "6a6176617363726970743a",
+            "insensitive": false,
+            "expected": true
+        },
+        {
+            "haystack": "6a6176617363726970743a6a617661736372697074262335383b616c6572742831293b",
+            "search": "6a6176617363726970743a",
+            "insensitive": true,
+            "expected": true
+        },
+        {
+            "haystack": "6a6176617363726970743a6a617661736372697074262335383b616c6572742831293b",
+            "search": "6a6176617363726970743a",
+            "insensitive": false,
+            "expected": true
+        },
+        {
+            "haystack": "6a6176617363726970743a6a617661736372697074262330303030303538616c6572742831293b",
+            "search": "6a6176617363726970743a",
+            "insensitive": true,
+            "expected": true
+        },
+        {
+            "haystack": "6a6176617363726970743a6a617661736372697074262330303030303538616c6572742831293b",
+            "search": "6a6176617363726970743a",
+            "insensitive": false,
+            "expected": true
+        },
+        {
+            "haystack": "6a617661736372697074262330303030303538616c6572742831292f2f3f3a",
+            "search": "6a6176617363726970743a",
+            "insensitive": true,
+            "expected": true
+        },
+        {
+            "haystack": "6a617661736372697074262330303030303538616c6572742831292f2f3f3a",
+            "search": "6a6176617363726970743a",
+            "insensitive": false,
+            "expected": true
+        },
+        {
+            "haystack": "6a61766173637269707426233538616c657274283129",
+            "search": "6a6176617363726970743a",
+            "insensitive": true,
+            "expected": true
+        },
+        {
+            "haystack": "6a61766173637269707426233538616c657274283129",
+            "search": "6a6176617363726970743a",
+            "insensitive": false,
+            "expected": true
+        },
+        {
+            "haystack": "6a6176617363726970742623783361783d313b616c657274283129",
+            "search": "6a6176617363726970743a",
+            "insensitive": true,
+            "expected": true
+        },
+        {
+            "haystack": "6a6176617363726970742623783361783d313b616c657274283129",
+            "search": "6a6176617363726970743a",
+            "insensitive": false,
+            "expected": true
+        },
+        {
+            "haystack": "",
+            "search": "68747470",
+            "insensitive": true,
+            "expected": false
+        },
+        {
+            "haystack": "",
+            "search": "68747470",
+            "insensitive": false,
+            "expected": false
+        },
+        {
+            "haystack": "6a617661",
+            "search": "6a617661736372697074",
+            "insensitive": true,
+            "expected": false
+        },
+        {
+            "haystack": "6a617661",
+            "search": "6a617661736372697074",
+            "insensitive": false,
+            "expected": false
+        },
+        {
+            "haystack": "26616d703b",
+            "search": "2626",
+            "insensitive": true,
+            "expected": false
+        },
+        {
+            "haystack": "26616d703b",
+            "search": "2626",
+            "insensitive": false,
+            "expected": false
+        },
+        {
+            "haystack": "6a617661736372697074",
+            "search": "6a617661",
+            "insensitive": true,
+            "expected": true
+        },
+        {
+            "haystack": "6a617661736372697074",
+            "search": "6a617661",
+            "insensitive": false,
+            "expected": true
+        },
+        {
+            "haystack": "26666a6c69673b206973206c69746572616c6c792022662220666f6c6c6f77656420627920226a22",
+            "search": "66",
+            "insensitive": true,
+            "expected": true
+        },
+        {
+            "haystack": "26666a6c69673b206973206c69746572616c6c792022662220666f6c6c6f77656420627920226a22",
+            "search": "66",
+            "insensitive": false,
+            "expected": true
+        },
+        {
+            "haystack": "266e766c743b7363726970743e",
+            "search": "3c",
+            "insensitive": true,
+            "expected": true
+        },
+        {
+            "haystack": "266e766c743b7363726970743e",
+            "search": "3c",
+            "insensitive": false,
+            "expected": true
+        },
+        {
+            "haystack": "266e6f743b2623783333383b2041206e656761746564206e6f743f",
+            "search": "c2acccb8",
+            "insensitive": true,
+            "expected": true
+        },
+        {
+            "haystack": "266e6f743b2623783333383b2041206e656761746564206e6f743f",
+            "search": "c2acccb8",
+            "insensitive": false,
+            "expected": true
+        },
+        {
+            "haystack": "266e6f743b2623783333383b2041206e656761746564206e6f743f",
+            "search": "c2ac",
+            "insensitive": true,
+            "expected": true
+        },
+        {
+            "haystack": "266e6f743b2623783333383b2041206e656761746564206e6f743f",
+            "search": "c2ac",
+            "insensitive": false,
+            "expected": true
+        },
+        {
+            "haystack": "737461727426666a6c69673b6f7264",
+            "search": "7374617274666a6f7264",
+            "insensitive": true,
+            "expected": true
+        },
+        {
+            "haystack": "737461727426666a6c69673b6f7264",
+            "search": "7374617274666a6f7264",
+            "insensitive": false,
+            "expected": true
+        },
+        {
+            "haystack": "737461727426666a6c69673b6f7264",
+            "search": "737461727466",
+            "insensitive": true,
+            "expected": true
+        },
+        {
+            "haystack": "737461727426666a6c69673b6f7264",
+            "search": "737461727466",
+            "insensitive": false,
+            "expected": true
+        },
+        {
+            "haystack": "737461727426666a6c69673b6f7264",
+            "search": "73746172746672",
+            "insensitive": true,
+            "expected": false
+        },
+        {
+            "haystack": "737461727426666a6c69673b6f7264",
+            "search": "73746172746672",
+            "insensitive": false,
+            "expected": false
+        },
+        {
+            "haystack": "737461727426666a6c69673b6f7264",
+            "search": "535441525446",
+            "insensitive": true,
+            "expected": true
+        },
+        {
+            "haystack": "737461727426666a6c69673b6f7264",
+            "search": "535441525446",
+            "insensitive": false,
+            "expected": false
+        },
+        {
+            "haystack": "737461727426666a6c69673b6f7264",
+            "search": "53544152544652",
+            "insensitive": true,
+            "expected": false
+        },
+        {
+            "haystack": "737461727426666a6c69673b6f7264",
+            "search": "53544152544652",
+            "insensitive": false,
+            "expected": false
+        }
+    ]
+}

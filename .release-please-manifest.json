@@ -31,6 +31,7 @@
   "crates/speedyspec-wp-hooks-memory": "0.2.2",
   "crates/speedyspec-wp-hooks-php": "0.3.1",
   "crates/speedyspec-wp-html-split": "0.2.0",
+  "crates/speedyspec-wp-html-contracts": "0.1.0",
   "crates/speedyspec-wp-html-syntax": "0.6.0",
   "crates/speedyspec-wp-i18n-contracts": "0.4.0",
   "crates/speedyspec-wp-kses-contracts": "0.6.0",
