@@ -1,4 +1,4 @@
-use speedyspec_routing::{Endpoint, Permastruct, RewriteTag, Rule};
+use speedyspec_routing::{Endpoint, Permastruct, QueryVars, RewriteTag, Rule};
 
 /// `WP_Rewrite`'s public properties, with WordPress's names and defaults.
 ///
@@ -152,7 +152,7 @@ pub struct PageRow {
     pub parent: u64,
 }
 
-/// The post a path resolves to: `ID`, `post_status` and `post_type`.
+/// The post a path resolves to: the `WP_Post` fields rewriting reads.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct PostRef {
     /// `ID`.
@@ -161,6 +161,22 @@ pub struct PostRef {
     pub status: String,
     /// `post_type`.
     pub post_type: String,
+    /// `post_name`.
+    pub name: String,
+    /// `post_date`, as stored (`Y-m-d H:i:s`).
+    pub date: String,
+    /// `post_content` (`wp_resolve_numeric_slug_conflicts()` counts its `<!--nextpage-->` markers).
+    pub content: String,
+}
+
+/// The query variables `url_to_postid()` hands `new WP_Query()`.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct PostQuery {
+    /// The variables, in PHP's order.
+    pub vars: QueryVars,
+    /// True when `page` holds the integer `wp_resolve_numeric_slug_conflicts()` set (its text is that integer's
+    /// digits), rather than a string from the URL.
+    pub page_is_int: bool,
 }
 
 /// The flags of a post status object that rewriting reads.

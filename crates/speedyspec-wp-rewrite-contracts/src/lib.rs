@@ -19,6 +19,6 @@ pub use ports::{
     SiteUrls, Taxonomies, ViewablePosts, WpLoaded,
 };
 pub use values::{
-    PageRow, PostRef, PostStatusFlags, QueryableTaxonomy, RandomablePostType, RewriteState,
+    PageRow, PostQuery, PostRef, PostStatusFlags, QueryableTaxonomy, RandomablePostType, RewriteState,
     UriIndex,
 };

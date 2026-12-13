@@ -2,7 +2,7 @@ use speedyspec_routing::Rule;
 use speedyspec_wp_hooks_contracts::HookValue;
 
 use crate::{
-    PageRow, PostRef, PostStatusFlags, QueryableTaxonomy, RandomablePostType, RewriteError,
+    PageRow, PostQuery, PostRef, PostStatusFlags, QueryableTaxonomy, RandomablePostType, RewriteError,
     RewriteState,
 };
 
@@ -48,6 +48,9 @@ pub trait PostTypes {
     /// `get_post_types( array( 'randomable' => true ), 'objects' )`, in registration order; an error carries what
     /// reading them threw.
     fn randomable_post_types(&self) -> Result<Vec<RandomablePostType>, RewriteError>;
+    /// `get_post_types( array(), 'objects' )`'s non-empty `query_var`s, as `(query_var, post type)` pairs in
+    /// registration order (`url_to_postid()` reads them).
+    fn query_vars(&self) -> Result<Vec<(String, String)>, RewriteError>;
 }
 
 /// `get_taxonomies( array( 'publicly_queryable' => true ), 'objects' )`. Reading taxonomies belongs to the taxonomy
@@ -84,6 +87,8 @@ pub trait SiteTranslations {
 pub trait PublicQueryVars {
     /// Registers a public query variable.
     fn add_query_var(&self, name: &str);
+    /// `$wp->public_query_vars`, its string entries (`url_to_postid()` compares keys to them strictly).
+    fn public_query_vars(&self) -> Result<Vec<String>, RewriteError>;
 }
 
 /// The options `WP_Rewrite` reads and writes.
@@ -120,16 +125,18 @@ pub trait PostLookup {
     fn page_by_path(&self, path: &str, post_type: &str) -> Result<Option<PostRef>, RewriteError>;
     /// `get_post_status_object( $status )`, reduced to the flags rewriting reads.
     fn post_status_object(&self, status: &str) -> Result<Option<PostStatusFlags>, RewriteError>;
-    /// The first post ID a query string selects (`url_to_postid()`'s `WP::parse_request()` and query).
-    fn first_post_id(&self, query: &str) -> Result<u64, RewriteError>;
+    /// `get_post( $id ) instanceof WP_Post`.
+    fn post_exists(&self, id: u64) -> Result<bool, RewriteError>;
+    /// `new WP_Query( $query )`'s post ID when it found posts and `is_singular`, else 0 (`url_to_postid()`'s query).
+    fn first_post_id(&self, query: &PostQuery) -> Result<u64, RewriteError>;
 }
 
-/// URL helpers over the site's permalink settings.
+/// URL helpers over the site's permalink settings. An error carries what a filter threw.
 pub trait Permalinks {
-    /// `home_url()`.
-    fn home_url(&self) -> String;
-    /// `set_url_scheme( $url )`.
-    fn set_url_scheme(&self, url: &str) -> String;
+    /// `home_url( $path )`; `home_url()` is `home_url( "" )`.
+    fn home_url(&self, path: &str) -> Result<String, RewriteError>;
+    /// `set_url_scheme( $url, $scheme )`.
+    fn set_url_scheme(&self, url: &str, scheme: Option<&str>) -> Result<String, RewriteError>;
 }
 
 /// The Rewrite API other seams call.
