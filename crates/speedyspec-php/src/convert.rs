@@ -527,6 +527,29 @@ pub(crate) unsafe fn array_values(ht: *const zend_array) -> Vec<*const zval> {
     }
 }
 
+/// The first string key of an array, holes skipped; `None` when it has none.
+///
+/// # Safety
+///
+/// `ht` points to a live array.
+pub(crate) unsafe fn first_string_key(ht: *const zend_array) -> Option<String> {
+    // SAFETY: as in `read_array`; a packed array has no string keys.
+    unsafe {
+        if (*ht).u.flags & HASH_FLAG_PACKED != 0 {
+            return None;
+        }
+        let data: *const Bucket = (*ht).__bindgen_anon_1.arData;
+        for i in 0..(*ht).nNumUsed as usize {
+            let bucket = data.add(i);
+            if is_hole(&raw const (*bucket).val) || (*bucket).key.is_null() {
+                continue;
+            }
+            return Some(String::from_utf8_lossy(str_bytes((*bucket).key)).into_owned());
+        }
+        None
+    }
+}
+
 /// `array_pop()` on `ht`: deletes its last element and, when that was the
 /// last integer key, lowers the next free index, as `array_pop()` does.
 ///

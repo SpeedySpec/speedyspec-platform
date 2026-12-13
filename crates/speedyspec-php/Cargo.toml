@@ -73,3 +73,7 @@ harness = false
 [[test]]
 name = "minit_failure"
 harness = false
+
+[[test]]
+name = "native_named_args"
+harness = false
