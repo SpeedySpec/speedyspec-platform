@@ -16,12 +16,7 @@ fn contracts_are_object_safe(
 
 #[test]
 fn keys_are_namespaced() {
-    for key in [
-        keys::REWRITE,
-        keys::PAGE_HIERARCHY,
-        keys::POST_LOOKUP,
-        keys::PERMALINKS,
-    ] {
+    for key in [keys::REWRITE] {
         assert!(key.starts_with("wp.rewrite."), "{key}");
     }
 }

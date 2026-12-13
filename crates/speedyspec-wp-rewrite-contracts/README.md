@@ -17,7 +17,7 @@ Part of the [SpeedySpec platform](https://github.com/SpeedySpec/speedyspec-platf
 - `SiteUrls`, `Multisite`, `WpLoaded`, `PostTypes`, `Taxonomies`, `ViewablePosts`,
   `RandomContentRedirects`, `SiteTranslations`, `PublicQueryVars`: the smaller ports.
 - `RewriteState` and its plain values, and `RewriteError`.
-- `keys`: the container keys.
+- `keys`: the container key of the Rewrite API.
 
 ## Install
 
