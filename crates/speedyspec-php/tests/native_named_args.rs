@@ -235,7 +235,13 @@ fn run(php: &Php) -> usize {
     report(
         "legacy positional".to_owned(),
         match eval(php, "return ss_native_legacy('x', false, 'lang');") {
-            Ok(v) if v == list(&[Value::Str("x".into()), Value::Bool(false), Value::Str("lang".into())]) => {
+            Ok(v)
+                if v == list(&[
+                    Value::Str("x".into()),
+                    Value::Bool(false),
+                    Value::Str("lang".into()),
+                ]) =>
+            {
                 Ok(())
             }
             other => Err(format!("got {other:?}")),

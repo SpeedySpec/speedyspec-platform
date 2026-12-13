@@ -173,7 +173,11 @@ fn check_params(function: &str, params: &[Param]) {
             .next()
             .is_some_and(|c| c == '_' || c.is_ascii_alphabetic() || !c.is_ascii())
             && chars.all(|c| c == '_' || c.is_ascii_alphanumeric() || !c.is_ascii());
-        assert!(valid, "{function}(): `{}` is no PHP parameter name", param.name);
+        assert!(
+            valid,
+            "{function}(): `{}` is no PHP parameter name",
+            param.name
+        );
         assert!(
             !params[..i].iter().any(|p| p.name == param.name),
             "{function}(): parameter ${} is declared twice",
@@ -373,7 +377,9 @@ fn unmatched_named(ex: &ExecuteData) -> Option<String> {
     // SAFETY: PHP called us with a live frame; the call info is `This`'s type info, and `extra_named_params` is a
     // live array while the flag is set.
     unsafe {
-        if ex.This.u1.type_info & CALL_HAS_EXTRA_NAMED_PARAMS == 0 || ex.extra_named_params.is_null() {
+        if ex.This.u1.type_info & CALL_HAS_EXTRA_NAMED_PARAMS == 0
+            || ex.extra_named_params.is_null()
+        {
             return None;
         }
         Some(convert::first_string_key(ex.extra_named_params).unwrap_or_default())
@@ -397,7 +403,9 @@ fn dispatch_body(ex: &mut ExecuteData, retval: &mut Zval) {
             // Only a variadic parameter takes unmatched names; anything else the engine refuses before calling us.
             format!("{name}() cannot collect the named argument ${arg} into its variadic parameter")
         } else {
-            format!("{name}() declares no parameter names, so it cannot take the named argument ${arg}")
+            format!(
+                "{name}() declares no parameter names, so it cannot take the named argument ${arg}"
+            )
         };
         throw(NativeError::throw("Error", message));
         return;
