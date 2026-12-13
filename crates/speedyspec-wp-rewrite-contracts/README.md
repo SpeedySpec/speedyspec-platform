@@ -14,7 +14,7 @@ Part of the [SpeedySpec platform](https://github.com/SpeedySpec/speedyspec-platf
 - `Rewrite`: the API port other seams call (`using_permalinks`, `url_to_postid`).
 - `RewriteStateSource` and `RewriteOptions`: where `WP_Rewrite`'s state and the `rewrite_rules` option live.
 - `PageHierarchy`, `PostLookup`, `Permalinks`: what rewriting reads from pages, posts and permalinks.
-- `SiteUrls`, `Multisite`, `WpLoaded`, `PageUris`, `PostTypes`, `Taxonomies`, `ViewablePosts`,
+- `SiteUrls`, `Multisite`, `WpLoaded`, `PostTypes`, `Taxonomies`, `ViewablePosts`,
   `RandomContentRedirects`, `SiteTranslations`, `PublicQueryVars`: the smaller ports.
 - `RewriteState` and its plain values, and `RewriteError`.
 - `keys`: the container keys.

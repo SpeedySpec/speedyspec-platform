@@ -14,7 +14,7 @@ pub mod keys;
 
 pub use error::RewriteError;
 pub use ports::{
-    Multisite, PageHierarchy, PageUris, Permalinks, PostLookup, PostTypes, PublicQueryVars,
+    Multisite, PageHierarchy, Permalinks, PostLookup, PostTypes, PublicQueryVars,
     RandomContentRedirects, Rewrite, RewriteOptions, RewriteStateSource, SiteTranslations,
     SiteUrls, Taxonomies, ViewablePosts, WpLoaded,
 };

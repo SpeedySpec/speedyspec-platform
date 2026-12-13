@@ -40,13 +40,6 @@ pub trait WpLoaded {
     fn did_wp_loaded(&self) -> bool;
 }
 
-/// `WP_Rewrite::page_uri_index()`'s data: every page's URI and every page attachment's URI, each with its ID, in
-/// WordPress's order. Reading posts belongs to the posts port; until it exists, PHP answers.
-pub trait PageUris {
-    /// Every page's and page attachment's URI with its ID.
-    fn page_uris(&self) -> (UriIndex, UriIndex);
-}
-
 /// What the rewrite rules read from post types. Reading post types belongs to the posts port; until it is wired here,
 /// PHP answers.
 pub trait PostTypes {
