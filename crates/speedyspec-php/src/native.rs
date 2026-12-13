@@ -6,6 +6,20 @@
 //! a hot path. Every one runs through the same dispatcher, which finds the handler by the called function (by name
 //! the first time, then by the function itself) and goes through `boundary::native_entry`, so bailouts and panics
 //! never cross Rust frames. An area uses them from [`crate::NativeArea::functions`].
+//!
+//! ## Named arguments
+//!
+//! PHP resolves a named argument by the parameter names in the function's argument info. [`function_with_params`]
+//! and [`raw_function_with_params`] declare those names ([`Param`]), the way the WordPress function they replace
+//! declares them, so `load_plugin_textdomain( 'x', plugin_rel_path: 'lang' )` reaches the handler as
+//! `['x', false, 'lang']`: the engine puts each named argument at its parameter's position and fills a skipped
+//! optional parameter with its declared default. Arguments past the declared parameters still reach the handler
+//! positionally, as `func_get_args()` sees them in WordPress.
+//!
+//! A named argument that matches no declared parameter throws an `Error` naming it, as for a userland function,
+//! instead of being dropped: PHP throws "Unknown named parameter" itself, except where a variadic parameter would
+//! collect it, which the dispatcher refuses. A function built by [`function`] or [`raw_function`] declares no names
+//! (it is `name(mixed ...$args)`), so every named argument it is given throws.
 
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -58,35 +72,157 @@ enum Body {
     Raw(RawHandler),
 }
 
+/// A registered handler and whether its function declares parameter names.
+#[derive(Clone)]
+struct Entry {
+    body: Body,
+    named: bool,
+}
+
 thread_local! {
-    static HANDLERS: RefCell<HashMap<String, Body>> = RefCell::new(HashMap::new());
+    static HANDLERS: RefCell<HashMap<String, Entry>> = RefCell::new(HashMap::new());
     /// The handlers already found, by the called `zend_function` (internal functions live as long as the process).
-    static BY_FUNCTION: RefCell<HashMap<usize, Body>> = RefCell::new(HashMap::new());
+    static BY_FUNCTION: RefCell<HashMap<usize, Entry>> = RefCell::new(HashMap::new());
 }
 
-fn register(name: &str, body: Body) -> FunctionBuilder<'static> {
-    HANDLERS.with(|h| h.borrow_mut().insert(name.to_ascii_lowercase(), body));
+/// One parameter of a native function as PHP sees it: its name, and the default PHP uses when a call leaves it out.
+/// Parameters are untyped, like WordPress's, so the handler sees whatever was passed.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Param {
+    name: String,
+    default: Option<String>,
+    variadic: bool,
+}
+
+impl Param {
+    /// `$name`, which every call must pass (by position or by name).
+    pub fn required(name: &str) -> Param {
+        Param {
+            name: name.to_owned(),
+            default: None,
+            variadic: false,
+        }
+    }
+
+    /// `$name = default`. `default` is the PHP constant expression the WordPress function declares (`false`,
+    /// `null`, `''`, `array()`, `PHP_INT_MAX`, …); PHP evaluates it when a named call skips the parameter.
+    pub fn optional(name: &str, default: &str) -> Param {
+        Param {
+            name: name.to_owned(),
+            default: Some(default.to_owned()),
+            variadic: false,
+        }
+    }
+
+    /// `...$name`, the last parameter. Its positional arguments reach the handler one by one; a named argument
+    /// PHP would collect into it with a string key throws instead, as the handler's list has no keys.
+    pub fn variadic(name: &str) -> Param {
+        Param {
+            name: name.to_owned(),
+            default: None,
+            variadic: true,
+        }
+    }
+
+    pub fn name(&self) -> &str {
+        &self.name
+    }
+}
+
+fn register(name: &str, params: Option<&[Param]>, body: Body) -> FunctionBuilder<'static> {
+    if let Some(params) = params {
+        check_params(name, params);
+    }
+    let entry = Entry {
+        body,
+        named: params.is_some(),
+    };
+    HANDLERS.with(|h| h.borrow_mut().insert(name.to_ascii_lowercase(), entry));
     BY_FUNCTION.with(|h| h.borrow_mut().clear());
-    FunctionBuilder::new(name, dispatch)
-        .arg(Arg::new("args", DataType::Mixed).is_variadic())
-        .returns(DataType::Mixed, false, true)
+    let builder = FunctionBuilder::new(name, dispatch).returns(DataType::Mixed, false, true);
+    let Some(params) = params else {
+        return builder.arg(Arg::new("args", DataType::Mixed).is_variadic());
+    };
+    // As in PHP, a parameter is optional only when every parameter after it is too.
+    let required = params
+        .iter()
+        .rposition(|p| p.default.is_none() && !p.variadic)
+        .map_or(0, |last| last + 1);
+    let mut builder = builder;
+    for param in params {
+        let mut arg = Arg::untyped(param.name.as_str());
+        if let Some(default) = &param.default {
+            arg = arg.default(default.as_str());
+        }
+        if param.variadic {
+            arg = arg.is_variadic();
+        }
+        builder = builder.arg(arg);
+    }
+    // ext-php-rs takes one off the count for a trailing variadic parameter, which `required` never counts.
+    let variadic = params.last().is_some_and(|p| p.variadic);
+    builder.required_args(required + usize::from(variadic))
 }
 
-/// A PHP function `name` (namespaced names allowed) that takes any arguments and runs `handler`.
+/// Refuses a parameter list PHP could not declare: a name that is no PHP variable name or is used twice, or a
+/// variadic parameter before the last. These are fixed at compile time, so a mistake is a bug in the area.
+fn check_params(function: &str, params: &[Param]) {
+    for (i, param) in params.iter().enumerate() {
+        let mut chars = param.name.chars();
+        let valid = chars
+            .next()
+            .is_some_and(|c| c == '_' || c.is_ascii_alphabetic() || !c.is_ascii())
+            && chars.all(|c| c == '_' || c.is_ascii_alphanumeric() || !c.is_ascii());
+        assert!(valid, "{function}(): `{}` is no PHP parameter name", param.name);
+        assert!(
+            !params[..i].iter().any(|p| p.name == param.name),
+            "{function}(): parameter ${} is declared twice",
+            param.name
+        );
+        assert!(
+            !param.variadic || i + 1 == params.len(),
+            "{function}(): only the last parameter can be variadic (${} is not last)",
+            param.name
+        );
+    }
+}
+
+/// A PHP function `name` (namespaced names allowed) that takes any arguments and runs `handler`. It declares no
+/// parameter names, so named arguments throw; [`function_with_params`] declares them.
 pub fn function(
     name: &str,
     handler: impl Fn(&[Value]) -> Result<Value, NativeError> + 'static,
 ) -> FunctionBuilder<'static> {
-    register(name, Body::Converted(Rc::new(handler)))
+    register(name, None, Body::Converted(Rc::new(handler)))
+}
+
+/// A PHP function `name` with the parameters `params`, which runs `handler`. Named arguments reach the handler at
+/// their parameters' positions, a skipped optional parameter as its default (see the module docs).
+pub fn function_with_params(
+    name: &str,
+    params: &[Param],
+    handler: impl Fn(&[Value]) -> Result<Value, NativeError> + 'static,
+) -> FunctionBuilder<'static> {
+    register(name, Some(params), Body::Converted(Rc::new(handler)))
 }
 
 /// A PHP function `name` that takes any arguments and runs `handler` over them unconverted. What it returns goes
-/// back to PHP; a value it passed through ([`Args::pass`]) goes back as the very same zval.
+/// back to PHP; a value it passed through ([`Args::pass`]) goes back as the very same zval. It declares no parameter
+/// names, so named arguments throw; [`raw_function_with_params`] declares them.
 pub fn raw_function(
     name: &str,
     handler: impl Fn(&Args<'_>) -> Result<Value, NativeError> + 'static,
 ) -> FunctionBuilder<'static> {
-    register(name, Body::Raw(Rc::new(handler)))
+    register(name, None, Body::Raw(Rc::new(handler)))
+}
+
+/// [`raw_function`] with the parameters `params`, as [`function_with_params`] declares them.
+pub fn raw_function_with_params(
+    name: &str,
+    params: &[Param],
+    handler: impl Fn(&Args<'_>) -> Result<Value, NativeError> + 'static,
+) -> FunctionBuilder<'static> {
+    register(name, Some(params), Body::Raw(Rc::new(handler)))
 }
 
 /// The arguments of a [`raw_function`] call, as PHP passed them. Each accessor reads one argument; nothing is
@@ -215,22 +351,38 @@ extern "C" fn dispatch(ex: &mut ExecuteData, retval: &mut Zval) {
 }
 
 /// The handler of the called function.
-fn body_of(ex: &ExecuteData) -> Result<Body, String> {
+fn entry_of(ex: &ExecuteData) -> Result<Entry, String> {
     let func = ex.func as usize;
-    if let Some(body) = BY_FUNCTION.with(|h| h.borrow().get(&func).cloned()) {
-        return Ok(body);
+    if let Some(entry) = BY_FUNCTION.with(|h| h.borrow().get(&func).cloned()) {
+        return Ok(entry);
     }
     let (name, _) = frame(ex);
-    let body = HANDLERS
+    let entry = HANDLERS
         .with(|h| h.borrow().get(&name.to_ascii_lowercase()).cloned())
         .ok_or(name)?;
-    BY_FUNCTION.with(|h| h.borrow_mut().insert(func, body.clone()));
-    Ok(body)
+    BY_FUNCTION.with(|h| h.borrow_mut().insert(func, entry.clone()));
+    Ok(entry)
+}
+
+/// `ZEND_CALL_HAS_EXTRA_NAMED_PARAMS`: the call carries named arguments that matched no declared parameter and went
+/// to the variadic one, in `extra_named_params`.
+const CALL_HAS_EXTRA_NAMED_PARAMS: u32 = 1 << 27;
+
+/// The first named argument of this call that matched no declared parameter.
+fn unmatched_named(ex: &ExecuteData) -> Option<String> {
+    // SAFETY: PHP called us with a live frame; the call info is `This`'s type info, and `extra_named_params` is a
+    // live array while the flag is set.
+    unsafe {
+        if ex.This.u1.type_info & CALL_HAS_EXTRA_NAMED_PARAMS == 0 || ex.extra_named_params.is_null() {
+            return None;
+        }
+        Some(convert::first_string_key(ex.extra_named_params).unwrap_or_default())
+    }
 }
 
 fn dispatch_body(ex: &mut ExecuteData, retval: &mut Zval) {
-    let body = match body_of(ex) {
-        Ok(body) => body,
+    let Entry { body, named } = match entry_of(ex) {
+        Ok(entry) => entry,
         Err(name) => {
             throw(NativeError::throw(
                 "Error",
@@ -239,6 +391,17 @@ fn dispatch_body(ex: &mut ExecuteData, retval: &mut Zval) {
             return;
         }
     };
+    if let Some(arg) = unmatched_named(ex) {
+        let (name, _) = frame(ex);
+        let message = if named {
+            // Only a variadic parameter takes unmatched names; anything else the engine refuses before calling us.
+            format!("{name}() cannot collect the named argument ${arg} into its variadic parameter")
+        } else {
+            format!("{name}() declares no parameter names, so it cannot take the named argument ${arg}")
+        };
+        throw(NativeError::throw("Error", message));
+        return;
+    }
     let result = match body {
         Body::Raw(handler) => {
             // SAFETY: all members of `This.u2` are the same u32.
@@ -359,5 +522,47 @@ fn find_class(name: &str) -> *mut zend_class_entry {
         } else {
             (*zv).value.ce
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn declare(params: &[Param]) {
+        let _ = function_with_params("ss_unit_probe", params, |_| Ok(Value::Null));
+    }
+
+    #[test]
+    fn declares_wordpress_shaped_parameters() {
+        declare(&[
+            Param::required("domain"),
+            Param::optional("deprecated", "false"),
+            Param::variadic("args"),
+        ]);
+    }
+
+    #[test]
+    #[should_panic(expected = "only the last parameter can be variadic")]
+    fn refuses_a_variadic_parameter_before_the_last() {
+        declare(&[Param::variadic("args"), Param::required("domain")]);
+    }
+
+    #[test]
+    #[should_panic(expected = "is declared twice")]
+    fn refuses_a_name_used_twice() {
+        declare(&[Param::required("domain"), Param::optional("domain", "null")]);
+    }
+
+    #[test]
+    #[should_panic(expected = "is no PHP parameter name")]
+    fn refuses_a_name_with_a_dollar() {
+        declare(&[Param::required("$domain")]);
+    }
+
+    #[test]
+    #[should_panic(expected = "is no PHP parameter name")]
+    fn refuses_a_name_starting_with_a_digit() {
+        declare(&[Param::required("1st")]);
     }
 }
