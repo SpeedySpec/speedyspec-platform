@@ -1080,6 +1080,10 @@ fn start_engine(
         crate::area::install(areas);
         // Read by the module's MINIT, which installs the stripping when there are roots.
         crate::native_strip::configure(strip_native_under);
+        // A failed MINIT of our own module never reaches this branch: PHP raises a core error ("Unable to start
+        // speedyspec_wordpress module") and exits the process (see `hook_class::startup`). What does return
+        // non-success here is a failure before or outside our MINIT: the engine's own startup, INI handling or
+        // another built-in module.
         if sapi::php_module_startup(sapi, hook_class::module_entry()) != ZEND_RESULT_CODE_SUCCESS {
             return Err(PhpError::Boot("php_module_startup failed".to_owned()));
         }
