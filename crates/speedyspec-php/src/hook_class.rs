@@ -13,6 +13,7 @@
 
 use std::cell::{Cell, RefCell};
 use std::ffi::CString;
+use std::io::Write;
 use std::rc::Rc;
 
 use ext_php_rs::args::Arg;
@@ -154,7 +155,14 @@ fn startup(_ty: i32, _module_number: i32) -> i32 {
         crate::native_strip::install();
         Ok::<(), String>(())
     });
-    startup_result(registered.unwrap_or_else(|_| Err("a panic".to_owned())))
+    startup_result(registered.unwrap_or_else(|payload| {
+        let why = payload
+            .downcast_ref::<&str>()
+            .map(|message| (*message).to_owned())
+            .or_else(|| payload.downcast_ref::<String>().cloned())
+            .unwrap_or_else(|| "a panic".to_owned());
+        Err(format!("panic: {why}"))
+    }))
 }
 
 /// Maps the outcome of the module's MINIT to PHP's result code, naming a failure on stderr.
@@ -162,7 +170,11 @@ fn startup_result(outcome: Result<(), String>) -> i32 {
     match outcome {
         Ok(()) => ZEND_RESULT_CODE_SUCCESS,
         Err(why) => {
-            eprintln!("speedyspec_wordpress: module startup (MINIT) failed: {why}");
+            // Called from C: never panic here, so a failed write (EPIPE on a closed stderr) is ignored.
+            let _ = writeln!(
+                std::io::stderr(),
+                "speedyspec_wordpress: module startup (MINIT) failed: {why}"
+            );
             ZEND_RESULT_CODE_FAILURE
         }
     }

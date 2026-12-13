@@ -41,7 +41,9 @@ fn main() -> ExitCode {
         .output()
         .expect("the child process");
     let stderr = String::from_utf8_lossy(&output.stderr);
-    if !output.status.success()
+    // Not 0 (booted) or 3 (`Php::boot` returned Err): PHP stopped the process itself.
+    if !matches!(output.status.code(), Some(0 | 3))
+        && !output.status.success()
         && stderr.contains("no room for the class")
         && stderr.contains("Unable to start speedyspec_wordpress module")
     {
