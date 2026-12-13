@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.0](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-php-v0.10.1...speedyspec-php-v0.11.0) (2026-12-13)
+
+
+### Features
+
+* **php:** native functions declare their parameters, so PHP named arguments work ([#100](https://github.com/SpeedySpec/speedyspec-platform/issues/100)) ([d499bc7](https://github.com/SpeedySpec/speedyspec-platform/commit/d499bc7239d01dcdec637692486608731f38680d))
+
 ## [0.10.1](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-php-v0.10.0...speedyspec-php-v0.10.1) (2026-12-13)
 
 
