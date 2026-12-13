@@ -1,22 +1,23 @@
-//! Drops top-level declarations of names the runtime already declared from files under the strip roots as they
-//! compile.
+//! Drops function and class declarations (at the top level or inside `if` blocks) of names the runtime already declared
+//! from files under the strip roots as they compile.
 //!
 //! The runtime declares WordPress functions and classes itself: natively (internal functions and classes of this
 //! extension) or at request start, by PHP the areas evaluate (the hooks and options facades declare `add_filter()`
 //! and friends as user functions). A stock WordPress file that declares one of them too would fatal with "Cannot
 //! redeclare" the moment it is required, so files under [`crate::BootOptions::strip_native_under`] lose every
-//! top-level function or class declaration whose name is in the process's name snapshot (below), and everything
+//! such function or class declaration whose name is in the process's name snapshot (below), and everything
 //! else in them compiles as written. Deploys stay stock: nothing is rewritten on disk.
 //!
 //! The mechanism is the engine's `zend_ast_process` hook, which runs on every parsed file's AST just before it is
 //! compiled. The hook walks the file's top-level statement list, following nested statement lists (`{ ... }`),
 //! namespace blocks and the branches of `if` statements (`if`, `elseif` and `else`, in brace or `:`/`endif` syntax,
-//! nested to any depth), and drops a declaration whose name is in the snapshot wherever it finds it. That covers
-//! stock files that declare the same function in each branch of `if ( extension_loaded( ... ) ) : ... else : ...
-//! endif;`. A `function_exists()`-guarded declaration is stripped too, which is harmless: the guard would have
-//! skipped it. It never goes into function, method, closure or arrow-function bodies, class bodies, or other control
-//! structures (loops, `switch`, `try`): a declaration there is bound only when that code runs, so it is left alone.
-//! A dropped declaration is taken out of its list (the list's children count is dynamic) and its subtree destroyed.
+//! nested to any depth), and drops a declaration whose name is in the snapshot wherever it finds it. That covers stock
+//! files that declare the same function in each branch of `if ( extension_loaded( ... ) ) : ... else : ... endif;`. A
+//! `function_exists()`-guarded declaration is stripped too, which is harmless: the guard would have skipped it, so a
+//! guard is no fallback for a name outside the snapshot: the snapshot alone decides. It never goes into function,
+//! method, closure or arrow-function bodies, class bodies, or other control structures (loops, `switch`, `try`): a
+//! declaration there is bound only when that code runs, so it is left alone. A dropped declaration is taken out of its
+//! list (the list's children count is dynamic) and its subtree destroyed.
 //!
 //! **Invariant: the name snapshot is taken at the first compile of a file under a root, once per process, and never
 //! changes.** It holds every key of `CG(function_table)` and `CG(class_table)` at that moment (lower-cased, as the
@@ -323,8 +324,8 @@ unsafe fn strip_file(ast: *mut ZendAst) {
     });
 }
 
-/// Drops the declarations of snapshot names from a statement list, following nested statement lists and namespace
-/// blocks only.
+/// Drops the declarations of snapshot names from a statement list, following nested statement lists, namespace
+/// blocks and `if` branches ([`strip_if`]) only.
 /// `namespace` is the lower-cased current namespace (empty for the global one); `namespace Name;` changes it for
 /// the statements after it.
 ///
@@ -388,7 +389,7 @@ unsafe fn strip_list(list: *mut ZendAstList, namespace: &mut Vec<u8>, names: &Na
 /// `branches` is a live `ZEND_AST_IF` list of the AST being compiled.
 unsafe fn strip_if(branches: *mut ZendAstList, namespace: &[u8], names: &Names) {
     // SAFETY: the caller's contract; `child` holds `children` pointers, each a live `ZEND_AST_IF_ELEM` or NULL; an
-    // element's second child is its statement list (or NULL).
+    // element's second child is its body (a statement list, another `if`, or NULL).
     unsafe {
         let children = ptr::addr_of_mut!((*branches).child).cast::<*mut ZendAst>();
         for i in 0..(*branches).children {
@@ -399,8 +400,15 @@ unsafe fn strip_if(branches: *mut ZendAstList, namespace: &[u8], names: &Names) 
             let body = *ptr::addr_of_mut!((*branch).child)
                 .cast::<*mut ZendAst>()
                 .add(1);
-            if !body.is_null() && (*body).kind == AST_STMT_LIST {
-                strip_list(body.cast(), &mut namespace.to_vec(), names);
+            if body.is_null() {
+                continue;
+            }
+            // A braced or `:` body is a statement list; `else if` and `if (a) if (b) ...` have another `if` as the
+            // body, with no list between.
+            match (*body).kind {
+                AST_STMT_LIST => strip_list(body.cast(), &mut namespace.to_vec(), names),
+                AST_IF => strip_if(body.cast(), namespace, names),
+                _ => {}
             }
         }
     }

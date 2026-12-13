@@ -1,4 +1,4 @@
-//! Files under `BootOptions::strip_native_under` lose the top-level function and class declarations the runtime
+//! Files under `BootOptions::strip_native_under` lose the function and class declarations (top level, or inside `if` blocks) the runtime
 //! already declares natively, so a stock WordPress file that declares one of them loads instead of fataling with
 //! "Cannot redeclare". Everything else in them, and every file elsewhere, compiles untouched.
 //!
@@ -42,7 +42,10 @@ type Case = fn(&Php, &Dirs) -> Result<(), String>;
 
 const CASES: &[(&str, Case)] = &[
     ("strips_native_declarations_in_root", case_strips_in_root),
-    ("keeps_guarded_declarations", case_keeps_guarded),
+    (
+        "strips_guarded_declarations_keeps_the_native",
+        case_strips_guarded,
+    ),
     ("strips_in_nested_lists_and_global_namespace", case_nested),
     (
         "strips_user_functions_declared_before_the_snapshot",
@@ -63,6 +66,9 @@ const CASES: &[(&str, Case)] = &[
     ),
     ("keeps_unknown_declarations_in_if", case_unknown_in_if),
     ("strips_in_nested_ifs", case_nested_ifs),
+    ("strips_in_else_if_and_nested_if_bodies", case_else_if),
+    ("strips_the_else_branch_that_runs", case_else_runs),
+    ("strips_in_ifs_inside_a_namespace", case_if_in_namespace),
     // Fatal errors from here on; each runs in a fresh request.
     ("eval_outside_roots_is_untouched", case_eval_outside_roots),
     ("outside_root_function_fatals", case_outside_function_fatals),
@@ -148,7 +154,7 @@ fn case_strips_in_root(php: &Php, dirs: &Dirs) -> Result<(), String> {
     eq(eval(php, "return ss_keep();")?, Value::Str("kept".into()))
 }
 
-fn case_keeps_guarded(php: &Php, dirs: &Dirs) -> Result<(), String> {
+fn case_strips_guarded(php: &Php, dirs: &Dirs) -> Result<(), String> {
     let file = write(
         &dirs.root,
         "guarded.php",
@@ -356,6 +362,65 @@ fn case_nested_ifs(php: &Php, dirs: &Dirs) -> Result<(), String> {
         "<?php\nif ( true ) { if ( true ) { function ss_strip_probe() {} } else { class SsStripProbe {} } }\n",
     )?;
     php.require(&file).map_err(|e| format!("require: {e}"))?;
+    eq(
+        eval(php, "return ss_strip_probe();")?,
+        Value::Str("native".into()),
+    )
+}
+
+/// `else if` (two words) and `if (a) if (b)` have another `if` as the branch body, not a statement list; the
+/// `else if` branch is the one that runs.
+fn case_else_if(php: &Php, dirs: &Dirs) -> Result<(), String> {
+    let file = write(
+        &dirs.root,
+        "else_if.php",
+        "<?php\n\
+         if ( ! extension_loaded( 'standard' ) ) { function ss_strip_probe() { return 'a'; } }\n\
+         else if ( extension_loaded( 'standard' ) ) { function ss_strip_probe() { return 'b'; } }\n\
+         else { function ss_strip_probe() { return 'c'; } }\n\
+         if ( true ) if ( true ) { class SsStripProbe { public function php() {} } }\n",
+    )?;
+    php.require(&file).map_err(|e| format!("require: {e}"))?;
+    eq(
+        eval(php, "return ss_strip_probe();")?,
+        Value::Str("native".into()),
+    )?;
+    eq(
+        eval(php, "return method_exists('SsStripProbe', 'php');")?,
+        Value::Bool(false),
+    )
+}
+
+/// The `else` branch is the one that runs.
+fn case_else_runs(php: &Php, dirs: &Dirs) -> Result<(), String> {
+    let file = write(
+        &dirs.root,
+        "else_runs.php",
+        "<?php\n\
+         if ( ! extension_loaded( 'standard' ) ) { function ss_strip_probe() { return 'a'; } }\n\
+         else { function ss_strip_probe() { return 'c'; } }\n",
+    )?;
+    php.require(&file).map_err(|e| format!("require: {e}"))?;
+    eq(
+        eval(php, "return ss_strip_probe();")?,
+        Value::Str("native".into()),
+    )
+}
+
+/// An `if` inside a namespace block strips against the namespaced name only.
+fn case_if_in_namespace(php: &Php, dirs: &Dirs) -> Result<(), String> {
+    let file = write(
+        &dirs.root,
+        "if_namespace.php",
+        "<?php\n\
+         namespace SsIfNs { if ( true ) { function ss_strip_probe() { return 'ns'; } } }\n\
+         namespace { if ( true ) { function ss_strip_probe() {} } }\n",
+    )?;
+    php.require(&file).map_err(|e| format!("require: {e}"))?;
+    eq(
+        eval(php, "return \\SsIfNs\\ss_strip_probe();")?,
+        Value::Str("ns".into()),
+    )?;
     eq(
         eval(php, "return ss_strip_probe();")?,
         Value::Str("native".into()),
