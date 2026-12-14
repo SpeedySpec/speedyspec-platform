@@ -6,14 +6,18 @@ name: release
 # every listed crate whose new version crates.io lacks, in scripts/publish-crates.txt order.
 #
 # Pull requests never run this workflow: only pushes to main and a manual dispatch do, and the publish job runs only
-# when release-please has just created releases, or when dispatched with a release tag on main's history. Only
-# released versions publish: scripts/publish-pending.sh refuses a pending crate whose release tag isn't at the
-# checked-out commit or behind it. The token comes from the crates-io environment, whose secret only main and the
+# when release-please has just created releases, or when dispatched with a release tag on main's history. A dispatch
+# publishes from main's current commit, not the tag's, so a fix merged to main after the release (to
+# scripts/publish-crates.txt, say) applies. Only released versions publish: scripts/publish-pending.sh refuses a
+# pending crate whose release tag isn't at the checked-out commit or behind it. The token comes from the crates-io environment, whose secret only main and the
 # speedyspec-*-v* tags can deploy with.
 #
 # Recovery:
-# - The publish stopped part-way (a rate limit outlasting the job, say): dispatch with any tag the release created,
-#   for example speedyspec-hooks-v0.2.0. Versions already on crates.io are skipped.
+# - The publish stopped part-way (a rate limit outlasting the job, say) or failed before it began (the release left
+#   scripts/publish-crates.txt wrong, say): fix main if needed, then dispatch on main with any tag the release
+#   created, for example speedyspec-hooks-v0.2.0. The job checks out main, checks the tag is on its history, and
+#   publishes every pending crate whose release tag main contains; versions already on crates.io are skipped. No tag
+#   is moved or recreated.
 # - release-please failed while creating the releases (47 at once can hit GitHub's API rate limits): re-run the failed
 #   jobs of this run. release-please creates only the releases still missing, and publish runs when it succeeds. If
 #   release-please succeeds but reports no new releases (they all exist by then), dispatch with any created tag.
@@ -23,7 +27,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: An existing release tag whose commit is published (for example speedyspec-hooks-v0.2.0)
+        description: An existing release tag on main's history (for example speedyspec-hooks-v0.2.0); main is published
         required: true
         type: string
 
@@ -82,9 +86,9 @@ jobs:
           fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # The release commit (the merged release pull request) on a push; the checked tag on a dispatch. With the
-          # whole history and every tag: publish-pending.sh checks each crate's release tag against it.
-          ref: ${{ github.event_name == 'workflow_dispatch' && format('refs/tags/{0}', inputs.tag) || github.sha }}
+          # The release commit (the merged release pull request) on a push; main's current commit on a dispatch. With
+          # the whole history and every tag: publish-pending.sh checks each crate's release tag against it.
+          ref: ${{ github.event_name == 'workflow_dispatch' && 'refs/heads/main' || github.sha }}
           fetch-depth: 0
           fetch-tags: true
       - name: Check the tag is on main
@@ -92,7 +96,11 @@ jobs:
         env:
           TAG: ${{ inputs.tag }}
         run: |
-          if ! git merge-base --is-ancestor HEAD origin/main; then
+          commit="$(git rev-parse -q --verify "refs/tags/$TAG^{commit}")" || {
+              echo "::error::no tag $TAG: nothing is published" >&2
+              exit 1
+          }
+          if ! git merge-base --is-ancestor "$commit" HEAD; then
               echo "::error::$TAG is not on main's history: nothing is published" >&2
               exit 1
           fi
