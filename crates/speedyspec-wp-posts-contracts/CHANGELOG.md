@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.7.0](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-wp-posts-contracts-v0.6.0...speedyspec-wp-posts-contracts-v0.7.0) (2026-12-20)
+
+
+### ⚠ BREAKING CHANGES
+
+* **wp-posts-contracts:** Uploads, Taxonomy and Comments lose methods and gain others; Rewrite gains extra_permastruct(). Implementations must follow.
+
+### Features
+
+* **wp-posts-contracts:** ports below the attachment, term and comment functions (0.7.0) ([#104](https://github.com/SpeedySpec/speedyspec-platform/issues/104)) ([9c0899c](https://github.com/SpeedySpec/speedyspec-platform/commit/9c0899cb2316772e93303b83d55903a5b986e948))
+
 ## [0.6.0](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-wp-posts-contracts-v0.5.0...speedyspec-wp-posts-contracts-v0.6.0) (2026-12-10)
 
 
