@@ -27,12 +27,16 @@ pub use keys::{
     PAGE_CHOICES, POST_EDITING, POST_FORMATS, POST_LOCKS, POST_QUERY, POST_WRITES, POSTS,
 };
 pub use ports::{
-    BadSlugs, Clock, CurrentPost, PageRow, PostQuery, PostReader, PostRepository, PostStatuses,
-    PostTypeSupports, PostTypes, RewriteContext, SlugTruncation, TitleSanitizer, Translator,
+    BadSlugs, Clock, CommentStatusRow, CurrentPost, PageRow, PostCommentStatuses, PostQuery,
+    PostReader, PostRepository, PostStatuses, PostTypeSupports, PostTypes, RewriteContext,
+    SlugTruncation, TitleSanitizer, Translator,
 };
 pub use read::{Filter, LastPostField, MimeFilter, PostRef, PostTypeArg, Posts, Timezone};
 pub use row::{ColumnFormat, INT_FIELDS, PostRow, RowValue, WriteOutcome, column_format};
-pub use unported::{Charset, Comments, Revisions, Rewrite, Taxonomy, Theme, Uploads, Users};
+pub use unported::{
+    AdminMenu, Charset, Comments, Revisions, Rewrite, SiteUrls, Taxonomy, Theme, UploadDir,
+    Uploads, Users,
+};
 pub use values::{
     CommentStatus, MimeType, PingStatus, PostDate, PostDateTime, PostId, PostParent,
     PostStatusName, PostStatusObject, PostType, PostTypeName, Slug,

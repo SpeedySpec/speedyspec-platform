@@ -8,8 +8,23 @@
 //! `speedyspec-wp-cron-contracts`, so they have no port here.
 
 use speedyspec_php_serialize::PhpValue;
+use speedyspec_wp_hooks_contracts::HookValue;
 
 use crate::{Post, PostError, PostId, PostTypeName};
+
+/// The admin menu function `_add_post_type_submenus()` calls (wp-admin/includes/plugin.php).
+pub trait AdminMenu {
+    /// `add_submenu_page( $parent_slug, $page_title, $menu_title, $capability, $menu_slug )`, each value as the post
+    /// type object holds it.
+    fn add_submenu_page(
+        &self,
+        parent_slug: &PhpValue,
+        page_title: &PhpValue,
+        menu_title: &PhpValue,
+        capability: &PhpValue,
+        menu_slug: &[u8],
+    ) -> Result<(), PostError>;
+}
 
 /// The users functions the post functions call (user.php, capabilities.php, pluggable.php).
 pub trait Users {
@@ -51,10 +66,9 @@ pub trait Taxonomy {
         taxonomy: &str,
         field: &str,
     ) -> Result<PhpValue, PostError>;
-    /// `wp_set_post_terms( $post_id, $terms, $taxonomy, $append )`: what it returns (the term taxonomy ids, `false`
-    /// or a `WP_Error`), as PHP holds it. `wp_insert_post()` reaches it through `wp_set_post_categories()`,
-    /// `wp_set_post_tags()` and `tax_input`, and `wp_publish_post()` for a default term.
-    fn set_post_terms(
+    /// `wp_set_object_terms( $object_id, $terms, $taxonomy, $append )`: what it returns (the term taxonomy ids or a
+    /// `WP_Error`), as PHP holds it. The post term wrappers (`wp_set_post_terms()` and its callers) end here.
+    fn set_object_terms(
         &self,
         post: PostId,
         terms: &PhpValue,
@@ -72,13 +86,26 @@ pub trait Taxonomy {
     /// `get_taxonomy( $taxonomy )`: `None` where it returns `false`; otherwise its `cap->assign_terms`, as PHP holds
     /// it, which `wp_insert_post()`'s `tax_input` checks with `current_user_can()`.
     fn assign_terms_cap(&self, taxonomy: &str) -> Result<Option<PhpValue>, PostError>;
-    /// `wp_get_object_terms( $post_id, $taxonomy, $args )`: what it returns, as PHP holds it.
+    /// `wp_get_object_terms( $post_id, $taxonomies, $args )`: what it returns, as PHP holds it. `taxonomies` is a name
+    /// or a list of names, as the caller passed it.
     fn get_object_terms(
         &self,
         post: PostId,
-        taxonomy: &str,
+        taxonomies: &PhpValue,
         args: &PhpValue,
     ) -> Result<PhpValue, PostError>;
+    /// `is_taxonomy_hierarchical( $taxonomy )`.
+    fn is_taxonomy_hierarchical(&self, taxonomy: &str) -> Result<bool, PostError>;
+    /// `get_object_taxonomies( $post_type, 'objects' )`: each taxonomy's name and its `WP_Taxonomy`, as hooks carry
+    /// it (`update_post_term_count_statuses` receives the object), in registration order.
+    fn taxonomy_objects(
+        &self,
+        post_type: &PostTypeName,
+    ) -> Result<Vec<(String, HookValue)>, PostError>;
+    /// `wp_update_term_count( $terms, $taxonomy )`, with the term taxonomy ids as PHP holds them.
+    fn update_term_count(&self, tt_ids: &PhpValue, taxonomy: &str) -> Result<(), PostError>;
+    /// `wp_lazyload_term_meta( $term_ids )`.
+    fn lazyload_term_meta(&self, term_ids: &[i64]) -> Result<(), PostError>;
     /// `get_the_terms( $post, $taxonomy )`: the terms, `false` or a `WP_Error`, as PHP holds them.
     /// `wp_update_post()` compares `tags_input` with their names; `wp_publish_post()` checks them for emptiness.
     fn get_the_terms(&self, post: PostId, taxonomy: &str) -> Result<PhpValue, PostError>;
@@ -94,6 +121,15 @@ pub trait Taxonomy {
         post: PostId,
         taxonomies: &[String],
     ) -> Result<(), PostError>;
+    /// `has_term( $term, $taxonomy, $post )`, `term` and `post` as the caller passed them.
+    fn has_term(&self, term: &PhpValue, taxonomy: &str, post: &PhpValue)
+    -> Result<bool, PostError>;
+    /// `get_term_by( $field, $value, $taxonomy )`: the term, `false` or a `WP_Error`, as PHP holds it.
+    fn term_by(&self, field: &str, value: &[u8], taxonomy: &str) -> Result<PhpValue, PostError>;
+    /// `get_term_link( $term )`: the URL or a `WP_Error`, as PHP holds it.
+    fn term_link(&self, term: &PhpValue) -> Result<PhpValue, PostError>;
+    /// `get_taxonomy( $taxonomy )->object_type`; `None` for a taxonomy that is not registered.
+    fn taxonomy_object_type(&self, taxonomy: &str) -> Result<Option<PhpValue>, PostError>;
 }
 
 /// The comment functions the post functions call (comment.php, and post.php's comment trashing, which stays
@@ -106,10 +142,17 @@ pub trait Comments {
         post_type: &PostTypeName,
         comment_type: &str,
     ) -> Result<PhpValue, PostError>;
-    /// `wp_trash_post_comments( $post_id )`, which `wp_trash_post()` calls after the post is trashed.
-    fn trash_post_comments(&self, post: PostId) -> Result<(), PostError>;
-    /// `wp_untrash_post_comments( $post_id )`, which `wp_untrash_post()` calls after the post is restored.
-    fn untrash_post_comments(&self, post: PostId) -> Result<(), PostError>;
+    /// `clean_comment_cache( $ids )`, which `wp_trash_post_comments()` and `wp_untrash_post_comments()` call with
+    /// the ids of the comments whose status they changed.
+    fn clean_comment_cache(&self, ids: &[i64]) -> Result<(), PostError>;
+    /// `trackback( $trackback_url, $title, $excerpt, $post_id )`, which `trackback_url_list()` calls for each URL.
+    fn trackback(
+        &self,
+        url: &[u8],
+        title: &[u8],
+        excerpt: &[u8],
+        post_id: i64,
+    ) -> Result<(), PostError>;
     /// `wp_delete_post()`'s comment loop (post.php 4118-4124): `SELECT comment_ID FROM {comments} WHERE
     /// comment_post_ID = %d ORDER BY comment_ID DESC` through `$wpdb->get_col()`, then `wp_delete_comment( $id, true
     /// )` for each id, in that order.
@@ -123,25 +166,76 @@ pub trait Comments {
 pub trait Rewrite {
     /// `get_permalink( $post_id )`, for the GUID: `None` where it returns `false`.
     fn permalink(&self, post: PostId) -> Result<Option<Vec<u8>>, PostError>;
+    /// Whether `$wp_rewrite->get_extra_permastruct( $name )` is non-empty; `false` without `$wp_rewrite`.
+    fn extra_permastruct(&self, name: &str) -> Result<bool, PostError>;
 }
 
-/// The attachment code the post functions hand over to (post.php's and media.php's attachment functions), which phase
-/// 7 ports.
+/// The media and file functions the attachment functions call (functions.php, media.php), and the one query
+/// `wp_delete_attachment_files()` runs on the meta table.
 pub trait Uploads {
-    /// `wp_insert_attachment( $postarr, false, 0, $wp_error )`: `wp_update_post()`'s branch for an attachment. What
-    /// it returns (the id, `0` or a `WP_Error`), as PHP holds it.
-    fn insert_attachment(&self, postarr: PhpValue, wp_error: bool) -> Result<PhpValue, PostError>;
-    /// `wp_delete_attachment( $post_id, $force_delete )`: `wp_delete_post()`'s branch for an attachment. What it
-    /// returns (the `WP_Post`, `false` or `null`), as PHP holds it.
-    fn delete_attachment(&self, post: PostId, force: bool) -> Result<PhpValue, PostError>;
-    /// `update_attached_file( $post_id, $file )`, for an attachment's `file` argument.
-    fn update_attached_file(&self, post: PostId, file: &PhpValue) -> Result<(), PostError>;
-    /// `wp_attachment_is( $type, $post_id )`, for an audio or video attachment's thumbnail support.
-    fn attachment_is(&self, kind: &str, post: PostId) -> Result<bool, PostError>;
-    /// `set_post_thumbnail( $post_id, $thumbnail_id )`, for `_thumbnail_id`.
-    fn set_post_thumbnail(&self, post: PostId, thumbnail: i64) -> Result<(), PostError>;
-    /// `delete_post_thumbnail( $post_id )`, for `_thumbnail_id` `-1`.
-    fn delete_post_thumbnail(&self, post: PostId) -> Result<(), PostError>;
+    /// `wp_delete_file_from_directory( $file, $directory )` (functions.php): whether the file, inside the directory,
+    /// was deleted (or was not there).
+    fn delete_file_from_directory(&self, file: &[u8], directory: &[u8]) -> Result<bool, PostError>;
+    /// `clean_dirsize_cache( $path )` (functions.php), which `wp_delete_attachment()` calls on a multisite.
+    fn clean_dirsize_cache(&self, path: &[u8]) -> Result<(), PostError>;
+    /// Whether `wp_get_attachment_image( $attachment_id, $size )` (media.php) answers anything: `set_post_thumbnail()`
+    /// keeps a thumbnail only when it does.
+    fn attachment_image(&self, attachment: i64, size: &PhpValue) -> Result<bool, PostError>;
+    /// Whether another attachment's `_wp_attachment_metadata` names `thumb` (`wp_delete_attachment_files()`'s
+    /// `meta_value LIKE` query on the meta table, `post_id <> except`): the thumbnail is then kept.
+    fn thumbnail_shared(&self, thumb: &[u8], except: PostId) -> Result<bool, PostError>;
+    /// `wp_get_upload_dir()` (functions.php): the uploads base directory and URL, and whether it reported an error.
+    fn upload_dir(&self) -> Result<UploadDir, PostError>;
+    /// `path_join( $base, $path )` (functions.php), for an original image beside its scaled copy.
+    fn path_join(&self, base: &[u8], path: &[u8]) -> Result<Vec<u8>, PostError>;
+    /// `wp_check_filetype( $file )['ext']` (functions.php): the extension the allowed MIME types (after the
+    /// `upload_mimes` filter) give the file name; `None` where it is `false`.
+    fn file_extension(&self, file: &[u8]) -> Result<Option<Vec<u8>>, PostError>;
+    /// `wp_get_audio_extensions()` (media.php), after its filter, as PHP holds it.
+    fn audio_extensions(&self) -> Result<PhpValue, PostError>;
+    /// `wp_get_video_extensions()` (media.php), after its filter, as PHP holds it.
+    fn video_extensions(&self) -> Result<PhpValue, PostError>;
+    /// `wp_get_attachment_image_url( $attachment_id, $size )` (media.php), as PHP holds the answer.
+    fn attachment_image_url(&self, attachment: i64, size: &PhpValue)
+    -> Result<PhpValue, PostError>;
+}
+
+/// The site and request functions the attachment functions call (load.php, link-template.php, rewrite.php,
+/// post-template.php).
+pub trait SiteUrls {
+    /// `is_ssl()`.
+    fn is_ssl(&self) -> Result<bool, PostError>;
+    /// `is_admin()`.
+    fn is_admin(&self) -> Result<bool, PostError>;
+    /// `is_multisite()`.
+    fn is_multisite(&self) -> Result<bool, PostError>;
+    /// `$GLOBALS['pagenow']`, `None` where unset.
+    fn pagenow(&self) -> Result<Option<Vec<u8>>, PostError>;
+    /// `set_url_scheme( $url )`, as PHP holds the answer.
+    fn set_url_scheme(&self, url: &PhpValue) -> Result<PhpValue, PostError>;
+    /// `home_url( $path )`.
+    fn home_url(&self, path: &[u8]) -> Result<Vec<u8>, PostError>;
+    /// `includes_url( $path )`.
+    fn includes_url(&self, path: &[u8]) -> Result<Vec<u8>, PostError>;
+    /// `url_to_postid( $url )`: `0` where it finds none.
+    fn url_to_postid(&self, url: &[u8]) -> Result<u64, PostError>;
+    /// `get_the_guid( $post )`, as PHP holds the answer (after its filter).
+    fn the_guid(&self, post: PostId) -> Result<PhpValue, PostError>;
+    /// `add_query_arg( $key, $value, $url )`.
+    fn add_query_arg(&self, key: &str, value: &[u8], url: &[u8]) -> Result<Vec<u8>, PostError>;
+    /// `remove_query_arg( $key, $url )`.
+    fn remove_query_arg(&self, key: &str, url: &[u8]) -> Result<Vec<u8>, PostError>;
+}
+
+/// What `wp_get_upload_dir()` answers that the attachment functions read.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct UploadDir {
+    /// `$uploads['basedir']`.
+    pub basedir: Vec<u8>,
+    /// `$uploads['baseurl']`.
+    pub baseurl: Vec<u8>,
+    /// `false !== $uploads['error']`: the directory could not be made or written.
+    pub error: bool,
 }
 
 /// The theme functions the post functions call (theme.php, class-wp-theme.php).

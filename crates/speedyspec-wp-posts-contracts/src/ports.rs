@@ -34,6 +34,28 @@ pub struct PageRow {
     pub post_type: PostTypeName,
 }
 
+/// One comment's `comment_ID` and `comment_approved`, as `$wpdb` answers them (text).
+pub type CommentStatusRow = (Vec<u8>, Vec<u8>);
+
+/// The comment statuses a post's trash keeps (Repository): `wp_trash_post_comments()` and `wp_untrash_post_comments()`'s
+/// statements on `$wpdb->comments`, written as post.php writes them, because the `query` filter sees them. `{comments}`
+/// is `$wpdb->comments`.
+pub trait PostCommentStatuses {
+    /// `wp_trash_post_comments()`'s read (post.php), through `$wpdb->get_results()`:
+    /// `SELECT comment_ID, comment_approved FROM {comments} WHERE comment_post_ID = %d`. Each comment's id and status
+    /// as `$wpdb` answers them (text), in the engine's order.
+    fn statuses(&self, post: PostId) -> Result<Vec<CommentStatusRow>, PostError>;
+    /// `wp_trash_post_comments()`'s `$wpdb->update( $wpdb->comments, array( 'comment_approved' => 'post-trashed' ),
+    /// array( 'comment_post_ID' => $post_id ) )`, which `wpdb::update()` builds:
+    /// ``UPDATE `{comments}` SET `comment_approved` = 'post-trashed' WHERE `comment_post_ID` = %d``. The rows changed;
+    /// `None` where `$wpdb->update` returns false.
+    fn trash(&self, post: PostId) -> Result<Option<u64>, PostError>;
+    /// `wp_untrash_post_comments()`'s restore for one status, through `$wpdb->query( $wpdb->prepare( ... ) )`:
+    /// `UPDATE {comments} SET comment_approved = %s WHERE comment_ID IN ($comments_in)`, `$comments_in` the ids
+    /// joined with `, `.
+    fn restore(&self, status: &[u8], ids: &[i64]) -> Result<(), PostError>;
+}
+
 /// `wp_posts` (Repository). `{posts}` is `$wpdb->posts`.
 pub trait PostRepository {
     /// The name of the engine behind this repository (Strategy per engine).

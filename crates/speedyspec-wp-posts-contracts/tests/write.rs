@@ -5,9 +5,9 @@ use std::rc::Rc;
 use speedyspec_php_serialize::PhpValue;
 use speedyspec_wp_hooks_contracts::{HookError, HookValue};
 use speedyspec_wp_posts_contracts::{
-    Charset, Comments, Post, PostArg, PostError, PostId, PostObject, PostRef, PostReturn,
-    PostStatusName, PostTypeName, PostWriteError, PostWrites, Revisions, Rewrite, Taxonomy, Theme,
-    Uploads, Users, WriteResult,
+    AdminMenu, Charset, Comments, Post, PostArg, PostCommentStatuses, PostError, PostId,
+    PostObject, PostRef, PostReturn, PostStatusName, PostTypeName, PostWriteError, PostWrites,
+    Revisions, Rewrite, SiteUrls, Taxonomy, Theme, UploadDir, Uploads, Users, WriteResult,
 };
 
 struct Dummy;
@@ -101,7 +101,7 @@ impl Taxonomy for Dummy {
     fn post_term_fields(&self, _: &PhpValue, _: &str, _: &str) -> Result<PhpValue, PostError> {
         Ok(PhpValue::Array(Vec::new()))
     }
-    fn set_post_terms(
+    fn set_object_terms(
         &self,
         _: PostId,
         _: &PhpValue,
@@ -119,8 +119,25 @@ impl Taxonomy for Dummy {
     fn assign_terms_cap(&self, taxonomy: &str) -> Result<Option<PhpValue>, PostError> {
         Ok((taxonomy == "category").then(|| PhpValue::Str(b"edit_posts".to_vec())))
     }
-    fn get_object_terms(&self, _: PostId, _: &str, _: &PhpValue) -> Result<PhpValue, PostError> {
+    fn get_object_terms(
+        &self,
+        _: PostId,
+        _: &PhpValue,
+        _: &PhpValue,
+    ) -> Result<PhpValue, PostError> {
         Ok(PhpValue::Array(Vec::new()))
+    }
+    fn is_taxonomy_hierarchical(&self, taxonomy: &str) -> Result<bool, PostError> {
+        Ok(taxonomy == "category")
+    }
+    fn taxonomy_objects(&self, _: &PostTypeName) -> Result<Vec<(String, HookValue)>, PostError> {
+        Ok(Vec::new())
+    }
+    fn update_term_count(&self, _: &PhpValue, _: &str) -> Result<(), PostError> {
+        Ok(())
+    }
+    fn lazyload_term_meta(&self, _: &[i64]) -> Result<(), PostError> {
+        Ok(())
     }
     fn get_the_terms(&self, _: PostId, _: &str) -> Result<PhpValue, PostError> {
         Ok(PhpValue::Bool(false))
@@ -130,6 +147,18 @@ impl Taxonomy for Dummy {
     }
     fn delete_object_term_relationships(&self, _: PostId, _: &[String]) -> Result<(), PostError> {
         Ok(())
+    }
+    fn has_term(&self, _: &PhpValue, taxonomy: &str, _: &PhpValue) -> Result<bool, PostError> {
+        Ok(taxonomy == "post_format")
+    }
+    fn term_by(&self, _: &str, value: &[u8], _: &str) -> Result<PhpValue, PostError> {
+        Ok(PhpValue::Str(value.to_vec()))
+    }
+    fn term_link(&self, _: &PhpValue) -> Result<PhpValue, PostError> {
+        Ok(PhpValue::Str(b"http://example.org/type/aside/".to_vec()))
+    }
+    fn taxonomy_object_type(&self, _: &str) -> Result<Option<PhpValue>, PostError> {
+        Ok(None)
     }
 }
 
@@ -146,10 +175,10 @@ impl Comments for Dummy {
         };
         Ok(PhpValue::Str(status.to_vec()))
     }
-    fn trash_post_comments(&self, _: PostId) -> Result<(), PostError> {
+    fn clean_comment_cache(&self, _: &[i64]) -> Result<(), PostError> {
         Ok(())
     }
-    fn untrash_post_comments(&self, _: PostId) -> Result<(), PostError> {
+    fn trackback(&self, _: &[u8], _: &[u8], _: &[u8], _: i64) -> Result<(), PostError> {
         Ok(())
     }
     fn delete_post_comments(&self, _: PostId) -> Result<(), PostError> {
@@ -164,25 +193,105 @@ impl Rewrite for Dummy {
     fn permalink(&self, post: PostId) -> Result<Option<Vec<u8>>, PostError> {
         Ok((post.0 > 0).then(|| format!("http://example.org/?p={}", post.0).into_bytes()))
     }
+    fn extra_permastruct(&self, name: &str) -> Result<bool, PostError> {
+        Ok(name == "post_format")
+    }
 }
 
 impl Uploads for Dummy {
-    fn insert_attachment(&self, _: PhpValue, _: bool) -> Result<PhpValue, PostError> {
-        Ok(PhpValue::Int(0))
+    fn delete_file_from_directory(&self, _: &[u8], _: &[u8]) -> Result<bool, PostError> {
+        Ok(true)
     }
-    fn delete_attachment(&self, _: PostId, _: bool) -> Result<PhpValue, PostError> {
-        Ok(PhpValue::Null)
-    }
-    fn update_attached_file(&self, _: PostId, _: &PhpValue) -> Result<(), PostError> {
+    fn clean_dirsize_cache(&self, _: &[u8]) -> Result<(), PostError> {
         Ok(())
     }
-    fn attachment_is(&self, kind: &str, _: PostId) -> Result<bool, PostError> {
-        Ok(kind == "audio")
+    fn attachment_image(&self, _: i64, _: &PhpValue) -> Result<bool, PostError> {
+        Ok(false)
     }
-    fn set_post_thumbnail(&self, _: PostId, _: i64) -> Result<(), PostError> {
+    fn thumbnail_shared(&self, _: &[u8], _: PostId) -> Result<bool, PostError> {
+        Ok(false)
+    }
+    fn upload_dir(&self) -> Result<UploadDir, PostError> {
+        Ok(UploadDir {
+            basedir: b"/uploads".to_vec(),
+            baseurl: b"http://example.org/uploads".to_vec(),
+            error: false,
+        })
+    }
+    fn path_join(&self, base: &[u8], path: &[u8]) -> Result<Vec<u8>, PostError> {
+        Ok([base, b"/", path].concat())
+    }
+    fn file_extension(&self, _: &[u8]) -> Result<Option<Vec<u8>>, PostError> {
+        Ok(Some(b"png".to_vec()))
+    }
+    fn audio_extensions(&self) -> Result<PhpValue, PostError> {
+        Ok(PhpValue::Array(Vec::new()))
+    }
+    fn video_extensions(&self) -> Result<PhpValue, PostError> {
+        Ok(PhpValue::Array(Vec::new()))
+    }
+    fn attachment_image_url(&self, _: i64, _: &PhpValue) -> Result<PhpValue, PostError> {
+        Ok(PhpValue::Bool(false))
+    }
+}
+
+impl SiteUrls for Dummy {
+    fn is_ssl(&self) -> Result<bool, PostError> {
+        Ok(false)
+    }
+    fn is_admin(&self) -> Result<bool, PostError> {
+        Ok(false)
+    }
+    fn is_multisite(&self) -> Result<bool, PostError> {
+        Ok(false)
+    }
+    fn pagenow(&self) -> Result<Option<Vec<u8>>, PostError> {
+        Ok(None)
+    }
+    fn set_url_scheme(&self, url: &PhpValue) -> Result<PhpValue, PostError> {
+        Ok(url.clone())
+    }
+    fn home_url(&self, path: &[u8]) -> Result<Vec<u8>, PostError> {
+        Ok([b"http://example.org".as_slice(), path].concat())
+    }
+    fn includes_url(&self, path: &[u8]) -> Result<Vec<u8>, PostError> {
+        Ok([b"http://example.org/wp-includes/".as_slice(), path].concat())
+    }
+    fn url_to_postid(&self, _: &[u8]) -> Result<u64, PostError> {
+        Ok(0)
+    }
+    fn the_guid(&self, _: PostId) -> Result<PhpValue, PostError> {
+        Ok(PhpValue::Str(Vec::new()))
+    }
+    fn add_query_arg(&self, key: &str, value: &[u8], url: &[u8]) -> Result<Vec<u8>, PostError> {
+        Ok([url, b"?", key.as_bytes(), b"=", value].concat())
+    }
+    fn remove_query_arg(&self, _: &str, url: &[u8]) -> Result<Vec<u8>, PostError> {
+        Ok(url.to_vec())
+    }
+}
+
+impl AdminMenu for Dummy {
+    fn add_submenu_page(
+        &self,
+        _: &PhpValue,
+        _: &PhpValue,
+        _: &PhpValue,
+        _: &PhpValue,
+        _: &[u8],
+    ) -> Result<(), PostError> {
         Ok(())
     }
-    fn delete_post_thumbnail(&self, _: PostId) -> Result<(), PostError> {
+}
+
+impl PostCommentStatuses for Dummy {
+    fn statuses(&self, _: PostId) -> Result<Vec<(Vec<u8>, Vec<u8>)>, PostError> {
+        Ok(vec![(b"3".to_vec(), b"1".to_vec())])
+    }
+    fn trash(&self, _: PostId) -> Result<Option<u64>, PostError> {
+        Ok(Some(1))
+    }
+    fn restore(&self, _: &[u8], _: &[i64]) -> Result<(), PostError> {
         Ok(())
     }
 }
@@ -306,6 +415,9 @@ fn the_ports_to_unported_code_are_object_safe_and_callable() {
     let comments: Rc<dyn Comments> = Rc::new(Dummy);
     let rewrite: Rc<dyn Rewrite> = Rc::new(Dummy);
     let uploads: Rc<dyn Uploads> = Rc::new(Dummy);
+    let site: Rc<dyn SiteUrls> = Rc::new(Dummy);
+    let menu: Rc<dyn AdminMenu> = Rc::new(Dummy);
+    let statuses: Rc<dyn PostCommentStatuses> = Rc::new(Dummy);
     let theme: Rc<dyn Theme> = Rc::new(Dummy);
     let revisions: Rc<dyn Revisions> = Rc::new(Dummy);
     let charset: Rc<dyn Charset> = Rc::new(Dummy);
@@ -331,6 +443,17 @@ fn the_ports_to_unported_code_are_object_safe_and_callable() {
         taxonomy.get_the_terms(PostId(1), "post_tag").unwrap(),
         PhpValue::Bool(false)
     );
+    assert!(
+        taxonomy
+            .has_term(&PhpValue::Null, "post_format", &PhpValue::Int(1))
+            .unwrap()
+    );
+    assert!(
+        taxonomy
+            .taxonomy_object_type("post_format")
+            .unwrap()
+            .is_none()
+    );
 
     assert_eq!(
         comments
@@ -338,6 +461,16 @@ fn the_ports_to_unported_code_are_object_safe_and_callable() {
             .unwrap(),
         PhpValue::Str(b"closed".to_vec())
     );
+    comments.clean_comment_cache(&[3]).unwrap();
+    comments
+        .trackback(b"http://example.org/tb", b"Title", b"Excerpt", 1)
+        .unwrap();
+    assert_eq!(
+        statuses.statuses(PostId(1)).unwrap(),
+        vec![(b"3".to_vec(), b"1".to_vec())]
+    );
+    assert_eq!(statuses.trash(PostId(1)).unwrap(), Some(1));
+    statuses.restore(b"1", &[3]).unwrap();
     comments.defer_counting(true).unwrap();
     comments.delete_post_comments(PostId(1)).unwrap();
     comments.defer_counting(false).unwrap();
@@ -347,13 +480,36 @@ fn the_ports_to_unported_code_are_object_safe_and_callable() {
         Some(b"http://example.org/?p=7".to_vec())
     );
     assert_eq!(rewrite.permalink(PostId(0)).unwrap(), None);
+    assert!(rewrite.extra_permastruct("post_format").unwrap());
+
+    assert!(!uploads.upload_dir().unwrap().error);
+    assert_eq!(
+        uploads.path_join(b"/uploads", b"a.png").unwrap(),
+        b"/uploads/a.png".to_vec()
+    );
+    assert!(
+        uploads
+            .delete_file_from_directory(b"a.png", b"/uploads")
+            .unwrap()
+    );
 
     assert_eq!(
-        uploads.insert_attachment(PhpValue::Null, false).unwrap(),
-        PhpValue::Int(0)
+        site.add_query_arg("post_format", b"aside", b"http://example.org/")
+            .unwrap(),
+        b"http://example.org/?post_format=aside".to_vec()
     );
-    assert!(uploads.attachment_is("audio", PostId(2)).unwrap());
-    uploads.set_post_thumbnail(PostId(1), 2).unwrap();
+    assert_eq!(
+        site.home_url(b"/").unwrap(),
+        b"http://example.org/".to_vec()
+    );
+    menu.add_submenu_page(
+        &PhpValue::Str(b"edit.php".to_vec()),
+        &PhpValue::Str(b"Posts".to_vec()),
+        &PhpValue::Str(b"Posts".to_vec()),
+        &PhpValue::Str(b"edit_posts".to_vec()),
+        b"edit.php?post_type=note",
+    )
+    .unwrap();
 
     assert!(
         theme
