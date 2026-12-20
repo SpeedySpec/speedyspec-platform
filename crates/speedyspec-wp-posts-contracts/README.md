@@ -26,8 +26,9 @@ Part of the [SpeedySpec platform](https://github.com/SpeedySpec/speedyspec-platf
   and updates take a `PostRow`, the `wp_insert_post_data`-filtered `$data` in its order (byte keys, and `RowValue`s
   that keep each PHP value's type), with `column_format` (wpdb's `field_types`), and answer a `WriteOutcome` that
   carries `$wpdb->last_error` when the write fails.
-- Ports to code that is not ported yet: `Users`, `Taxonomy`, `Comments`, `Rewrite`, `Uploads`, `Theme`, `Revisions`
-  and `Charset`. Options and cron go through their own contracts.
+- Ports to code that is not ported yet: `Users`, `Taxonomy`, `Comments`, `Rewrite`, `Uploads`, `SiteUrls`,
+  `AdminMenu`, `Theme`, `Revisions` and `Charset`. Options and cron go through their own contracts.
+- `PostCommentStatuses`: the comment statuses a post's trash keeps (Repository), with `CommentStatusRow`.
 - `PageChoices` and `PostFormats`: the page dropdown and the post formats the settings screens read; `keys` holds
   `PAGE_CHOICES`, `POST_FORMATS` and `POST_WRITES`.
 - `CurrentPost` (the global `$post`) and `PostQuery` (`WP_Query`, opaque until the query seam is ported).
@@ -67,7 +68,7 @@ seam's PHP twin.
 
 See the guide's query seam.
 
-**Ports:** `BadSlugs`, `Charset`, `Clock`, `Comments`, `CurrentPost`, `PostQuery`, `PostReader`, `PostRepository`, `PostStatuses`, `PostTypeSupports`, `PostTypes`, `PostWrites`, `Posts`, `Revisions`, `Rewrite`, `RewriteContext`, `SlugTruncation`, `Taxonomy`, `Theme`, `TitleSanitizer`, `Translator`, `Uploads`, `Users`.
+**Ports:** `AdminMenu`, `BadSlugs`, `Charset`, `Clock`, `Comments`, `CurrentPost`, `PostCommentStatuses`, `PostQuery`, `PostReader`, `PostRepository`, `PostStatuses`, `PostTypeSupports`, `PostTypes`, `PostWrites`, `Posts`, `Revisions`, `Rewrite`, `RewriteContext`, `SiteUrls`, `SlugTruncation`, `Taxonomy`, `Theme`, `TitleSanitizer`, `Translator`, `Uploads`, `Users`.
 
 ## Versioning
 
