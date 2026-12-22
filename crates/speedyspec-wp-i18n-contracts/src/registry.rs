@@ -2,7 +2,8 @@
 //!
 //! The registry's rules work through [`RegistryArrays`] (Repository), so the state can stay where it lives: the PHP
 //! object's own properties in a request, or a plain in-memory value in tests and Rust callers. Each operation is one
-//! expression of WordPress's `WP_Textdomain_Registry`, named in its documentation.
+//! expression of WordPress's `WP_Textdomain_Registry`, named in its documentation. Reads can fail too: PHP raises an
+//! error for `isset()` on an object that is not `ArrayAccess`, and the rules stop where WordPress's code stops.
 
 use crate::PortError;
 
@@ -12,16 +13,16 @@ pub type StoredPath = Option<String>;
 /// `WP_Textdomain_Registry`'s `$all`, `$current` and `$custom_paths`.
 pub trait RegistryArrays {
     /// `isset( $this->current[ $domain ] )`.
-    fn current_isset(&self, domain: &str) -> bool;
+    fn current_isset(&self, domain: &str) -> Result<bool, PortError>;
 
     /// `empty( $this->all[ $domain ] )`.
-    fn all_empty(&self, domain: &str) -> bool;
+    fn all_empty(&self, domain: &str) -> Result<bool, PortError>;
 
     /// `$this->custom_paths[ $domain ]` as a string, when it is set and not null.
-    fn custom_path(&self, domain: &str) -> Option<String>;
+    fn custom_path(&self, domain: &str) -> Result<Option<String>, PortError>;
 
     /// `$this->current[ $domain ]`, when it is set and not null.
-    fn current(&self, domain: &str) -> Option<StoredPath>;
+    fn current(&self, domain: &str) -> Result<Option<StoredPath>, PortError>;
 
     /// `$this->all[ $domain ][ $locale ] = $path` (`None` is `false`).
     fn set_all(&mut self, domain: &str, locale: &str, path: Option<&str>) -> Result<(), PortError>;
