@@ -2227,6 +2227,9 @@ dependencies = [
 [[package]]
 name = "speedyspec-wp-text-contracts"
 version = "0.6.0"
+dependencies = [
+ "speedyspec-hooks",
+]
 
 [[package]]
 name = "speedyspec-wp-text-diff"

@@ -11,7 +11,7 @@ Part of the [SpeedySpec platform](https://github.com/SpeedySpec/speedyspec-platf
 
 ## What it gives you
 
-- The ports WordPress's formatting functions read outside facts through: `SiteSettings`, `Translator`, `Locale`, `Diagnostics`, `MimeTypes`, `Smilies`, `RandomSource` and more.
+- The ports WordPress's formatting functions read outside facts through: `SiteSettings`, `Translator`, `Locale`, `Diagnostics`, `Database`, `MimeTypes`, `Smilies`, `RandomSource` and more.
 - `TextError`.
 
 ## Install
