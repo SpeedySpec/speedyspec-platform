@@ -14,6 +14,6 @@ mod ports;
 
 pub use error::TextError;
 pub use ports::{
-    Diagnostics, ErrorLevel, LinkContext, Locale, MimePairs, MimeTypes, RandomSource,
+    Database, Diagnostics, ErrorLevel, LinkContext, Locale, MimePairs, MimeTypes, RandomSource,
     ReplacementPairs, SiteSettings, Smilies, TexturizeOverrides, Translator, WordCountType,
 };

@@ -2,6 +2,8 @@
 
 use std::rc::Rc;
 
+use speedyspec_hooks::Value;
+
 use crate::TextError;
 
 /// How `wp_trim_words()` counts, as `wp_get_word_count_type()` answers.
@@ -131,4 +133,13 @@ pub trait Smilies {
 pub trait LinkContext {
     /// `wp_is_internal_link( $url )`.
     fn is_internal_link(&self, url: &[u8]) -> Result<bool, TextError>;
+}
+
+/// The database connection's escaping, which `esc_sql()` hands its data to (WordPress's `$wpdb->_escape()`).
+///
+/// The PHP adapter calls the global `$wpdb`, so a `db.php` drop-in that overrides `_escape()` is still used.
+pub trait Database {
+    /// `$wpdb->_escape( $data )`: a string escaped for a quoted SQL literal; an array escaped value by value, its
+    /// keys kept.
+    fn escape(&self, data: &Value) -> Result<Value, TextError>;
 }
