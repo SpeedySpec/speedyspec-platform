@@ -13,10 +13,12 @@ pub mod keys;
 mod loading;
 mod locale;
 mod ports;
+mod registry;
 mod values;
 
 pub use available_translations::*;
 pub use loading::*;
 pub use locale::*;
 pub use ports::*;
+pub use registry::*;
 pub use values::*;
