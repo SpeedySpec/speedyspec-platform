@@ -77,3 +77,7 @@ harness = false
 [[test]]
 name = "native_named_args"
 harness = false
+
+[[test]]
+name = "native_by_reference"
+harness = false
