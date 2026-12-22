@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.0](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-wp-i18n-contracts-v0.5.0...speedyspec-wp-i18n-contracts-v0.6.0) (2026-12-22)
+
+
+### Features
+
+* **i18n-contracts:** RegistryArrays, the text domain registry's arrays as a port ([#108](https://github.com/SpeedySpec/speedyspec-platform/issues/108)) ([dfc2e2c](https://github.com/SpeedySpec/speedyspec-platform/commit/dfc2e2c81e4c633766b4f04d499bb4a955bbeb0b))
+
 ## [0.5.0](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-wp-i18n-contracts-v0.4.0...speedyspec-wp-i18n-contracts-v0.5.0) (2026-12-13)
 
 
