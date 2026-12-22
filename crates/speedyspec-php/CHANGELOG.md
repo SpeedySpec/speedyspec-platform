@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.0](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-php-v0.11.0...speedyspec-php-v0.12.0) (2026-12-22)
+
+
+### Features
+
+* **php:** native functions can take parameters by reference ([#106](https://github.com/SpeedySpec/speedyspec-platform/issues/106)) ([53fe0f5](https://github.com/SpeedySpec/speedyspec-platform/commit/53fe0f5bc743ecd717556d63e1066f95b5bd5a71))
+
 ## [0.11.0](https://github.com/SpeedySpec/speedyspec-platform/compare/speedyspec-php-v0.10.1...speedyspec-php-v0.11.0) (2026-12-13)
 
 
