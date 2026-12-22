@@ -20,6 +20,12 @@
 //! instead of being dropped: PHP throws "Unknown named parameter" itself, except where a variadic parameter would
 //! collect it, which the dispatcher refuses. A function built by [`function`] or [`raw_function`] declares no names
 //! (it is `name(mixed ...$args)`), so every named argument it is given throws.
+//!
+//! ## By-reference parameters
+//!
+//! A parameter declared [`Param::by_reference`] is `&$name` in the argument info, so PHP passes the caller's variable
+//! and refuses a literal with the same `Error` as for a userland function. A [`raw_function_with_params`] handler
+//! gets it with [`Args::reference`] and assigns to it with [`Value::assign_through`].
 
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -92,6 +98,7 @@ pub struct Param {
     name: String,
     default: Option<String>,
     variadic: bool,
+    by_reference: bool,
 }
 
 impl Param {
@@ -101,6 +108,7 @@ impl Param {
             name: name.to_owned(),
             default: None,
             variadic: false,
+            by_reference: false,
         }
     }
 
@@ -111,6 +119,7 @@ impl Param {
             name: name.to_owned(),
             default: Some(default.to_owned()),
             variadic: false,
+            by_reference: false,
         }
     }
 
@@ -121,7 +130,17 @@ impl Param {
             name: name.to_owned(),
             default: None,
             variadic: true,
+            by_reference: false,
         }
+    }
+
+    /// This parameter taken by reference (`&$name`), as a userland function declares it: PHP passes the caller's
+    /// variable (creating it when undefined) and refuses anything that is not one, as for a userland `&$param`. A
+    /// [`raw_function_with_params`] handler reads it with [`Args::reference`] and assigns to the variable with
+    /// [`Value::assign_through`].
+    pub fn by_reference(mut self) -> Param {
+        self.by_reference = true;
+        self
     }
 
     pub fn name(&self) -> &str {
@@ -156,6 +175,9 @@ fn register(name: &str, params: Option<&[Param]>, body: Body) -> FunctionBuilder
         }
         if param.variadic {
             arg = arg.is_variadic();
+        }
+        if param.by_reference {
+            arg = arg.as_ref();
         }
         builder = builder.arg(arg);
     }
@@ -279,6 +301,22 @@ impl Args<'_> {
         match self.slot(i) {
             // SAFETY: a live argument slot; the handle takes its own reference.
             Some(zv) => unsafe { convert::pass_through(zv) },
+            None => Value::Null,
+        }
+    }
+
+    /// The `i`th argument as the caller's variable, for a parameter declared [`Param::by_reference`]: a
+    /// `Value::Opaque` holding the PHP reference, which [`Value::assign_through`] assigns to and [`Value::read`]
+    /// reads. An argument that is no reference (a by-value parameter) comes back as [`Args::pass`] gives it, which
+    /// `assign_through` leaves alone; `Value::Null` when it was not passed.
+    pub fn reference(&self, i: usize) -> Value {
+        if i >= self.count {
+            return Value::Null;
+        }
+        // SAFETY: `i < num_args`, so the slot is inside the live frame.
+        match unsafe { self.ex.zend_call_arg(i) } {
+            // SAFETY: a live argument slot; the handle takes its own reference to the PHP reference.
+            Some(zv) => unsafe { convert::pass_through_slot(&raw const *zv) },
             None => Value::Null,
         }
     }
